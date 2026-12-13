@@ -1,0 +1,63 @@
+name: NVCC 13.2.86 package cache
+
+on:
+  push:
+    branches:
+      - validation/nvcc-13286-package-cache-20261213
+    paths:
+      - .github/workflows/nvcc-13286-package-cache.yml
+
+permissions:
+  contents: read
+
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download official NVIDIA CUDA 13.2.86 compiler closure
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p acquired
+          python3 -m pip download \
+            --only-binary=:all: \
+            --no-deps \
+            --dest acquired \
+            'nvidia-cuda-nvcc==13.2.86' \
+            'nvidia-cuda-crt==13.2.86' \
+            'nvidia-cuda-runtime==13.2.86' \
+            'nvidia-nvvm==13.2.86'
+          wheel='acquired/nvidia_cuda_nvcc-13.2.86-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl'
+          test -f "$wheel"
+          printf '%s  %s\n' \
+            '7d3f56c8d705bad35bbba69eb0470d90856fd5d4dc48c6a6173aaf1e9f887cf5' \
+            "$wheel" | sha256sum --check --strict
+          (cd acquired && sha256sum *.whl | sort > SHA256SUMS)
+          python3 - <<'PY'
+          import json, pathlib, platform, sys
+          files = sorted(p.name for p in pathlib.Path('acquired').iterdir())
+          pathlib.Path('acquired/ACQUISITION.json').write_text(json.dumps({
+              'classification': 'OBSERVED',
+              'sources': ['https://pypi.org/simple', 'https://pypi.nvidia.com'],
+              'requested': [
+                  'nvidia-cuda-nvcc==13.2.86',
+                  'nvidia-cuda-crt==13.2.86',
+                  'nvidia-cuda-runtime==13.2.86',
+                  'nvidia-nvvm==13.2.86',
+              ],
+              'expected_nvcc_wheel_sha256': '7d3f56c8d705bad35bbba69eb0470d90856fd5d4dc48c6a6173aaf1e9f887cf5',
+              'runner_platform': platform.platform(),
+              'python': sys.version,
+              'files': files,
+          }, indent=2, sort_keys=True) + '\n')
+          PY
+
+      - name: Upload checksum-bound package closure
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvcc-13.2.86-package-closure
+          path: acquired/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
