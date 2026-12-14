@@ -21,11 +21,11 @@ jobs:
       MESA_LOADER_DRIVER_OVERRIDE: llvmpipe
       GALLIUM_DRIVER: llvmpipe
     steps:
-      - name: Acquire exact package and attempt researcher-owned baseline capture
+      - name: Create authentic researcher-owned bundled capture baseline
         shell: bash
         run: |
           set -Eeuo pipefail
-          mkdir -p out/{package,runtime,baseline,capture-analysis,extract} work/{root,captures}
+          mkdir -p out/{package,runtime,baseline,capture-analysis,extract,baseline-capture} work/{root,captures,extracted}
           printf 'started_utc=%s\n' "$(date -u +%FT%TZ)" > out/runtime/environment.txt
           uname -a >> out/runtime/environment.txt
           id >> out/runtime/environment.txt
@@ -55,57 +55,39 @@ jobs:
           SAMPLE="$BASE/samples/applications/vk_ngfx_sdk_sample/vk_ngfx_sdk_sample"
           export LD_LIBRARY_PATH="$HOST:$TARGET${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
+          stat -c 'before mode=%a uid=%u gid=%g size=%s path=%n' "$SAMPLE" > out/runtime/sample-mode.txt
+          chmod u+x "$SAMPLE"
+          stat -c 'after mode=%a uid=%u gid=%g size=%s path=%n' "$SAMPLE" >> out/runtime/sample-mode.txt
+          file "$SAMPLE" > out/runtime/sample-file.txt
+          sha256sum "$SAMPLE" > out/runtime/sample.sha256
+          ldd "$SAMPLE" > out/runtime/sample-ldd.txt || true
+
+          LVP_ICD=$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f \( -name '*lvp*' -o -name '*lavapipe*' \) | head -n1 || true)
+          if [ -n "$LVP_ICD" ]; then export VK_ICD_FILENAMES="$LVP_ICD"; fi
           {
             echo "BASE=$BASE"
             echo "HOST=$HOST"
             echo "TARGET=$TARGET"
             echo "SAMPLE=$SAMPLE"
+            echo "VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-}"
             echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH"
-            echo "VK ICD candidates:"
-            find /usr/share/vulkan/icd.d -maxdepth 1 -type f -print 2>/dev/null || true
           } > out/runtime/paths.txt
-
-          for f in "$HOST/ngfx" "$HOST/ngfx-capture" "$HOST/ngfx-replay" "$TARGET/ngfx-replay"; do
-            {
-              echo "===== $f ====="
-              file "$f"
-              sed -n '1,160p' "$f" 2>/dev/null || true
-            } >> out/runtime/wrappers.txt
-          done
-          for f in "$HOST/ngfx-capture.bin" "$HOST/ngfx-replay.bin" "$TARGET/ngfx-replay.bin" "$SAMPLE"; do
-            {
-              echo "===== $f ====="
-              file "$f"
-              ldd "$f" || true
-            } >> out/runtime/ldd.txt
-          done
-
-          LVP_ICD=$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f \( -name '*lvp*' -o -name '*lavapipe*' \) | head -n1 || true)
-          if [ -n "$LVP_ICD" ]; then
-            export VK_ICD_FILENAMES="$LVP_ICD"
-            echo "VK_ICD_FILENAMES=$VK_ICD_FILENAMES" >> out/runtime/paths.txt
-          fi
 
           Xvfb "$DISPLAY" -screen 0 1280x720x24 -nolisten tcp > out/runtime/xvfb.stdout 2> out/runtime/xvfb.stderr &
           XVFB_PID=$!
           trap 'kill "$XVFB_PID" 2>/dev/null || true' EXIT
-          for _ in $(seq 1 30); do
-            xdpyinfo -display "$DISPLAY" >/dev/null 2>&1 && break
-            sleep 0.2
-          done
+          for _ in $(seq 1 30); do xdpyinfo -display "$DISPLAY" >/dev/null 2>&1 && break; sleep 0.2; done
 
           set +e
           timeout 30s vulkaninfo --summary > out/runtime/vulkaninfo.stdout 2> out/runtime/vulkaninfo.stderr
           echo "$?" > out/runtime/vulkaninfo.rc
-          timeout 10s "$SAMPLE" --help > out/baseline/sample-help.stdout 2> out/baseline/sample-help.stderr
-          echo "$?" > out/baseline/sample-help.rc
           timeout 12s "$SAMPLE" > out/baseline/sample-direct.stdout 2> out/baseline/sample-direct.stderr
           echo "$?" > out/baseline/sample-direct.rc
           set -e
 
           CAPTURE_LOG=out/baseline/ngfx-capture
           set +e
-          timeout 180s "$HOST/ngfx-capture" \
+          timeout 240s "$HOST/ngfx-capture" \
             --exe "$SAMPLE" \
             --working-dir "$(dirname "$SAMPLE")" \
             --capture-frame 3 \
@@ -120,101 +102,68 @@ jobs:
             --disable-hang-detection \
             --no-hud \
             > "${CAPTURE_LOG}.stdout" 2> "${CAPTURE_LOG}.stderr"
-          CAPTURE_RC=$?
-          echo "$CAPTURE_RC" > "${CAPTURE_LOG}.rc"
+          echo "$?" > "${CAPTURE_LOG}.rc"
           set -e
 
-          find "$PWD/work" -type f \( -name '*.ngfx-capture' -o -name '*.ngfx-bincap' -o -name '*.ngfx-gfxcap' \) -print0 \
-            | sort -z | xargs -0 -r sha256sum > out/capture-analysis/captures.sha256
-          find "$PWD/work" -type f \( -name '*.ngfx-capture' -o -name '*.ngfx-bincap' -o -name '*.ngfx-gfxcap' \) \
+          find work -type f \( -name '*.ngfx-capture' -o -name '*.ngfx-bincap' -o -name '*.ngfx-gfxcap' \) \
             -printf '%s\t%m\t%p\n' | sort -nr > out/capture-analysis/captures.tsv
+          find work -type f \( -name '*.ngfx-capture' -o -name '*.ngfx-bincap' -o -name '*.ngfx-gfxcap' \) \
+            -print0 | sort -z | xargs -0 -r sha256sum > out/capture-analysis/captures.sha256
 
-          CAPTURE=$(find "$PWD/work" -type f \( -name '*.ngfx-capture' -o -name '*.ngfx-bincap' -o -name '*.ngfx-gfxcap' \) -size +0c | head -n1 || true)
+          CAPTURE=$(find work -type f \( -name '*.ngfx-capture' -o -name '*.ngfx-bincap' -o -name '*.ngfx-gfxcap' \) -size +0c | head -n1 || true)
           if [ -n "$CAPTURE" ]; then
             SIZE=$(stat -c '%s' "$CAPTURE")
             printf 'capture=%s\nsize=%s\n' "$CAPTURE" "$SIZE" > out/capture-analysis/selected.txt
             file "$CAPTURE" > out/capture-analysis/file.txt
             xxd -g1 -l 65536 "$CAPTURE" > out/capture-analysis/head-64k.hex
             tail -c 65536 "$CAPTURE" | xxd -g1 > out/capture-analysis/tail-64k.hex
-            strings -a -n 5 "$CAPTURE" | grep -E -i -m 3000 \
+            strings -a -n 5 "$CAPTURE" | grep -E -i -m 5000 \
               '(ngfx-replay|bundle|manifest|archive|\.so|\.dll|\.exe|PylonReplay|temp.resource|resource.file|UserFileResource|FileResource|\.ngfx)' \
               > out/capture-analysis/relevant-strings.txt || true
-            7z l "$CAPTURE" > out/capture-analysis/7z-list.stdout 2> out/capture-analysis/7z-list.stderr || true
 
             python3 - "$CAPTURE" > out/capture-analysis/magic-offsets.txt <<'PY'
           import pathlib, sys
-          p = pathlib.Path(sys.argv[1])
-          data = p.read_bytes()
-          signatures = {
-              'nlyp': b'nlyp', 'elif': b'elif', 'ELF': b'\x7fELF',
-              'ZIP_LOCAL': b'PK\x03\x04', 'ZIP_CENTRAL': b'PK\x01\x02',
-              'GZIP': b'\x1f\x8b\x08', 'XZ': b'\xfd7zXZ\x00',
-              'ZSTD': b'\x28\xb5\x2f\xfd', 'LZ4_FRAME': b'\x04\x22\x4d\x18',
-              'USTAR': b'ustar', 'AR': b'!<arch>\n',
-          }
-          print(f'path={p}')
-          print(f'size={len(data)}')
-          for name, sig in signatures.items():
-              offsets=[]
-              start=0
-              while len(offsets) < 200:
-                  i=data.find(sig,start)
-                  if i < 0: break
-                  offsets.append(i); start=i+1
-              print(f'{name} count_at_most_200={len(offsets)} offsets={offsets}')
+          p = pathlib.Path(sys.argv[1]); data = p.read_bytes()
+          sigs = {'nlyp':b'nlyp','elif':b'elif','ELF':b'\x7fELF','ZIP_LOCAL':b'PK\x03\x04','ZIP_CENTRAL':b'PK\x01\x02','GZIP':b'\x1f\x8b\x08','XZ':b'\xfd7zXZ\x00','ZSTD':b'\x28\xb5\x2f\xfd','LZ4_FRAME':b'\x04\x22\x4d\x18','USTAR':b'ustar'}
+          print(f'path={p}\nsize={len(data)}')
+          for name,sig in sigs.items():
+              offsets=[]; pos=0
+              while len(offsets)<500:
+                  i=data.find(sig,pos)
+                  if i<0: break
+                  offsets.append(i); pos=i+1
+              print(f'{name} count={len(offsets)} offsets={offsets}')
           PY
 
-            EXTRACT_DIR="$PWD/work/extracted"
-            mkdir -p "$EXTRACT_DIR"
             set +e
-            timeout 180s "$TARGET/ngfx-replay" \
+            timeout 240s "$TARGET/ngfx-replay" \
               --bundle-replayer \
               --bundle-replayer-extract-only \
-              --bundle-replayer-dir "$EXTRACT_DIR" \
+              --bundle-replayer-dir "$PWD/work/extracted" \
               "$CAPTURE" \
               > out/extract/extract.stdout 2> out/extract/extract.stderr
-            EXTRACT_RC=$?
-            echo "$EXTRACT_RC" > out/extract/extract.rc
+            echo "$?" > out/extract/extract.rc
+            timeout 120s "$TARGET/ngfx-replay" --metadata "$CAPTURE" \
+              > out/capture-analysis/metadata.stdout 2> out/capture-analysis/metadata.stderr
+            echo "$?" > out/capture-analysis/metadata.rc
             set -e
-            find "$EXTRACT_DIR" -printf '%y\t%m\t%u\t%g\t%s\t%p -> %l\n' | sort > out/extract/tree.tsv || true
-            find "$EXTRACT_DIR" -type f -print0 | sort -z | xargs -0 -r sha256sum > out/extract/files.sha256 || true
-            find "$EXTRACT_DIR" -type l -printf '%p -> %l\n' | sort > out/extract/symlinks.txt || true
 
-            # Preserve an exact baseline only when bounded; otherwise preserve deterministic slices.
-            if [ "$SIZE" -le 350000000 ]; then
-              mkdir -p out/baseline-capture
-              cp --reflink=auto "$CAPTURE" out/baseline-capture/
-            else
-              dd if="$CAPTURE" of=out/capture-analysis/head-8m.bin bs=1M count=8 status=none
-              tail -c 8388608 "$CAPTURE" > out/capture-analysis/tail-8m.bin
-            fi
+            find work/extracted -printf '%y\t%m\t%u\t%g\t%s\t%p -> %l\n' | sort > out/extract/tree.tsv || true
+            find work/extracted -type f -print0 | sort -z | xargs -0 -r sha256sum > out/extract/files.sha256 || true
+            find work/extracted -type l -printf '%p -> %l\n' | sort > out/extract/symlinks.txt || true
+            if [ "$SIZE" -le 350000000 ]; then cp --reflink=auto "$CAPTURE" out/baseline-capture/; fi
           else
             echo 'No authentic capture file was produced.' > out/capture-analysis/NO_CAPTURE.txt
           fi
 
           {
-            echo '=== PACKAGE ==='
-            cat out/package/package.sha256
+            echo '=== PACKAGE ==='; cat out/package/package.sha256
             grep -E '^( Package| Version| Architecture| Installed-Size| Description):' out/package/control.txt || true
-            echo '=== VULKAN ==='
-            cat out/runtime/vulkaninfo.rc
-            sed -n '1,160p' out/runtime/vulkaninfo.stdout
-            sed -n '1,160p' out/runtime/vulkaninfo.stderr
-            echo '=== SAMPLE DIRECT ==='
-            cat out/baseline/sample-direct.rc
-            sed -n '1,220p' out/baseline/sample-direct.stdout
-            sed -n '1,220p' out/baseline/sample-direct.stderr
-            echo '=== CAPTURE ==='
-            cat "${CAPTURE_LOG}.rc"
-            sed -n '1,260p' "${CAPTURE_LOG}.stdout"
-            sed -n '1,260p' "${CAPTURE_LOG}.stderr"
-            cat out/capture-analysis/captures.tsv || true
-            cat out/capture-analysis/magic-offsets.txt 2>/dev/null || true
-            echo '=== EXTRACT ==='
-            cat out/extract/extract.rc 2>/dev/null || true
-            sed -n '1,260p' out/extract/extract.stdout 2>/dev/null || true
-            sed -n '1,260p' out/extract/extract.stderr 2>/dev/null || true
-            head -n 300 out/extract/tree.tsv 2>/dev/null || true
+            echo '=== SAMPLE MODE ==='; cat out/runtime/sample-mode.txt
+            echo '=== SAMPLE DIRECT ==='; cat out/baseline/sample-direct.rc; sed -n '1,180p' out/baseline/sample-direct.stdout; sed -n '1,180p' out/baseline/sample-direct.stderr
+            echo '=== CAPTURE ==='; cat "${CAPTURE_LOG}.rc"; sed -n '1,260p' "${CAPTURE_LOG}.stdout"; sed -n '1,260p' "${CAPTURE_LOG}.stderr"; cat out/capture-analysis/captures.tsv || true
+            echo '=== MAGIC ==='; cat out/capture-analysis/magic-offsets.txt 2>/dev/null || true
+            echo '=== EXTRACT ==='; cat out/extract/extract.rc 2>/dev/null || true; sed -n '1,260p' out/extract/extract.stdout 2>/dev/null || true; sed -n '1,260p' out/extract/extract.stderr 2>/dev/null || true; head -n 300 out/extract/tree.tsv 2>/dev/null || true
           } | tee out/SUMMARY.txt
 
           printf 'completed_utc=%s\n' "$(date -u +%FT%TZ)" >> out/runtime/environment.txt
