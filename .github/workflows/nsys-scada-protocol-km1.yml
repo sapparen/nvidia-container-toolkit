@@ -1,0 +1,183 @@
+name: Nsight Systems SCADA protocol KM1
+
+on:
+  push:
+    branches:
+      - research-nsys-2026.6.1-scada-protocol-km1-20261214
+    paths-ignore:
+      - research/nsys_scada_protocol_km1/evidence/**
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nsys-scada-protocol-km1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Map low-privilege SCADA parser reachability
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      NSYS_DEB_URL: https://developer.nvidia.com/downloads/assets/tools/secure/nsight-systems/2026_6/nsightsystems-linux-cli-public-2026.6.1.251-39333969.deb
+      NSYS_DEB_PATH: /tmp/nsightsystems-linux-cli-public-2026.6.1.251-39333969.deb
+      NSYS_EXTRACT_DIR: /tmp/nsys-2026.6.1-protocol
+      EXPECTED_DEB_SHA256: 3455b6832266542fcf3b5a4c60a3abcdd1340444c7307c9ad20731efbeb0686a
+      EXPECTED_SCADA_SHA256: 5107ff9883e8cd3cfa94db1d71b9615e085d91e50f3495373566b8c1764b0899
+      EVIDENCE_DIR: research/nsys_scada_protocol_km1/evidence
+      RESULT_PATH: research/nsys_scada_protocol_km1/evidence/RESULT.json
+
+    steps:
+      - name: Check out isolated protocol branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Validate bounded harness and runner identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile research/nsys_scada_protocol_km1/protocol_matrix.py
+          python3 research/nsys_scada_protocol_km1/protocol_matrix.py --help >/dev/null
+          test "$(id -u)" -ne 0
+          sudo -n true
+          command -v dpkg-deb
+          command -v readelf
+          install -d "$EVIDENCE_DIR"
+          {
+            id
+            uname -a
+            sudo -n id
+          } > "$EVIDENCE_DIR/runner-identity.txt"
+
+      - name: Download and verify exact NVIDIA Nsight Systems 2026.6.1 CLI package
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -f "$NSYS_DEB_PATH"
+          curl --fail --location --retry 4 --retry-all-errors \
+            --connect-timeout 30 --max-time 1200 \
+            --user-agent 'Mozilla/5.0 (compatible; authorized-security-research/1.0)' \
+            --output "$NSYS_DEB_PATH" "$NSYS_DEB_URL"
+          test -s "$NSYS_DEB_PATH"
+          actual_sha="$(sha256sum "$NSYS_DEB_PATH" | awk '{print $1}')"
+          test "$actual_sha" = "$EXPECTED_DEB_SHA256"
+          test "$(dpkg-deb -f "$NSYS_DEB_PATH" Architecture)" = amd64
+          case "$(dpkg-deb -f "$NSYS_DEB_PATH" Version)" in
+            2026.6.1.251*) ;;
+            *) echo 'Unexpected package version' >&2; exit 1 ;;
+          esac
+
+      - name: Extract and authenticate released SCADA plugin
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf "$NSYS_EXTRACT_DIR"
+          mkdir -p "$NSYS_EXTRACT_DIR" "$EVIDENCE_DIR"
+          dpkg-deb --extract "$NSYS_DEB_PATH" "$NSYS_EXTRACT_DIR"
+          mapfile -t nsys_candidates < <(find "$NSYS_EXTRACT_DIR" -type f -name nsys -perm /111 -print | sort)
+          mapfile -t scada_candidates < <(find "$NSYS_EXTRACT_DIR" -type f -path '*/plugins/scada_metrics/scada_metrics' -perm /111 -print | sort)
+          test "${#nsys_candidates[@]}" -eq 1
+          test "${#scada_candidates[@]}" -eq 1
+          NSYS_BIN="${nsys_candidates[0]}"
+          SCADA_BIN="${scada_candidates[0]}"
+          test "$(sha256sum "$SCADA_BIN" | awk '{print $1}')" = "$EXPECTED_SCADA_SHA256"
+          version_output="$($NSYS_BIN --version 2>&1 || $NSYS_BIN -v 2>&1)"
+          grep -F '2026.6.1' <<< "$version_output"
+          "$SCADA_BIN" --help > "$EVIDENCE_DIR/scada-help.txt" 2>&1
+          export NSYS_BIN SCADA_BIN version_output
+          python3 - <<'PY'
+          import json, os, pathlib, subprocess, time
+          deb = pathlib.Path(os.environ['NSYS_DEB_PATH'])
+          scada = pathlib.Path(os.environ['SCADA_BIN'])
+          nsys = pathlib.Path(os.environ['NSYS_BIN'])
+          def sha(path):
+              return subprocess.check_output(['sha256sum', str(path)], text=True).split()[0]
+          obj = {
+              'schema': 'nsys-scada-protocol-product-identity/v1',
+              'captured_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+              'source_url': os.environ['NSYS_DEB_URL'],
+              'package': {
+                  'name': subprocess.check_output(['dpkg-deb','-f',str(deb),'Package'], text=True).strip(),
+                  'version': subprocess.check_output(['dpkg-deb','-f',str(deb),'Version'], text=True).strip(),
+                  'architecture': subprocess.check_output(['dpkg-deb','-f',str(deb),'Architecture'], text=True).strip(),
+                  'size': deb.stat().st_size,
+                  'sha256': sha(deb),
+              },
+              'nsys': {'path': str(nsys), 'sha256': sha(nsys), 'version_output': os.environ['version_output']},
+              'scada_metrics': {'path': str(scada), 'size': scada.stat().st_size, 'sha256': sha(scada)},
+          }
+          pathlib.Path(os.environ['EVIDENCE_DIR'],'PRODUCT_IDENTITY.json').write_text(
+              json.dumps(obj, indent=2, sort_keys=True)+'\n', encoding='utf-8')
+          PY
+          echo "SCADA_BIN=$SCADA_BIN" >> "$GITHUB_ENV"
+
+      - name: Run bounded low-privilege protocol matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 15m python3 research/nsys_scada_protocol_km1/protocol_matrix.py \
+            --binary "$SCADA_BIN" \
+            --expected-sha256 "$EXPECTED_SCADA_SHA256" \
+            --out "$RESULT_PATH"
+          test -s "$RESULT_PATH"
+          python3 - <<'PY'
+          import json, os
+          r=json.load(open(os.environ['RESULT_PATH'], encoding='utf-8'))
+          assert r['binary']['sha256'] == os.environ['EXPECTED_SCADA_SHA256']
+          assert r['assessment']['promotion_status'] == 'NOT_PROMOTED'
+          assert r['assessment']['bounty_qualification'] == 'NOT_QUALIFIED'
+          print(json.dumps(r['assessment'], indent=2, sort_keys=True))
+          PY
+
+      - name: Hash compact evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -d "$EVIDENCE_DIR" ]]; then
+            find "$EVIDENCE_DIR" -type f ! -name SHA256SUMS -print0 \
+              | sort -z \
+              | xargs -0 sha256sum > "$EVIDENCE_DIR/SHA256SUMS"
+          fi
+
+      - name: Upload immutable protocol evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsys-scada-protocol-km1-${{ github.run_id }}
+          path: research/nsys_scada_protocol_km1/evidence/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Commit compact result to isolated branch
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$RESULT_PATH" || exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "$RESULT_PATH" "$EVIDENCE_DIR/PRODUCT_IDENTITY.json" "$EVIDENCE_DIR/SHA256SUMS"
+          git diff --cached --quiet && exit 0
+          git commit -m 'research: record Nsight Systems SCADA protocol result'
+          git push
+
+      - name: Print conservative decision
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$RESULT_PATH"
+          python3 - <<'PY'
+          import json, os
+          with open(os.environ['RESULT_PATH'], encoding='utf-8') as f:
+              r=json.load(f)
+          print(json.dumps({
+              'assessment': r.get('assessment'),
+              'limitations': r.get('limitations'),
+          }, indent=2, sort_keys=True))
+          PY
