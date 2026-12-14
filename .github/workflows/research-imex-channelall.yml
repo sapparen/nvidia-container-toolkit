@@ -1,0 +1,64 @@
+name: research-imex-channelall-v1.20.2
+
+on:
+  push:
+    branches:
+      - research/ctk-1.20.2-imex-channelall-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exact-release-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the research branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify exact v1.20.2 ancestry and research-only diff
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=adbd28c39b60f8eb7e03115b5ac61e58703f0ce7
+          git merge-base --is-ancestor "$BASE" HEAD
+          git diff --name-only "$BASE"...HEAD | tee changed-files.txt
+          unexpected="$(grep -Ev '^(internal/modifier/imex_channelall_security_test\.go|pkg/nvcdi/imex_channelall_security_test\.go|\.github/workflows/research-imex-channelall\.yml)$' changed-files.txt || true)"
+          if [[ -n "$unexpected" ]]; then
+            printf 'Unexpected changed files:\n%s\n' "$unexpected" >&2
+            exit 1
+          fi
+          printf 'BASE=%s\nHEAD=%s\n' "$BASE" "$(git rev-parse HEAD)" | tee git-baseline.txt
+
+      - name: Set up Go from the release go.mod
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run focused authentic release-code tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            go version
+            go test -count=1 -v ./internal/modifier -run '^TestIMEXChannelAllAliasRequestFlow$'
+            go test -count=1 -v ./pkg/nvcdi -run '^TestIMEXChannelAllAliasEnumeratesAllChannels$'
+          } 2>&1 | tee imex-channelall-test.log
+          sha256sum changed-files.txt git-baseline.txt imex-channelall-test.log | tee SHA256SUMS
+
+      - name: Upload research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: imex-channelall-v1.20.2-evidence
+          path: |
+            changed-files.txt
+            git-baseline.txt
+            imex-channelall-test.log
+            SHA256SUMS
+          if-no-files-found: warn
+          retention-days: 30
