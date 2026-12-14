@@ -44,11 +44,14 @@ jobs:
           tar -tzf "$PKG/release.tar.gz" | sort > "$EVID/release-tar-list.txt"
           tar -xzf "$PKG/release.tar.gz" -C "$PKG"
           mapfile -t DEBS < <(find "$PKG" -type f -name '*.deb' | sort)
+          test "${#DEBS[@]}" -gt 0
           printf '%s\n' "${DEBS[@]}" > "$EVID/deb-list.txt"
           for deb in "${DEBS[@]}"; do
-            dpkg-deb -x "$deb" "$EXTRACT"
+            sudo dpkg-deb -x "$deb" "$EXTRACT"
           done
-          HOOK=$(find "$EXTRACT" -type f -name nvidia-cdi-hook -perm -111 | head -n1)
+          sudo chown -R "$(id -u):$(id -g)" "$EXTRACT"
+          chmod -R u+rwX "$EXTRACT"
+          HOOK=$(find "$EXTRACT" -type f -name nvidia-cdi-hook -perm /111 | head -n1)
           test -n "$HOOK"
           {
             echo "hook=$HOOK"
@@ -141,6 +144,7 @@ jobs:
             file "$WORK/dynamic-target" "$ROOTFS/evil/interp"
             readelf -l "$WORK/dynamic-target" | grep -A1 -F 'Requesting program interpreter'
             readelf -h "$ROOTFS/evil/interp" | grep -E 'Type:|Entry point'
+            readelf -r "$ROOTFS/evil/interp" || true
             sha256sum "$WORK/dynamic-target" "$ROOTFS/evil/interp"
           } | tee "$EVID/elf-identities.txt"
 
@@ -164,7 +168,6 @@ jobs:
             "status": "creating",
             "pid": 0,
             "bundle": "$BUNDLE",
-            "root": "$ROOTFS",
             "annotations": {}
           }
           JSON
@@ -201,17 +204,14 @@ jobs:
             fi
           } | tee "$EVID/result-summary.txt"
 
-          # Negative control: the runner's default ldconfig should be static/static-PIE
-          # and therefore must not consult any container PT_INTERP path.
           {
             HOST_LDCONFIG=$(command -v ldconfig)
             echo "host_ldconfig=$HOST_LDCONFIG"
             file "$HOST_LDCONFIG"
             readelf -l "$HOST_LDCONFIG" | grep -A1 -E 'INTERP|Requesting program interpreter' || true
+            sha256sum "$HOST_LDCONFIG"
           } | tee "$EVID/static-default-control.txt"
 
-          # Released/default-platform realism matrix. Failure to pull one image is recorded,
-          # not silently treated as evidence.
           mkdir -p "$WORK/matrix"
           printf 'image\tstatus\tpath\tfile\tinterp\tsha256\n' > "$EVID/ldconfig-platform-matrix.tsv"
           images=(
@@ -228,7 +228,12 @@ jobs:
               printf '%s\tpull_failed\t-\t-\t-\t-\n' "$image" >> "$EVID/ldconfig-platform-matrix.tsv"
               continue
             fi
-            cid=$(docker create "$image")
+            if ! cid=$(docker create "$image" 2>"$WORK/matrix/${safe}.create.err"); then
+              if ! cid=$(docker create "$image" /bin/true 2>>"$WORK/matrix/${safe}.create.err"); then
+                printf '%s\tcreate_failed\t-\t-\t-\t-\n' "$image" >> "$EVID/ldconfig-platform-matrix.tsv"
+                continue
+              fi
+            fi
             copied=''
             for p in /sbin/ldconfig /usr/sbin/ldconfig; do
               if docker cp -L "$cid:$p" "$WORK/matrix/${safe}.ldconfig" >/dev/null 2>&1; then
@@ -236,7 +241,7 @@ jobs:
                 break
               fi
             done
-            docker rm "$cid" >/dev/null
+            docker rm "$cid" >/dev/null || true
             if [[ -z "$copied" ]]; then
               printf '%s\tmissing\t-\t-\t-\t-\n' "$image" >> "$EVID/ldconfig-platform-matrix.tsv"
               continue
@@ -250,15 +255,13 @@ jobs:
           cat "$EVID/ldconfig-platform-matrix.tsv"
 
           sha256sum "$EVID"/* | sort | tee "$EVID/SHA256SUMS.txt"
-
-          # The workflow records the outcome rather than forcing a security conclusion.
-          # A report is warranted only if later scope, default-path, and duplicate gates pass.
           test -s "$EVID/result-summary.txt"
 
       - name: Upload validation evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: nct-v1.20.2-ldcache-ptinterp-evidence
           path: .research-ldcache-ptinterp-v1202/evidence
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
