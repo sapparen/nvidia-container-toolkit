@@ -1,0 +1,244 @@
+	   env, environment, event, export, file, filter, fork, frame, ftrace, gpu,
+	   hotkey, interactive, kv-cache, log, logs, memory, metric, metrics, mpi, nccl,
+	   network, nic, nixl, nvtx, opengl, os, osrt, output, pmu, profile, profiling,
+	   range, run, sample, sampling, session, stats, switch, symbol, symbols, trace,
+	   user, uvm, vulkan, and wait.
+
+	--after-collection-start
+--
+
+	--cpu-core-events=
+
+	   CPU Core events to sample.
+	   Possible values are (for example) '2,3,...'.
+	   Use the '--cpu-core-events=help' switch to see the full list of events.
+	   Multiple values can be selected, separated by commas only (no spaces).
+	   Requires root privileges or a paranoid level of 0 or less.
+	   Use the --event-sample switch to enable.
+
+	--cpu-metrics=
+
+--
+	   Use the '--cpu-metrics=help' switch to see the full list of events and metrics.
+	   Multiple values can be selected, separated by commas with no spaces.
+	   Multiplexing can be enabled using the '%' separator, for example 'cpu-cycles%cache-misses'.
+	   Requires root privileges or a paranoid level of 0 or less.
+	   Use the --event-sample switch to enable.
+
+	--cpuctxsw=
+
+	   Possible values are 'process-tree', 'system-wide', or 'none'.
+	   Trace OS thread scheduling activity. Select 'none' to disable tracing CPU context switches. 
+	   'system-wide' requires root privileges or a paranoid level of 0 or less.
+	   If CPU IP/backtrace sampling is enabled, --cpuctxsw equals the --sample setting.
+	   For example, if --sample=process-tree, then --cpuctxsw=process-tree.
+	   If --sample=none and a target application is launched, the default is 'process-tree',
+	   otherwise the default is 'none'.
+
+	--cuda-event-trace=
+--
+
+	--cuda-trace-scope=<scope>
+
+	   Possible values are 'process-tree' or 'system-wide'.
+	   Select 'process-tree' to trace CUDA activities for the target 
+	   process and its child processes.
+	   Select 'system-wide' to trace CUDA activities from eligible processes 
+	   across the system that are launched after collection starts.
+	   System-wide CUDA trace requirements:
+	   - Processes running as a different user are not traced.
+	   - POSIX root Nsys sessions trace CUDA processes running as root without 
+	     additional setup.
+	   - POSIX non-root Nsys sessions trace same-user CUDA processes only when 
+	     CUDA_INJECTION_SHM_ALLOWED=TRUE is set in the target process environment 
+	     before launch.
+	   - Windows elevated Nsys sessions trace same-user CUDA processes without 
+--
+	   - Windows non-elevated Nsys sessions trace non-elevated same-user CUDA 
+	     processes only when CUDA_INJECTION_SHM_ALLOWED=TRUE is set in the 
+	     target process environment before launch.
+	   Default is 'process-tree'.
+
+	--cuda-um-cpu-page-faults=
+
+--
+	--dask=
+
+            Possible values are 'functions-trace' or 'none'.
+            'functions-trace' implies '--python-functions-trace=/tmp/nsys-symbol-ingestion-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/PythonFunctionsTrace/dask.json',
+            and will rename relevant threads to 'Dask Worker' and 'Dask Scheduler'.
+            Default is 'none'.
+            Implies '--trace=nvtx'.
+--
+	   Collects metrics through the DOCA Telemetry Service (DTS).
+	   A system scope profiling feature.
+
+	--event-sample=
+
+	   Enable event sampling.
+	   Possible values are 'system-wide' or 'none'.
+	   Select 'none' to disable event sampling.
+	   The default is 'none'.
+	   Use the '--cpu-core-events=help' and the '--os-events=help' switches to see the 
+	   full list of events.
+	   Requires root privileges or a paranoid level of 0 or less.
+	   If event sampling is enabled and no events are selected, 
+	   the CPU Core event 'Instructions Retired' is selected by default.
+
+--
+
+	--event-sampling-interval=
+
+	   The interval in milliseconds between each event sample collection.
+	   Minimum event sampling interval is '0' milliseconds.
+	   Maximum event sampling interval is '1000' milliseconds.
+	   The default is '10' milliseconds.
+
+	--event-sampling-multiplex-interval=
+
+	   The time in milliseconds an event group is sampled before switching to the next event group.
+	   Minimum event sampling multiplex interval is '250' milliseconds.
+	   The default is '2000' milliseconds.
+	   Event multiplexing is disabled by default.
+--
+	   Collect ftrace events.
+	   Argument should list events to collect as: subsystem1/event1,subsystem2/event2.
+	   To collect trace markers, set '--ftrace=ftrace/print'.
+	   Requires root privileges.
+	   Default is '' (no ftrace events are collected by default). System scope.
+
+	--ftrace-keep-user-config=
+--
+	--ib-switch-metrics-nic-device=
+
+	   The name of the NIC (HCA) through which InfiniBand switches will be
+	   accessed for performance metrics samples. By default, the first active NIC
+	   will be used. One way to find a NIC's name is via the `ibstat -l` command.
+	   Example usage: --ib-switch-metrics-nic-device=mlx5_3
+
+--
+	   environment variable.
+	   Any %h pattern in the filename will be substituted with the hostname of the system.
+	   Any %p pattern in the filename will be substituted with the PID of the target process or
+	   the PID of the root process if there is a process tree.
+	   Any %n pattern in the filename will be substituted with the minimal positive integer that is 
+	   not already occupied.
+	   Any %% pattern in the filename will be substituted with %.
+--
+
+	--os-events=
+
+	   OS events to sample.
+	   Possible values are (for example) '0,3,...'.
+	   Use the '--os-events=help' switch to see the full list of events.
+	   Multiple values can be selected, separated by commas only (no spaces).
+	   Use the --event-sample switch to enable.
+
+	--osrt-backtrace-stack-size=
+
+--
+	   Possible values are 'true' or 'false'.
+	   If true, request the highest CPU instruction-pointer precision
+	   supported by the target. Depending on hardware and kernel support,
+	   samples can have zero, constant, or arbitrary skid.
+	   Higher precision requires Intel(c) PEBS or AMD IBS. Sampling continues
+	   at the best available precision, and the effective result is added to
+	   the diagnostics summary.
+--
+	   Specify the path to the json file containing the requested
+	   Python functions to trace.
+	   Note that nvtx package must be installed on the target Python.
+	   See '/tmp/nsys-symbol-ingestion-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/PythonFunctionsTrace/annotations.json' as an example.
+	   For PyTorch application, see predefined annotations at '/tmp/nsys-symbol-ingestion-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/PythonFunctionsTrace/pytorch.json'.
+	   For Dask application, see predefined annotations at '/tmp/nsys-symbol-ingestion-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/PythonFunctionsTrace/dask.json'.
+
+	--python-sampling=
+
+	   Possible values are 'true' or 'false'.
+	   Sample Python backtrace.
+	   Default is 'false'.
+	   Note: This feature provides meaningful backtraces for Python processes. 
+	   When profiling Python-only workflows, consider disabling the CPU sampling option to reduce overhead.
+--
+            If 'functions-trace' is used, nsys will generate an NVTX range for each `torch.Module.forward()` call.
+            If 'functions-trace-shapes' is used, nsys will generate an NVTX range for each `torch.Module.forward()` call
+            and attach tensor shapes and additional data as binary payloads.
+            'functions-trace' and 'functions-trace-shapes' also imply '--python-functions-trace=/tmp/nsys-symbol-ingestion-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/PythonFunctionsTrace/pytorch.json'.
+            The 'autograd-nvtx' and 'autograd-shapes-nvtx' options can be combined
+            with 'functions-trace' or 'functions-trace-shapes' by adding them separated by a comma.
+            Default is 'none'.
+--
+	   If true, collect Reflex SDK events.
+	   Default is 'false'. System scope.
+
+	--resolve-symbols=
+
+	   Possible values are 'true' or 'false'.
+	   Resolve symbols of captured samples and backtraces.
+	   Default is 'false' on Windows, 'true' on other platforms.
+
+	--run-as=
+
+	   Run the target application as the specified username.
+	   If not specified, the target application will be run by the same user
+	   as Nsight Systems.
+	   Requires root privileges.
+
+	-s, --sample=
+
+	   Possible values are 'process-tree', 'system-wide' or 'none'.
+	   Collect CPU IP/backtrace samples. Select 'none' to disable sampling. 
+	   'system-wide' requires root privileges or a paranoid level of 0 or less.
+	   If a target application is launched, the default is 'process-tree', otherwise the default
+	   is 'none'.
+
+	--samples-per-backtrace=
+
+	   Possible values are integers between 1 and 32.
+	   The number of CPU IP samples collected for every CPU IP sample backtrace collected. For 
+	   example, if set to 4, on the fourth CPU IP sample collected, a backtrace will also be 
+	   collected. Lower values increase the amount of data collected. Higher values can reduce 
+	   overhead and help reduce the number of CPU IP samples dropped. 
+	   Default is 1. If DWARF backtraces are collected, the default is 4.
+
+	--sampling-period=
+
+	   Possible values are integers between 16000000 and 125000.
+	   The number of hardware or software cycle events counted before a CPU instruction pointer (IP)
+	   sample is collected. 
+	   If configured, backtraces may also be collected. The smaller the sampling period, the higher
+	   the sampling rate. 
+	   Note that lower sampling periods will increase overhead and significantly increase the size
+--
+	   Applies to CPU sampling, CUDA API, OS runtime, and Python backtraces,
+	   whichever are enabled. Increases report generation time.
+	   Requires symbol resolution.
+	   Enabling --resolve-symbols also enables this option unless it is
+	   explicitly set to false.
+
+	--start-frame-index=
+--
+
+	(Experimental) --syscall
+
+	   Possible values are 'none', 'process-tree' or 'pid-namespace'.
+	   Collect syscall events.
+	   Default is 'none'.
+
+--
+- Timestamp counter supported: Yes
+
+CPU Profiling Environment Check
+- Root privilege: disabled
+- Linux Kernel Paranoid Level: 4 (some features maybe not available)
+- Linux Distribution: Ubuntu
+- Linux Kernel Version (7.0.0-1018-aws): OK
+--
+- Sampling trigger event available: Fail
+- Intel(c) Last Branch Record support: Not Available
+- Higher-precision instruction pointer sampling support: Not Available
+- CPU Profiling Environment (process-tree): Fail
+- CPU Profiling Environment (system-wide): Fail
+
+See the product documentation at https://docs.nvidia.com/nsight-systems for more information,
+including information on how to set the Linux Kernel Paranoid Level.

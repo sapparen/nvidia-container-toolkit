@@ -1,0 +1,114 @@
+mmap(NULL, 134217728, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f7e38000000
+munmap(0x7f7e3c000000, 67108864)        = 0
+openat(AT_FDCWD</>, "/proc/sys/kernel/perf_event_paranoid", O_RDONLY) = 18</proc/sys/kernel/perf_event_paranoid>
+read(18</proc/sys/kernel/perf_event_paranoid>, "4\n", 8191) = 2
+read(18</proc/sys/kernel/perf_event_paranoid>, "", 8191) = 0
+openat(AT_FDCWD</>, "/proc/sys/kernel/perf_event_paranoid", O_RDONLY) = 18</proc/sys/kernel/perf_event_paranoid>
+read(18</proc/sys/kernel/perf_event_paranoid>, "4\n", 8191) = 2
+read(18</proc/sys/kernel/perf_event_paranoid>, "", 8191) = 0
+openat(AT_FDCWD</>, "/proc/sys/kernel/perf_event_paranoid", O_RDONLY) = 18</proc/sys/kernel/perf_event_paranoid>
+read(18</proc/sys/kernel/perf_event_paranoid>, "4\n", 8191) = 2
+read(18</proc/sys/kernel/perf_event_paranoid>, "", 8191) = 0
+openat(AT_FDCWD</>, "/etc/os-release", O_RDONLY) = 18</usr/lib/os-release>
+read(18</usr/lib/os-release>, "PRETTY_NAME=\"Ubuntu 24.04.5 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nVERSION=\"24.04.5 LTS (Noble Numbat)\"\nVERSION_CODENAME=noble\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.la"..., 8191) = 400
+openat(AT_FDCWD</>, "/proc/sys/kernel/perf_event_paranoid", O_RDONLY) = 18</proc/sys/kernel/perf_event_paranoid>
+read(18</proc/sys/kernel/perf_event_paranoid>, "4\n", 8191) = 2
+read(18</proc/sys/kernel/perf_event_paranoid>, "", 8191) = 0
+openat(AT_FDCWD</>, "/proc/sys/kernel/perf_event_paranoid", O_RDONLY) = 18</proc/sys/kernel/perf_event_paranoid>
+read(18</proc/sys/kernel/perf_event_paranoid>, "4\n", 8191) = 2
+read(18</proc/sys/kernel/perf_event_paranoid>, "", 8191) = 0
+openat(AT_FDCWD</>, "/proc/sys/kernel/perf_event_paranoid", O_RDONLY) = 18</proc/sys/kernel/perf_event_paranoid>
+read(18</proc/sys/kernel/perf_event_paranoid>, "4\n", 8191) = 2
+read(18</proc/sys/kernel/perf_event_paranoid>, "", 8191) = 0
+openat(AT_FDCWD</>, "/proc/sys/kernel/perf_event_paranoid", O_RDONLY) = 18</proc/sys/kernel/perf_event_paranoid>
+read(18</proc/sys/kernel/perf_event_paranoid>, "4\n", 8191) = 2
+read(18</proc/sys/kernel/perf_event_paranoid>, "", 8191) = 0
+openat(AT_FDCWD</>, "/sys/devices/system/cpu/online", O_RDONLY|O_CLOEXEC) = 18</sys/devices/system/cpu/online>
+read(18</sys/devices/system/cpu/online>, "0-3\n", 4096) = 4
+openat(AT_FDCWD</>, "/proc/sys/kernel/perf_event_paranoid", O_RDONLY) = 18</proc/sys/kernel/perf_event_paranoid>
+read(18</proc/sys/kernel/perf_event_paranoid>, "4\n", 8191) = 2
+read(18</proc/sys/kernel/perf_event_paranoid>, "", 8191) = 0
+openat(AT_FDCWD</>, "/proc/sys/kernel/perf_event_paranoid", O_RDONLY) = 18</proc/sys/kernel/perf_event_paranoid>
+read(18</proc/sys/kernel/perf_event_paranoid>, "4\n", 8191) = 2
+read(18</proc/sys/kernel/perf_event_paranoid>, "", 8191) = 0
+openat(AT_FDCWD</>, "/proc/sys/kernel/perf_event_paranoid", O_RDONLY) = 18</proc/sys/kernel/perf_event_paranoid>
+read(18</proc/sys/kernel/perf_event_paranoid>, "4\n", 8191) = 2
+read(18</proc/sys/kernel/perf_event_paranoid>, "", 8191) = 0
+openat(AT_FDCWD</>, "/proc/sys/kernel/perf_event_paranoid", O_RDONLY) = 18</proc/sys/kernel/perf_event_paranoid>
+read(18</proc/sys/kernel/perf_event_paranoid>, "4\n", 8191) = 2
+read(18</proc/sys/kernel/perf_event_paranoid>, "", 8191) = 0
+openat(AT_FDCWD</>, "/etc/os-release", O_RDONLY) = 18</usr/lib/os-release>
+read(18</usr/lib/os-release>, "PRETTY_NAME=\"Ubuntu 24.04.5 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nVERSION=\"24.04.5 LTS (Noble Numbat)\"\nVERSION_CODENAME=noble\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.la"..., 8191) = 400
+openat(AT_FDCWD</>, "/proc/sys/kernel/perf_event_paranoid", O_RDONLY) = 18</proc/sys/kernel/perf_event_paranoid>
+read(18</proc/sys/kernel/perf_event_paranoid>, "4\n", 8191) = 2
+read(18</proc/sys/kernel/perf_event_paranoid>, "", 8191) = 0
+openat(AT_FDCWD</>, "/proc/sys/kernel/perf_event_paranoid", O_RDONLY) = 18</proc/sys/kernel/perf_event_paranoid>
+read(18</proc/sys/kernel/perf_event_paranoid>, "4\n", 8191) = 2
+read(18</proc/sys/kernel/perf_event_paranoid>, "", 8191) = 0
+openat(AT_FDCWD</>, "/proc/sys/kernel/perf_event_paranoid", O_RDONLY) = 18</proc/sys/kernel/perf_event_paranoid>
+read(18</proc/sys/kernel/perf_event_paranoid>, "4\n", 8191) = 2
+read(18</proc/sys/kernel/perf_event_paranoid>, "", 8191) = 0
+openat(AT_FDCWD</>, "/proc/sys/kernel/perf_event_paranoid", O_RDONLY) = 18</proc/sys/kernel/perf_event_paranoid>
+read(18</proc/sys/kernel/perf_event_paranoid>, "4\n", 8191) = 2
+read(18</proc/sys/kernel/perf_event_paranoid>, "", 8191) = 0
+openat(AT_FDCWD</>, "/sys/devices/system/cpu/online", O_RDONLY|O_CLOEXEC) = 18</sys/devices/system/cpu/online>
+read(18</sys/devices/system/cpu/online>, "0-3\n", 4096) = 4
+openat(AT_FDCWD</>, "/proc/sys/kernel/perf_event_paranoid", O_RDONLY) = 18</proc/sys/kernel/perf_event_paranoid>
+read(18</proc/sys/kernel/perf_event_paranoid>, "4\n", 8191) = 2
+read(18</proc/sys/kernel/perf_event_paranoid>, "", 8191) = 0
+openat(AT_FDCWD</>, "/sys/devices/system/cpu/online", O_RDONLY|O_CLOEXEC) = 18</sys/devices/system/cpu/online>
+read(18</sys/devices/system/cpu/online>, "0-3\n", 4096) = 4
+openat(AT_FDCWD</>, "/proc/sys/kernel/perf_event_paranoid", O_RDONLY) = 18</proc/sys/kernel/perf_event_paranoid>
+read(18</proc/sys/kernel/perf_event_paranoid>, "4\n", 8191) = 2
+read(18</proc/sys/kernel/perf_event_paranoid>, "", 8191) = 0
+openat(AT_FDCWD</>, "/proc/sys/kernel/perf_event_paranoid", O_RDONLY) = 18</proc/sys/kernel/perf_event_paranoid>
+read(18</proc/sys/kernel/perf_event_paranoid>, "4\n", 8191) = 2
+read(18</proc/sys/kernel/perf_event_paranoid>, "", 8191) = 0
+openat(AT_FDCWD</>, "/proc/sys/kernel/perf_event_paranoid", O_RDONLY) = 18</proc/sys/kernel/perf_event_paranoid>
+read(18</proc/sys/kernel/perf_event_paranoid>, "4\n", 8191) = 2
+read(18</proc/sys/kernel/perf_event_paranoid>, "", 8191) = 0
+openat(AT_FDCWD</>, "/proc/sys/kernel/perf_event_paranoid", O_RDONLY) = 18</proc/sys/kernel/perf_event_paranoid>
+read(18</proc/sys/kernel/perf_event_paranoid>, "4\n", 8191) = 2
+read(18</proc/sys/kernel/perf_event_paranoid>, "", 8191) = 0
+openat(AT_FDCWD</>, "/proc/sys/kernel/perf_event_paranoid", O_RDONLY) = 18</proc/sys/kernel/perf_event_paranoid>
+read(18</proc/sys/kernel/perf_event_paranoid>, "4\n", 8191) = 2
+read(18</proc/sys/kernel/perf_event_paranoid>, "", 8191) = 0
+openat(AT_FDCWD</>, "/proc/sys/kernel/perf_event_paranoid", O_RDONLY) = 18</proc/sys/kernel/perf_event_paranoid>
+read(18</proc/sys/kernel/perf_event_paranoid>, "4\n", 8191) = 2
+read(18</proc/sys/kernel/perf_event_paranoid>, "", 8191) = 0
+mmap(NULL, 266240, PROT_READ|PROT_WRITE, MAP_SHARED, 18<anon_inode:[perf_event]>, 0) = 0x7f7e60080000
+mmap(NULL, 266240, PROT_READ|PROT_WRITE, MAP_SHARED, 19<anon_inode:[perf_event]>, 0) = 0x7f7e6003f000
+mmap(NULL, 266240, PROT_READ|PROT_WRITE, MAP_SHARED, 20<anon_inode:[perf_event]>, 0) = 0x7f7e46e7f000
+mmap(NULL, 266240, PROT_READ|PROT_WRITE, MAP_SHARED, 21<anon_inode:[perf_event]>, 0) = 0x7f7e46e3e000
+mmap(NULL, 3149824, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f7e46b3d000
+mmap(NULL, 3149824, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f7e4683c000
+read(18<anon_inode:[perf_event]>, "\0\0\0\0\0\0\0\0\305\0\0\0\0\0\0\0", 16) = 16
+read(19<anon_inode:[perf_event]>, "\0\0\0\0\0\0\0\0\306\0\0\0\0\0\0\0", 16) = 16
+read(20<anon_inode:[perf_event]>, "\0\0\0\0\0\0\0\0\307\0\0\0\0\0\0\0", 16) = 16
+read(21<anon_inode:[perf_event]>, "\0\0\0\0\0\0\0\0\310\0\0\0\0\0\0\0", 16) = 16
+openat(AT_FDCWD</>, "/proc/2903/maps", O_RDONLY) = 26</proc/2903/maps>
+read(26</proc/2903/maps>, "00400000-00405000 r--p 00000000 fc:00 4982138                            /tmp/nsys-symbol-ingestion-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys-launcher\n00405000-00508000 r-xp 00005000 fc:00 4982138                            /tmp/nsy"..., 1024) = 1024
+read(26</proc/2903/maps>, "000 00:00 0                                  [heap]\n7f92f2200000-7f92f24eb000 r--p 00000000 fc:00 7695                       /usr/lib/locale/locale-archive\n7f92f2600000-7f92f2628000 r--p 00000000 fc:00 6455                       /usr/lib/x86_64-linux-gnu/l"..., 1024) = 1024
+read(26</proc/2903/maps>, "6182                       /usr/lib/x86_64-linux-gnu/libcap.so.2.66\n7f92f28ab000-7f92f28ac000 r--p 0000b000 fc:00 6182                       /usr/lib/x86_64-linux-gnu/libcap.so.2.66\n7f92f28ac000-7f92f28ad000 rw-p 0000c000 fc:00 6182                       /"..., 1024) = 1024
+read(26</proc/2903/maps>, "-p 00000000 fc:00 7706                       /usr/lib/locale/C.utf8/LC_NUMERIC\n7f92f296d000-7f92f296e000 r--p 00000000 fc:00 7709                       /usr/lib/locale/C.utf8/LC_TIME\n7f92f296e000-7f92f296f000 r--p 00000000 fc:00 7700                       "..., 1024) = 1024
+read(26</proc/2903/maps>, "0 r-xp 00004000 fc:00 6450                       /usr/lib/x86_64-linux-gnu/libgcc_s.so.1\n7f92f299e000-7f92f29a2000 r--p 00028000 fc:00 6450                       /usr/lib/x86_64-linux-gnu/libgcc_s.so.1\n7f92f29a2000-7f92f29a3000 r--p 0002b000 fc:00 6450    "..., 1024) = 1024
+read(26</proc/2903/maps>, "92f2a8f000-7f92f2a90000 r--p 00000000 fc:00 6471                       /usr/lib/x86_64-linux-gnu/libutil.so.1\n7f92f2a90000-7f92f2a91000 r-xp 00001000 fc:00 6471                       /usr/lib/x86_64-linux-gnu/libutil.so.1\n7f92f2a91000-7f92f2a92000 r--p 000"..., 1024) = 1024
+read(26</proc/2903/maps>, "rw-p 00003000 fc:00 6457                       /usr/lib/x86_64-linux-gnu/libdl.so.2\n7f92f2a99000-7f92f2a9a000 r--p 00000000 fc:00 6469                       /usr/lib/x86_64-linux-gnu/librt.so.1\n7f92f2a9a000-7f92f2a9b000 r-xp 00001000 fc:00 6469            "..., 1024) = 1024
+read(26</proc/2903/maps>, " 6467                       /usr/lib/x86_64-linux-gnu/libpthread.so.0\n7f92f2aa2000-7f92f2aa3000 rw-p 00003000 fc:00 6467                       /usr/lib/x86_64-linux-gnu/libpthread.so.0\n7f92f2aa3000-7f92f2aa4000 r--p 00000000 fc:00 7708                     "..., 1024) = 1024
+read(26</proc/2903/maps>, "6_64-linux-gnu/ld-linux-x86-64.so.2\n7f92f2ab8000-7f92f2ae3000 r-xp 00001000 fc:00 6452                       /usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2\n7f92f2ae3000-7f92f2aed000 r--p 0002c000 fc:00 6452                       /usr/lib/x86_64-linux-gnu/l"..., 1024) = 681
+read(26</proc/2903/maps>, "", 1024)     = 0
+openat(AT_FDCWD</>, "/proc/2903/comm", O_RDONLY) = 26</proc/2903/comm>
+read(26</proc/2903/comm>, "nsys-launcher\n", 8191) = 14
+read(25<anon_inode:[eventfd]>, "\1\0\0\0\0\0\0\0", 8) = 8
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia/nsight_systems", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia/nsight_systems", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/quadd_session_102894", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0733, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/quadd_session_102894/linuxperf", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0733, stx_size=4096, ...}) = 0
+openat(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/quadd_session_102894/linuxperf/perfm2903.data", O_RDWR|O_CREAT|O_TRUNC, 0666) = 27</tmp/nvidia/nsight_systems/quadd_session_102894/linuxperf/perfm2903.data>
+chmod("/tmp/nvidia/nsight_systems/quadd_session_102894/linuxperf/perfm2903.data", 0600) = 0
+read(27</tmp/nvidia/nsight_systems/quadd_session_102894/linuxperf/perfm2903.data>, "", 72) = 0
+exit(0)                                 = ?
++++ exited with 0 +++

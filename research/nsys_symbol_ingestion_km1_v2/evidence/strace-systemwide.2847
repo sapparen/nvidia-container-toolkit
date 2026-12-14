@@ -1,0 +1,6 @@
+mmap(NULL, 134217728, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7fba00000000
+munmap(0x7fba04000000, 67108864)        = 0
+read(4<pipe:[22007]>, "\21\0\0\0", 4)   = 4
+read(4<pipe:[22007]>, 0x7fba1a9faaf0, 4) = -1 EAGAIN (Resource temporarily unavailable)
+exit(0)                                 = ?
++++ exited with 0 +++

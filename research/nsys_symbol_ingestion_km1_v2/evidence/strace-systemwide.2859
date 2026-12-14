@@ -1,0 +1,7 @@
+mmap(0x7fb9fc000000, 67108864, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7fb9fc000000
+openat(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/NSys-termination_status_2857-4026531836-2026.6.1", O_RDONLY) = 19</tmp/nvidia/nsight_systems/NSys-termination_status_2857-4026531836-2026.6.1>
+read(19</tmp/nvidia/nsight_systems/NSys-termination_status_2857-4026531836-2026.6.1>, "1\n15\n", 8191) = 5
+statx(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/NSys-termination_status_2857-4026531836-2026.6.1", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFREG|0644, stx_size=5, ...}) = 0
+unlinkat(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/NSys-termination_status_2857-4026531836-2026.6.1", 0) = 0
+exit(0)                                 = ?
++++ exited with 0 +++

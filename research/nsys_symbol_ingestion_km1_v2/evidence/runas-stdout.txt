@@ -1,0 +1,6 @@
+pid=2903
+Collecting data...
+Generating '/tmp/nsys-root/nsys-report-fd5d.qdstrm'
+[1/1] [0%                          ] nsys-km1-runas.nsys-rep[1/1] [0%                          ] nsys-km1-runas.nsys-rep[1/1] [1%                          ] nsys-km1-runas.nsys-rep[1/1] [2%                          ] nsys-km1-runas.nsys-rep[1/1] [======35%                   ] nsys-km1-runas.nsys-rep[1/1] [====================85%     ] nsys-km1-runas.nsys-rep[1/1] [========================98% ] nsys-km1-runas.nsys-rep[1/1] [========================99% ] nsys-km1-runas.nsys-rep[1/1] [========================100%] nsys-km1-runas.nsys-rep[1/1] [========================100%] nsys-km1-runas.nsys-rep
+Generated:
+	/tmp/nsys-km1-runas.nsys-rep

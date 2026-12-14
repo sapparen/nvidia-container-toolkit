@@ -1,0 +1,5 @@
+openat(AT_FDCWD</>, "/sys/devices/system/cpu/online", O_RDONLY|O_CLOEXEC) = 27</sys/devices/system/cpu/online>
+read(27</sys/devices/system/cpu/online>, "0-3\n", 1024) = 4
+mmap(0x7f7e3c000000, 67108864, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f7e3c000000
+exit(0)                                 = ?
++++ exited with 0 +++

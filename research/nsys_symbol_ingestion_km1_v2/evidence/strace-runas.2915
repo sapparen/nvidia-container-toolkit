@@ -1,0 +1,5 @@
+mmap(NULL, 134217728, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f0480000000
+munmap(0x7f0484000000, 67108864)        = 0
+read(8</tmp/nsys-root/nsys-report-fd5d.qdstrm>, "@\n>:\0\0\0\353+\323\325\35\0\0\0\0\0\0\0\0\0\1\0\1\0\27\0#\0?Frame pointer backtraces collected.\240\2\n\235\2\31\1\0\0\350`\323\325\35\0\0\0\0\0\0\0\0\0\1\0\1\0\27\0\2\1?Precise CPU IP sampling was requested but is not available for this collection, so instruction pointers have arbitrary skid. Intel(c) Processor Event-Based Sam"..., 4096) = 4096
+exit(0)                                 = ?
++++ exited with 0 +++

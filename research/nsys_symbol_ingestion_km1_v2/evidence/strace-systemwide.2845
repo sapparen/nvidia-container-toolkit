@@ -1,0 +1,6 @@
+clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7fba1b11fb50) = 2846
+read(3<UNIX-STREAM:[18715->18716]>, "\0", 1) = 1
+read(3<UNIX-STREAM:[18715->18716]>, "\36\v\0\0", 4) = 4
+read(3<UNIX-STREAM:[18715->18716]>, "", 512) = 0
+exit_group(0)                           = ?
++++ exited with 0 +++

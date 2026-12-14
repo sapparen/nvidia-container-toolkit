@@ -1,0 +1,11 @@
+launcher_pid=2811
+target_pid=2817
+target_uid=1002
+target_gid=1002
+target_exe=
+source=/tmp/nsys-low-target mode=755 uid=1002 gid=1002 size=74584
+source=/tmp/perf-2817.map mode=644 uid=1002 gid=1002 size=49
+source=/tmp/jit-2817.dump mode=644 uid=1002 gid=1002 size=29
+37d659f90ddebcca7f6a5c492b6439e7fce0ec4c73d2e247bd4ae3e84bd7faf2  /tmp/nsys-low-target
+8d360fe7980547f55ad645a469621debe6b8fc05f622bea8258503bc3348cded  /tmp/perf-2817.map
+413f7c1bf38e7d08cea9f1373735980f9af59a061d9876d5e0eda1ba1b270f23  /tmp/jit-2817.dump

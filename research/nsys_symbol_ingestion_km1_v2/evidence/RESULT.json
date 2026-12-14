@@ -1,0 +1,31 @@
+{
+  "instruction_version": "v2.0-KM1",
+  "modes": {
+    "runas": {
+      "exit_code": "193",
+      "stderr_excerpt": "",
+      "stdout_excerpt": "pid=2903\nCollecting data...\nGenerating '/tmp/nsys-root/nsys-report-fd5d.qdstrm'\n\n[1/1] [0%                          ] nsys-km1-runas.nsys-rep\n[1/1] [0%                          ] nsys-km1-runas.nsys-rep\n[1/1] [1%                          ] nsys-km1-runas.nsys-rep\n[1/1] [2%                          ] nsys-km1-runas.nsys-rep\n[1/1] [======35%                   ] nsys-km1-runas.nsys-rep\n[1/1] [====================85%     ] nsys-km1-runas.nsys-rep\n[1/1] [========================98% ] nsys-km1-runas.nsys-rep\n[1/1] [========================99% ] nsys-km1-runas.nsys-rep\n[1/1] [========================100%] nsys-km1-runas.nsys-rep\n[1/1] [========================100%] nsys-km1-runas.nsys-rep\nGenerated:\n\t/tmp/nsys-km1-runas.nsys-rep\n"
+    },
+    "systemwide": {
+      "exit_code": "143",
+      "stderr_excerpt": "",
+      "stdout_excerpt": "Collecting data...\nGenerating '/tmp/nsys-root/nsys-report-9a07.qdstrm'\n\n[1/1] [0%                          ] nsys-km1-systemwide.nsys-rep\n[1/1] [0%                          ] nsys-km1-systemwide.nsys-rep\n[1/1] [1%                          ] nsys-km1-systemwide.nsys-rep\n[1/1] [2%                          ] nsys-km1-systemwide.nsys-rep\n[1/1] [======35%                   ] nsys-km1-systemwide.nsys-rep\n[1/1] [====================85%     ] nsys-km1-systemwide.nsys-rep\n[1/1] [========================98% ] nsys-km1-systemwide.nsys-rep\n[1/1] [========================99% ] nsys-km1-systemwide.nsys-rep\n[1/1] [========================100%] nsys-km1-systemwide.nsys-rep\n[1/1] [========================100%] nsys-km1-systemwide.nsys-rep\nGenerated:\n\t/tmp/nsys-km1-systemwide.nsys-rep\n"
+    }
+  },
+  "observations": {
+    "jit_dump_access_observed": false,
+    "perf_map_access_observed": false,
+    "target_elf_access_observed": true,
+    "target_proc_mapping_access_observed": true
+  },
+  "package_sha256": "3455b6832266542fcf3b5a4c60a3abcdd1340444c7307c9ad20731efbeb0686a",
+  "package_version": "2026.6.1.251-266139333969v0",
+  "product": "NVIDIA Nsight Systems CLI 2026.6.1",
+  "protected_effect": false,
+  "reason": "This run establishes only whether an authentic privileged profiler reaches lower-trust target-controlled inputs. File access, symbol pollution, parser rejection, and profiler crashes are not findings.",
+  "report_folder": null,
+  "schema": "nsys-symbol-ingestion-km1/v2",
+  "separate_authority_compromise": false,
+  "status": "SOURCE_TO_SINK_SIGNAL_REQUIRES_CAUSAL_PARSER_TESTING",
+  "technical_vulnerability_validated": false
+}

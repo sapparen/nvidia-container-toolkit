@@ -1,0 +1,11 @@
+instruction_version=v2.0-KM1
+package=nsight-systems-cli-2026.6.1
+version=2026.6.1.251-266139333969v0
+architecture=amd64
+size=232894230
+sha256=3455b6832266542fcf3b5a4c60a3abcdd1340444c7307c9ad20731efbeb0686a
+nsys_path=/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys
+nsys_sha256=d4cf2ebc13b2f5d3e2c95e60af5dbec24bbaed667de18d98b6424c98f5db9186
+runner=Linux ip-10-0-139-138 7.0.0-1018-aws #19~24.04.1-Ubuntu SMP PREEMPT Thu Nov 12 17:17:32 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+perf_event_paranoid=4
+NVIDIA Nsight Systems version 2026.6.1.251-266139333969v0

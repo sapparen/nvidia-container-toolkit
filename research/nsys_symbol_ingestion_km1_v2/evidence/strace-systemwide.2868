@@ -1,0 +1,7 @@
+mmap(NULL, 134217728, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7fcb58000000
+munmap(0x7fcb5c000000, 67108864)        = 0
+statx(AT_FDCWD</>, "/tmp/nsys-root/nsys-report-9a07.qdstrm", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFREG|0664, stx_size=4357780, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nsys-km1-systemwide.nsys-rep", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFREG|0664, stx_size=0, ...}) = 0
+read(8</tmp/nsys-root/nsys-report-9a07.qdstrm>, "\273\1\n\270\1\264\0\0\0\301\353\304\365\33\0\0\0\0\0\0\0\0\0\1\0\2\0\27\0\235\0?The CPU context switch tracing mode was changed to system-wide because the CPU IP sampling mode or event sampling mode was configured to collect system-wide.@\n>:\0\0\0%X\317\365\33\0\0\0\0\0\0\0\0\0\1\0\1\0\27\0#\0?Frame pointer backtraces collected.\240\2"..., 4096) = 4096
+exit(0)                                 = ?
++++ exited with 0 +++

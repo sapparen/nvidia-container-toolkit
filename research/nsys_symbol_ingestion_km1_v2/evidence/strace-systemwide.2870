@@ -1,0 +1,10 @@
+mmap(NULL, 134217728, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7fcb50000000
+munmap(0x7fcb54000000, 67108864)        = 0
+openat(AT_FDCWD</>, "/tmp/nsys-km1-systemwide.nsys-rep", O_RDWR|O_CREAT|O_TRUNC|O_NOFOLLOW, 0666) = 9</tmp/nsys-km1-systemwide.nsys-rep>
+read(8</tmp/nsys-root/nsys-report-9a07.qdstrm>, "\n\227\4\10\336\221\237\307\275\3\222\3\214\4\n\221\1\";:\0b\2\10\1\222\1\31\30\10 \300\204=(\0010\18\2@\1H\0\220\1\2\230\1\1\340\1\1\322\1\2\10\1\252\2\2\10\2\262\2\2\10\17\362\2\2\10\1\222\4\2\10\0010\28\3@\2J\vLocal (CLI)R\17ip-10-0-139-138\242\1$f3e21da8-fe41-4f13-9766-468d96f7a970\252\1\006102846R\360\1/tmp/nsys-symbol-ingestion-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsy"..., 4096) = 4096
+openat(AT_FDCWD</>, "/etc/localtime", O_RDONLY|O_CLOEXEC) = 10</usr/share/zoneinfo/Etc/UTC>
+read(10</usr/share/zoneinfo/Etc/UTC>, "TZif2\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0\0\0UTC\0TZif2\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0\0\0UTC\0\nUTC0\n", 4096) = 114
+read(10</usr/share/zoneinfo/Etc/UTC>, "TZif2\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0\0\0UTC\0\nUTC0\n", 4096) = 60
+statx(AT_FDCWD</>, "/tmp/nsys-km1-systemwide.nsys-rep", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_SIZE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFREG|0664, stx_size=2420110, ...}) = 0
+exit(0)                                 = ?
++++ exited with 0 +++
