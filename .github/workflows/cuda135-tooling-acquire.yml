@@ -1,0 +1,92 @@
+name: cuda135-tooling-acquire
+
+on:
+  push:
+    branches:
+      - research/cuda135-binary-acquire-20261214
+    paths:
+      - .github/workflows/cuda135-tooling-acquire.yml
+
+permissions:
+  contents: read
+
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download and independently verify released tooling
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p out/wheels out/nvfatbin out/nvcc out/metadata
+          python3 -m pip download \
+            --disable-pip-version-check \
+            --no-deps \
+            --only-binary=:all: \
+            --dest out/wheels \
+            'nvidia-nvfatbin==13.5.76' \
+            'nvidia-cuda-nvcc==13.5.79'
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, urllib.request, zipfile
+
+          specs = [
+              ('nvidia-nvfatbin', 'nvidia_nvfatbin', '13.5.76', Path('out/nvfatbin')),
+              ('nvidia-cuda-nvcc', 'nvidia_cuda_nvcc', '13.5.79', Path('out/nvcc')),
+          ]
+          verification = []
+          for project, wheel_prefix, version, destination in specs:
+              matches = sorted(Path('out/wheels').glob(f'{wheel_prefix}-{version}-*.whl'))
+              if len(matches) != 1:
+                  raise SystemExit(f'expected one {project} wheel, found {matches}')
+              wheel = matches[0]
+              with urllib.request.urlopen(f'https://pypi.org/pypi/{project}/{version}/json', timeout=30) as response:
+                  metadata = json.load(response)
+              published = next((item for item in metadata['urls'] if item['filename'] == wheel.name), None)
+              if published is None:
+                  raise SystemExit(f'{wheel.name} absent from PyPI release metadata')
+              actual = hashlib.sha256(wheel.read_bytes()).hexdigest()
+              expected = published['digests']['sha256']
+              if actual != expected:
+                  raise SystemExit(f'SHA-256 mismatch for {wheel.name}: {actual} != {expected}')
+              verification.append({
+                  'project': project,
+                  'version': version,
+                  'filename': wheel.name,
+                  'size': wheel.stat().st_size,
+                  'sha256': actual,
+                  'upload_time_iso_8601': published.get('upload_time_iso_8601'),
+                  'yanked': published.get('yanked'),
+              })
+              with zipfile.ZipFile(wheel) as archive:
+                  archive.extractall(destination)
+          Path('out/metadata/pypi-release-verification.json').write_text(
+              json.dumps(verification, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+          PY
+
+      - name: Inventory tooling
+        shell: bash
+        run: |
+          set -euo pipefail
+          find out/nvfatbin out/nvcc -type f -printf '%p\t%s bytes\n' | sort > out/metadata/file-inventory.txt
+          find out/nvfatbin out/nvcc -type f \( -perm -111 -o -name '*.so' -o -name '*.so.*' -o -name '*.h' \) -print | sort > out/metadata/tool-files.txt
+          while IFS= read -r f; do
+            printf '===== %s =====\n' "$f"
+            file "$f" || true
+            sha256sum "$f" || true
+          done < out/metadata/tool-files.txt > out/metadata/tool-file-details.txt
+
+      - name: Upload tooling bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: cuda135-update1-nvfatbin-nvcc-tooling
+          path: |
+            out/metadata
+            out/nvfatbin
+            out/nvcc
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 6
