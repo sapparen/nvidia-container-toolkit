@@ -1,0 +1,114 @@
+name: Research Compute Sanitizer secure exec
+
+on:
+  push:
+    branches: [research/compute-sanitizer-13.5.76-secure-exec-km1-20261214]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Acquire exact package and prepare harmless observers
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence /tmp/km1/pkg
+          URL='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-sanitizer-13-5_13.5.76-1_amd64.deb'
+          curl --fail --location --retry 3 -o /tmp/km1/pkg.deb "$URL"
+          sha256sum /tmp/km1/pkg.deb | tee evidence/package.sha256
+          dpkg-deb --info /tmp/km1/pkg.deb | tee evidence/package.info
+          dpkg-deb --extract /tmp/km1/pkg.deb /tmp/km1/pkg
+          CS=$(find /tmp/km1/pkg -type f -name compute-sanitizer -perm /111 | head -n1)
+          test -n "$CS"
+          printf '%s\n' "$CS" | tee /tmp/km1/cs.path evidence/compute-sanitizer.path
+          sha256sum "$CS" | tee evidence/compute-sanitizer.sha256
+          file "$CS" | tee evidence/compute-sanitizer.file
+          "$CS" --version 2>&1 | tee evidence/compute-sanitizer.version || true
+          "$CS" --help 2>&1 | tee evidence/compute-sanitizer.help || true
+
+          gcc -O2 -Wall -Wextra research/compute-sanitizer-secure-exec/observer.c -o /tmp/km1/observer
+          gcc -O2 -Wall -Wextra research/compute-sanitizer-secure-exec/launcher.c -o /tmp/km1/launcher
+          cp /tmp/km1/observer /tmp/km1/observer-suid
+          sudo chown root:root /tmp/km1/observer-suid
+          sudo chmod 4755 /tmp/km1/observer-suid
+          id km1attacker >/dev/null 2>&1 || sudo useradd --create-home --uid 42425 --shell /bin/bash km1attacker
+          chmod 0755 /tmp/km1 /tmp/km1/launcher /tmp/km1/observer
+          find /tmp/km1/pkg -type d -exec chmod a+rx {} +
+          find /tmp/km1/pkg -type f -exec chmod a+r {} +
+          chmod a+rx "$CS"
+          stat -c '%A %a %U %G %n' /tmp/km1/observer /tmp/km1/observer-suid /tmp/km1/launcher | tee evidence/lab.permissions
+
+      - name: Run matched identity-only matrix
+        shell: bash
+        run: |
+          set -uo pipefail
+          CS=$(cat /tmp/km1/cs.path)
+          CSDIR=$(dirname "$CS")
+          mkdir -p evidence
+
+          run_case() {
+            name="$1"; shift
+            set +e
+            timeout --signal=KILL 60s "$@" >"evidence/${name}.stdout" 2>"evidence/${name}.stderr"
+            rc=$?
+            set -e
+            printf '%s\n' "$rc" >"evidence/${name}.rc"
+          }
+          set -e
+
+          run_case direct-normal sudo -u km1attacker -- /tmp/km1/launcher /tmp/km1/observer
+          run_case direct-suid sudo -u km1attacker -- /tmp/km1/launcher /tmp/km1/observer-suid
+          run_case sanitizer-normal sudo -u km1attacker -- env PATH="$CSDIR:$PATH" LD_LIBRARY_PATH="$CSDIR" "$CS" --target-processes all /tmp/km1/launcher /tmp/km1/observer
+          run_case sanitizer-suid sudo -u km1attacker -- env PATH="$CSDIR:$PATH" LD_LIBRARY_PATH="$CSDIR" "$CS" --target-processes all /tmp/km1/launcher /tmp/km1/observer-suid
+          run_case sanitizer-suid-application-only sudo -u km1attacker -- env PATH="$CSDIR:$PATH" LD_LIBRARY_PATH="$CSDIR" "$CS" --target-processes application-only /tmp/km1/launcher /tmp/km1/observer-suid
+
+          python3 - <<'PY'
+          import json, pathlib, re
+          p = pathlib.Path('evidence')
+          result = {}
+          for f in sorted(p.glob('*.rc')):
+              name = f.stem
+              out = (p / (name + '.stdout')).read_text(errors='replace')
+              err = (p / (name + '.stderr')).read_text(errors='replace')
+              m = re.search(r'UID=(\d+) EUID=(\d+) GID=(\d+) EGID=(\d+) AT_SECURE=(\d+)', out)
+              result[name] = {
+                  'rc': int(f.read_text().strip()),
+                  'identity': list(map(int, m.groups())) if m else None,
+                  'sanitizer_or_nvidia_mapping_seen': any(x.startswith('MAP=') for x in out.splitlines()),
+                  'stdout': out,
+                  'stderr': err,
+              }
+          direct = result.get('direct-suid', {})
+          tested = result.get('sanitizer-suid', {})
+          if not direct.get('identity') or direct['identity'][1] != 0 or direct['identity'][4] != 1:
+              verdict = 'HARNESS_INVALID_SETUID_CONTROL_FAILED'
+          elif not tested.get('identity'):
+              verdict = 'PRODUCT_DID_NOT_DELIVER_OBSERVER_OUTPUT'
+          elif tested['identity'][1] != 0:
+              verdict = 'NO_PRIVILEGED_EXECUTION_UNDER_PRODUCT'
+          elif tested.get('sanitizer_or_nvidia_mapping_seen'):
+              verdict = 'REVIEW_REQUIRED_INSTRUMENTATION_VISIBLE_AFTER_SECURE_EXEC'
+          else:
+              verdict = 'SECURE_EXEC_OCCURRED_WITHOUT_VISIBLE_NVIDIA_INSTRUMENTATION'
+          document = {'verdict': verdict, 'cases': result}
+          (p / 'RESULT.json').write_text(json.dumps(document, indent=2, sort_keys=True))
+          (p / 'SUMMARY.txt').write_text(verdict + '\n')
+          print(verdict)
+          PY
+          sha256sum evidence/* > evidence/SHA256SUMS.txt
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compute-sanitizer-secure-exec-${{ github.run_id }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
