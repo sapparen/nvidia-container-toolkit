@@ -1,4 +1,4 @@
-name: Research CDI management authorization dataflow
+name: Research CDI management runtime-binary dataflow
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  probe:
+  binary-probe:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -24,181 +24,183 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Verify product source is unchanged from v1.20.2
+      - name: Verify released source and build product binaries
         shell: bash
         run: |
           set -euxo pipefail
-          mkdir -p evidence
+          mkdir -p evidence/bin
           git rev-parse HEAD | tee evidence/workflow-commit.txt
           git rev-parse 'v1.20.2^{commit}' | tee evidence/released-source-commit.txt
           git diff --name-only v1.20.2 HEAD | tee evidence/branch-diff-files.txt
           git diff --exit-code v1.20.2 HEAD -- . ':(exclude).github/workflows/research-cdi-authz.yml'
           go version | tee evidence/go-version.txt
+          go build -trimpath -o evidence/bin/nvidia-container-runtime ./cmd/nvidia-container-runtime
+          go build -trimpath -o evidence/bin/nvidia-ctk ./cmd/nvidia-ctk
+          go build -trimpath -o evidence/bin/nvidia-cdi-hook ./cmd/nvidia-cdi-hook
+          sha256sum evidence/bin/* | tee evidence/binary-sha256.txt
+          evidence/bin/nvidia-container-runtime --version > evidence/runtime-version.txt 2>&1 || true
 
-      - name: Write isolated non-product probe
-        shell: bash
-        run: |
-          cat > internal/modifier/research_cdi_authz_test.go <<'GOEOF'
-          package modifier
-
-          import (
-              "os"
-              "path/filepath"
-              "testing"
-
-              specs "github.com/opencontainers/runtime-spec/specs-go"
-              testlog "github.com/sirupsen/logrus/hooks/test"
-              "github.com/stretchr/testify/require"
-
-              "github.com/NVIDIA/nvidia-container-toolkit/internal/config/image"
-              cdiedits "github.com/NVIDIA/nvidia-container-toolkit/internal/modifier/cdi"
-          )
-
-          const (
-              researchManagementRequest = "management.nvidia.com/gpu=all"
-              researchMarker            = "RESEARCH_MANAGEMENT_CDI_INJECTED=1"
-          )
-
-          func researchSpec(visible string) *specs.Spec {
-              return &specs.Spec{
-                  Process: &specs.Process{
-                      Env: []string{"NVIDIA_VISIBLE_DEVICES=" + visible},
-                  },
-              }
-          }
-
-          func researchContainsEnv(env []string, target string) bool {
-              for _, value := range env {
-                  if value == target {
-                      return true
-                  }
-              }
-              return false
-          }
-
-          func TestResearchManagementCDIQualifiedEnvvarDataflow(t *testing.T) {
-              logger, _ := testlog.NewNullLogger()
-              specDir := t.TempDir()
-              cdiSpec := `{
-                "cdiVersion": "0.8.0",
-                "kind": "management.nvidia.com/gpu",
-                "devices": [
-                  {
-                    "name": "all",
-                    "containerEdits": {
-                      "env": ["RESEARCH_MANAGEMENT_CDI_INJECTED=1"]
-                    }
-                  }
-                ]
-              }`
-              require.NoError(t, os.WriteFile(filepath.Join(specDir, "management.json"), []byte(cdiSpec), 0o644))
-
-              t.Run("positive_unprivileged_qualified_management_request_is_injected", func(t *testing.T) {
-                  ociSpec := researchSpec(researchManagementRequest)
-                  cudaImage, err := image.NewCUDAImageFromSpec(
-                      ociSpec,
-                      image.WithAcceptEnvvarUnprivileged(true),
-                  )
-                  require.NoError(t, err)
-
-                  requestor := newCDIDeviceRequestor(logger, &cudaImage, automaticDeviceKind)
-                  requests := requestor.DeviceRequests()
-                  require.Equal(t, []string{researchManagementRequest}, requests)
-
-                  modifier, err := cdiedits.New(
-                      cdiedits.WithLogger(logger),
-                      cdiedits.WithDevices(requests...),
-                      cdiedits.WithSpecDirs(specDir),
-                  )
-                  require.NoError(t, err)
-                  require.NotNil(t, modifier)
-                  require.NoError(t, modifier.Modify(ociSpec))
-                  require.True(t, researchContainsEnv(ociSpec.Process.Env, researchMarker))
-                  t.Logf("OBSERVED positive request=%q marker_injected=%t", requests[0], true)
-              })
-
-              t.Run("negative_unprivileged_envvar_disabled_blocks_request", func(t *testing.T) {
-                  ociSpec := researchSpec(researchManagementRequest)
-                  cudaImage, err := image.NewCUDAImageFromSpec(
-                      ociSpec,
-                      image.WithAcceptEnvvarUnprivileged(false),
-                  )
-                  require.NoError(t, err)
-                  requests := newCDIDeviceRequestor(logger, &cudaImage, automaticDeviceKind).DeviceRequests()
-                  require.Empty(t, requests)
-                  t.Logf("OBSERVED control=accept_unprivileged_false request_count=%d", len(requests))
-              })
-
-              t.Run("negative_unqualified_all_uses_automatic_kind", func(t *testing.T) {
-                  ociSpec := researchSpec("all")
-                  cudaImage, err := image.NewCUDAImageFromSpec(
-                      ociSpec,
-                      image.WithAcceptEnvvarUnprivileged(true),
-                  )
-                  require.NoError(t, err)
-                  requests := newCDIDeviceRequestor(logger, &cudaImage, automaticDeviceKind).DeviceRequests()
-                  require.Equal(t, []string{"runtime.nvidia.com/gpu=all"}, requests)
-                  require.NotEqual(t, []string{researchManagementRequest}, requests)
-                  t.Logf("OBSERVED control=unqualified_all resolved_request=%q", requests[0])
-              })
-
-              t.Run("negative_missing_management_spec_does_not_inject", func(t *testing.T) {
-                  ociSpec := researchSpec(researchManagementRequest)
-                  cudaImage, err := image.NewCUDAImageFromSpec(
-                      ociSpec,
-                      image.WithAcceptEnvvarUnprivileged(true),
-                  )
-                  require.NoError(t, err)
-                  requests := newCDIDeviceRequestor(logger, &cudaImage, automaticDeviceKind).DeviceRequests()
-
-                  modifier, err := cdiedits.New(
-                      cdiedits.WithLogger(logger),
-                      cdiedits.WithDevices(requests...),
-                      cdiedits.WithSpecDirs(t.TempDir()),
-                  )
-                  require.NoError(t, err)
-                  require.NotNil(t, modifier)
-                  modifyErr := modifier.Modify(ociSpec)
-                  require.False(t, researchContainsEnv(ociSpec.Process.Env, researchMarker))
-                  t.Logf("OBSERVED control=missing_spec marker_injected=%t modify_error=%v", false, modifyErr)
-              })
-          }
-          GOEOF
-          gofmt -w internal/modifier/research_cdi_authz_test.go
-
-      - name: Execute exact released-source dataflow probe
-        id: probe
+      - name: Execute released runtime binary with isolated low-level runtime
+        id: binary_probe
         shell: bash
         run: |
           set -euxo pipefail
-          go test -count=1 -run '^TestResearchManagementCDIQualifiedEnvvarDataflow$' -v ./internal/modifier 2>&1 | tee evidence/go-test.log
+          lab="$RUNNER_TEMP/nct-v1.20.2-runtime-binary-probe"
+          mkdir -p "$lab/bin" "$lab/cdi" "$lab/empty-cdi" \
+            "$lab/positive/rootfs" "$lab/blocked/rootfs" "$lab/missing/rootfs"
 
-      - name: Build released NVIDIA commands
-        if: always()
-        continue-on-error: true
-        shell: bash
-        run: |
-          set -uxo pipefail
-          mkdir -p evidence/bin
-          go build -trimpath -o evidence/bin/nvidia-container-runtime ./cmd/nvidia-container-runtime 2>&1 | tee evidence/build-runtime.log
-          runtime_status=${PIPESTATUS[0]}
-          go build -trimpath -o evidence/bin/nvidia-ctk ./cmd/nvidia-ctk 2>&1 | tee evidence/build-ctk.log
-          ctk_status=${PIPESTATUS[0]}
-          go build -trimpath -o evidence/bin/nvidia-cdi-hook ./cmd/nvidia-cdi-hook 2>&1 | tee evidence/build-cdi-hook.log
-          hook_status=${PIPESTATUS[0]}
-          printf 'runtime=%s\nctk=%s\ncdi_hook=%s\n' "$runtime_status" "$ctk_status" "$hook_status" > evidence/build-status.txt
-          if compgen -G 'evidence/bin/*' > /dev/null; then
-            sha256sum evidence/bin/* | tee evidence/binary-sha256.txt
+          cp evidence/bin/nvidia-ctk "$lab/bin/nvidia-ctk"
+          cat > "$lab/bin/fake-runc" <<'SHEOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          printf '%s\n' "$@" > "$RESEARCH_ARGS"
+          cp "$RESEARCH_BUNDLE/config.json" "$RESEARCH_CAPTURE"
+          SHEOF
+          chmod 0755 "$lab/bin/fake-runc"
+
+          cat > "$lab/cdi/management.json" <<'JSONEOF'
+          {
+            "cdiVersion": "0.8.0",
+            "kind": "management.nvidia.com/gpu",
+            "devices": [
+              {
+                "name": "all",
+                "containerEdits": {
+                  "env": ["RESEARCH_MANAGEMENT_CDI_INJECTED=1"]
+                }
+              }
+            ]
+          }
+          JSONEOF
+
+          write_bundle() {
+            local bundle="$1"
+            cat > "$bundle/config.json" <<'JSONEOF'
+          {
+            "ociVersion": "1.0.2",
+            "process": {
+              "terminal": false,
+              "user": {"uid": 65534, "gid": 65534},
+              "args": ["/bin/true"],
+              "env": [
+                "PATH=/usr/bin:/bin",
+                "NVIDIA_VISIBLE_DEVICES=management.nvidia.com/gpu=all"
+              ],
+              "cwd": "/",
+              "capabilities": {
+                "bounding": [],
+                "effective": [],
+                "inheritable": [],
+                "permitted": [],
+                "ambient": []
+              },
+              "noNewPrivileges": true
+            },
+            "root": {"path": "rootfs", "readonly": true},
+            "linux": {"namespaces": []}
+          }
+          JSONEOF
+          }
+          write_bundle "$lab/positive"
+          write_bundle "$lab/blocked"
+          write_bundle "$lab/missing"
+          cp "$lab/positive/config.json" evidence/positive.original.config.json
+          cp "$lab/blocked/config.json" evidence/blocked.original.config.json
+          cp "$lab/missing/config.json" evidence/missing.original.config.json
+          cp "$lab/cdi/management.json" evidence/management.synthetic.cdi.json
+
+          write_config() {
+            local target="$1"
+            local accept="$2"
+            local specdir="$3"
+            cat > "$target" <<EOF
+          accept-nvidia-visible-devices-envvar-when-unprivileged = $accept
+
+          [nvidia-container-runtime]
+          runtimes = ["$lab/bin/fake-runc"]
+          mode = "cdi"
+          debug = "$lab/runtime-debug.log"
+          log-level = "trace"
+
+          [nvidia-container-runtime.modes.cdi]
+          default-kind = "nvidia.com/gpu"
+          spec-dirs = ["$specdir"]
+          annotation-prefixes = ["cdi.k8s.io/"]
+
+          [nvidia-ctk]
+          path = "$lab/bin/nvidia-ctk"
+          EOF
+          }
+          write_config "$lab/positive.toml" true "$lab/cdi"
+          write_config "$lab/blocked.toml" false "$lab/cdi"
+          write_config "$lab/missing.toml" true "$lab/empty-cdi"
+          cp "$lab/positive.toml" evidence/positive.config.toml
+          cp "$lab/blocked.toml" evidence/blocked.config.toml
+          cp "$lab/missing.toml" evidence/missing.config.toml
+
+          env \
+            NVIDIA_CTK_CONFIG_FILE_PATH="$lab/positive.toml" \
+            RESEARCH_BUNDLE="$lab/positive" \
+            RESEARCH_CAPTURE="$GITHUB_WORKSPACE/evidence/positive.modified.config.json" \
+            RESEARCH_ARGS="$GITHUB_WORKSPACE/evidence/positive.forwarded.argv.txt" \
+            evidence/bin/nvidia-container-runtime create --bundle "$lab/positive" research-positive \
+            > evidence/positive.stdout.txt 2> evidence/positive.stderr.txt
+
+          env \
+            NVIDIA_CTK_CONFIG_FILE_PATH="$lab/blocked.toml" \
+            RESEARCH_BUNDLE="$lab/blocked" \
+            RESEARCH_CAPTURE="$GITHUB_WORKSPACE/evidence/blocked.modified.config.json" \
+            RESEARCH_ARGS="$GITHUB_WORKSPACE/evidence/blocked.forwarded.argv.txt" \
+            evidence/bin/nvidia-container-runtime create --bundle "$lab/blocked" research-blocked \
+            > evidence/blocked.stdout.txt 2> evidence/blocked.stderr.txt
+
+          set +e
+          env \
+            NVIDIA_CTK_CONFIG_FILE_PATH="$lab/missing.toml" \
+            RESEARCH_BUNDLE="$lab/missing" \
+            RESEARCH_CAPTURE="$GITHUB_WORKSPACE/evidence/missing.modified.config.json" \
+            RESEARCH_ARGS="$GITHUB_WORKSPACE/evidence/missing.forwarded.argv.txt" \
+            evidence/bin/nvidia-container-runtime create --bundle "$lab/missing" research-missing \
+            > evidence/missing.stdout.txt 2> evidence/missing.stderr.txt
+          missing_status=$?
+          set -e
+          printf '%s\n' "$missing_status" > evidence/missing.exit-status.txt
+          if [[ -f "$lab/runtime-debug.log" ]]; then
+            cp "$lab/runtime-debug.log" evidence/runtime-debug.log
           fi
-          if [[ -x evidence/bin/nvidia-container-runtime ]]; then
-            evidence/bin/nvidia-container-runtime --version > evidence/runtime-version.txt 2>&1 || true
-          fi
+
+          python3 - <<'PYEOF'
+          import json
+          import pathlib
+
+          root = pathlib.Path("evidence")
+          marker = "RESEARCH_MANAGEMENT_CDI_INJECTED=1"
+          positive = json.loads((root / "positive.modified.config.json").read_text())
+          blocked = json.loads((root / "blocked.modified.config.json").read_text())
+          positive_env = positive["process"]["env"]
+          blocked_env = blocked["process"]["env"]
+          assert marker in positive_env, positive_env
+          assert marker not in blocked_env, blocked_env
+          assert positive["process"]["user"]["uid"] == 65534
+          missing_status = int((root / "missing.exit-status.txt").read_text().strip())
+          assert missing_status != 0, missing_status
+          assert not (root / "missing.modified.config.json").exists()
+          observations = {
+              "positive_marker_injected": marker in positive_env,
+              "blocked_marker_injected": marker in blocked_env,
+              "positive_process_uid": positive["process"]["user"]["uid"],
+              "positive_no_new_privileges": positive["process"].get("noNewPrivileges"),
+              "missing_spec_exit_status": missing_status,
+              "missing_spec_forwarded_to_low_level_runtime": (root / "missing.modified.config.json").exists(),
+          }
+          (root / "OBSERVATIONS.json").write_text(json.dumps(observations, indent=2, sort_keys=True) + "\n")
+          PYEOF
 
       - name: Emit evidence metadata
         if: always()
         shell: bash
         env:
-          PROBE_OUTCOME: ${{ steps.probe.outcome }}
+          BINARY_PROBE_OUTCOME: ${{ steps.binary_probe.outcome }}
         run: |
           python3 - <<'PYEOF'
           import hashlib
@@ -215,24 +217,22 @@ jobs:
                       "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
                       "size": path.stat().st_size,
                   }
-
           payload = {
-              "research_status": "DATAFLOW_VALIDATED" if os.environ.get("PROBE_OUTCOME") == "success" else "PROBE_FAILED",
+              "research_status": "PRODUCT_BINARY_DATAFLOW_VALIDATED" if os.environ.get("BINARY_PROBE_OUTCOME") == "success" else "PRODUCT_BINARY_PROBE_FAILED",
               "security_finding_status": "UNRESOLVED_NOT_REPORT_READY",
               "product": "NVIDIA Container Toolkit",
               "released_version": "v1.20.2",
               "released_source_commit": subprocess.check_output(["git", "rev-parse", "v1.20.2^{commit}"], text=True).strip(),
               "workflow_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
               "positive_request": "management.nvidia.com/gpu=all",
-              "positive_expected_observation": "synthetic management CDI edit injected from unprivileged NVIDIA_VISIBLE_DEVICES",
+              "execution_boundary": "released NVIDIA nvidia-container-runtime binary modified an on-disk OCI bundle before forwarding to an isolated low-level runtime",
               "matched_controls": [
-                  "accept-unprivileged=false",
-                  "unqualified all resolves to runtime.nvidia.com/gpu=all",
-                  "missing management CDI spec",
+                  "accept-nvidia-visible-devices-envvar-when-unprivileged=false",
+                  "management CDI specification absent",
               ],
               "limitations": [
-                  "Synthetic benign CDI edit; no GPU hardware or Kubernetes control plane in this dataflow probe",
-                  "Does not by itself establish vulnerability, impact, CVSS, scope eligibility, or duplicate status",
+                  "The CDI specification uses a benign synthetic environment edit rather than physical GPU device nodes",
+                  "No Kubernetes control plane, GPU hardware, cross-tenant impact, CVSS, Intigriti eligibility, or non-duplicate conclusion is established by this probe"
               ],
               "files": files,
           }
@@ -240,11 +240,11 @@ jobs:
           PYEOF
           find evidence -type f -print0 | sort -z | xargs -0 sha256sum > evidence/MANIFEST.sha256
 
-      - name: Upload isolated research evidence
+      - name: Upload isolated runtime-binary evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: nvidia-container-toolkit-v1.20.2-cdi-authz-dataflow
+          name: nvidia-container-toolkit-v1.20.2-runtime-binary-cdi-authz
           path: evidence/
           if-no-files-found: error
           retention-days: 7
