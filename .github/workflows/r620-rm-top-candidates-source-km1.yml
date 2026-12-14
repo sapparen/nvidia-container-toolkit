@@ -38,15 +38,14 @@ jobs:
           set -euo pipefail
           mkdir -p evidence/files
           patterns='NV2080_CTRL_CMD_GPU_GET_NVENC_SW_SESSION_INFO|NV2080_CTRL_GPU_GET_NVENC_SW_SESSION_INFO_PARAMS|subdeviceCtrlCmdGpuGetNvencSwSessionInfo|NV2080_CTRL_CMD_BUS_GET_INFO|NV2080_CTRL_BUS_GET_INFO_PARAMS|subdeviceCtrlCmdBusGetInfo|NV003E_CTRL_CMD_GET_SURFACE_PHYS_PAGES|NV003E_CTRL_GET_SURFACE_PHYS_PAGES_PARAMS|memoryCtrlCmdGetSurfacePhysPages|NV0000_CTRL_CMD_SYSTEM_NVPCF_GET_POWER_MODE_INFO|NV0000_CTRL_SYSTEM_NVPCF_GET_POWER_MODE_INFO_PARAMS|cliresCtrlCmdSystemNvpcfGetPowerModeInfo'
-          rg -n --hidden --glob '!*.o' --glob '!*.bin' -C 35 "$patterns" upstream > evidence/occurrences.txt || true
-          rg -l --hidden --glob '!*.o' --glob '!*.bin' "$patterns" upstream | sort -u > evidence/matching-files.txt || true
+          grep -R -n -E -C 35 --binary-files=without-match --exclude-dir=.git --exclude='*.o' --exclude='*.bin' "$patterns" upstream > evidence/occurrences.txt || true
+          grep -R -l -E --binary-files=without-match --exclude-dir=.git --exclude='*.o' --exclude='*.bin' "$patterns" upstream | sort -u > evidence/matching-files.txt || true
           test -s evidence/matching-files.txt
           while IFS= read -r f; do
             rel="${f#upstream/}"
             mkdir -p "evidence/files/$(dirname "$rel")"
             cp "$f" "evidence/files/$rel"
           done < evidence/matching-files.txt
-          # Add core RM marshalling and access-control sources even if names are indirect.
           for rel in \
             src/nvidia/src/kernel/rmapi/embedded_param_copy.c \
             src/nvidia/src/kernel/rmapi/control.c \
