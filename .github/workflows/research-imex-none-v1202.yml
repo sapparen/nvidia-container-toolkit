@@ -1,0 +1,238 @@
+name: research-imex-none-v1202
+
+on:
+  push:
+    branches:
+      - research/imex-none-v1202-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out exact NVIDIA release tag
+        uses: actions/checkout@v4
+        with:
+          repository: NVIDIA/nvidia-container-toolkit
+          ref: v1.20.2
+          path: src
+          fetch-depth: 1
+
+      - name: Verify release commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd src
+          actual="$(git rev-parse HEAD)"
+          expected="adbd28c39b60f8eb7e03115b5ac61e58703f0ce7"
+          printf 'expected_commit=%s\nactual_commit=%s\n' "$expected" "$actual" | tee "$RUNNER_TEMP/source-identity.txt"
+          test "$actual" = "$expected"
+
+      - name: Set up Go from release go.mod
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: src/go.mod
+          cache-dependency-path: src/go.sum
+
+      - name: Download and verify official release package
+        shell: bash
+        run: |
+          set -euo pipefail
+          package="$RUNNER_TEMP/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz"
+          curl --fail --location --retry 4 --retry-all-errors \
+            --output "$package" \
+            https://github.com/NVIDIA/nvidia-container-toolkit/releases/download/v1.20.2/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz
+          echo '8faf7f3abbd13606d7a8519cec00f49fba407e136328850453ac1f0f94a0652f  '"$package" | sha256sum --check | tee "$RUNNER_TEMP/package-sha256.txt"
+          mkdir -p "$RUNNER_TEMP/package-tar" "$RUNNER_TEMP/package-root"
+          tar -xzf "$package" -C "$RUNNER_TEMP/package-tar"
+          find "$RUNNER_TEMP/package-tar" -type f -printf '%P\n' | sort | tee "$RUNNER_TEMP/package-files.txt"
+          while IFS= read -r -d '' deb; do
+            dpkg-deb -x "$deb" "$RUNNER_TEMP/package-root"
+          done < <(find "$RUNNER_TEMP/package-tar" -type f -name '*.deb' -print0)
+
+      - name: Execute official packaged binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/package-root"
+          {
+            echo 'Packaged executable inventory:'
+            find "$root" -type f \( -name 'nvidia-ctk' -o -name 'nvidia-container-runtime' -o -name 'nvidia-container-runtime-hook' \) -print -exec sha256sum {} \;
+            for name in nvidia-ctk nvidia-container-runtime nvidia-container-runtime-hook; do
+              binary="$(find "$root" -type f -name "$name" | head -n 1 || true)"
+              if [[ -n "$binary" ]]; then
+                echo "=== $name ==="
+                file "$binary"
+                "$binary" --version || true
+              fi
+            done
+          } 2>&1 | tee "$RUNNER_TEMP/packaged-binary-execution.txt"
+
+      - name: Create isolated fake IMEX device authority
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/imex-root"
+          evidence="$RUNNER_TEMP/evidence"
+          mkdir -p "$root/dev/nvidia-caps-imex-channels" "$evidence"
+          sudo mknod "$root/dev/nvidia-caps-imex-channels/channel0" c 240 0
+          sudo mknod "$root/dev/nvidia-caps-imex-channels/channel7" c 240 7
+          sudo chmod 0666 "$root/dev/nvidia-caps-imex-channels/channel0" "$root/dev/nvidia-caps-imex-channels/channel7"
+          stat -c '%F %a %t:%T %n' "$root/dev/nvidia-caps-imex-channels/channel0" "$root/dev/nvidia-caps-imex-channels/channel7" | tee "$evidence/fake-device-authority.txt"
+          echo "IMEX_TEST_DEVROOT=$root" >> "$GITHUB_ENV"
+          echo "IMEX_EVIDENCE_DIR=$evidence" >> "$GITHUB_ENV"
+
+      - name: Add exact-release regression test
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > src/internal/modifier/imex_none_research_test.go <<'GOEOF'
+          package modifier
+
+          import (
+              "encoding/json"
+              "os"
+              "path/filepath"
+              "testing"
+
+              "github.com/opencontainers/runtime-spec/specs-go"
+              "github.com/stretchr/testify/require"
+
+              "github.com/NVIDIA/nvidia-container-toolkit/internal/config/image"
+              "github.com/NVIDIA/nvidia-container-toolkit/pkg/nvcdi"
+          )
+
+          func researchIMEXImage(t *testing.T, value string) image.CUDA {
+              t.Helper()
+              spec := &specs.Spec{
+                  Process: &specs.Process{
+                      Env: []string{
+                          "NVIDIA_VISIBLE_DEVICES=all",
+                          "NVIDIA_IMEX_CHANNELS=" + value,
+                      },
+                  },
+              }
+              img, err := image.NewCUDAImageFromSpec(
+                  spec,
+                  image.WithAcceptEnvvarUnprivileged(true),
+                  image.WithPrivileged(false),
+              )
+              require.NoError(t, err)
+              require.False(t, img.IsPrivileged())
+              return img
+          }
+
+          func researchGenerateIMEXSpec(t *testing.T, devRoot string, requests []string) ([]byte, []string) {
+              t.Helper()
+              identifiers := cdiModeIdentfiersFromDevices(requests...)
+              require.Equal(t, []string{"imex"}, identifiers.modes)
+              ids := identifiers.idsByMode["imex"]
+
+              lib, err := nvcdi.New(
+                  nvcdi.WithMode("imex"),
+                  nvcdi.WithDevRoot(devRoot),
+              )
+              require.NoError(t, err)
+
+              generated, err := lib.GetSpec(ids...)
+              require.NoError(t, err)
+              raw, err := json.MarshalIndent(generated.Raw(), "", "  ")
+              require.NoError(t, err)
+              return raw, ids
+          }
+
+          func TestResearchIMEXNoneExpandsToAllChannels(t *testing.T) {
+              devRoot := os.Getenv("IMEX_TEST_DEVROOT")
+              evidenceDir := os.Getenv("IMEX_EVIDENCE_DIR")
+              require.NotEmpty(t, devRoot)
+              require.NotEmpty(t, evidenceDir)
+
+              noneImage := researchIMEXImage(t, "none")
+              noneRequests := imexDevices(noneImage).DeviceRequests()
+              require.Equal(t, []string{"mode=imex,id="}, noneRequests)
+
+              noneSpec, noneIDs := researchGenerateIMEXSpec(t, devRoot, noneRequests)
+              require.Empty(t, noneIDs, "empty identifier is dropped before IMEX validation")
+              noneText := string(noneSpec)
+              channel0Host := filepath.Join(devRoot, "dev/nvidia-caps-imex-channels/channel0")
+              channel7Host := filepath.Join(devRoot, "dev/nvidia-caps-imex-channels/channel7")
+              require.Contains(t, noneText, channel0Host)
+              require.Contains(t, noneText, channel7Host)
+              require.Contains(t, noneText, "/dev/nvidia-caps-imex-channels/channel0")
+              require.Contains(t, noneText, "/dev/nvidia-caps-imex-channels/channel7")
+              require.NoError(t, os.WriteFile(filepath.Join(evidenceDir, "none-generated-spec.json"), noneSpec, 0644))
+
+              explicitImage := researchIMEXImage(t, "0")
+              explicitRequests := imexDevices(explicitImage).DeviceRequests()
+              require.Equal(t, []string{"mode=imex,id=0"}, explicitRequests)
+              explicitSpec, explicitIDs := researchGenerateIMEXSpec(t, devRoot, explicitRequests)
+              require.Equal(t, []string{"0"}, explicitIDs)
+              explicitText := string(explicitSpec)
+              require.Contains(t, explicitText, channel0Host)
+              require.NotContains(t, explicitText, channel7Host)
+              require.NoError(t, os.WriteFile(filepath.Join(evidenceDir, "explicit-zero-generated-spec.json"), explicitSpec, 0644))
+
+              bogusImage := researchIMEXImage(t, "bogus")
+              bogusRequests := imexDevices(bogusImage).DeviceRequests()
+              identifiers := cdiModeIdentfiersFromDevices(bogusRequests...)
+              lib, err := nvcdi.New(nvcdi.WithMode("imex"), nvcdi.WithDevRoot(devRoot))
+              require.NoError(t, err)
+              _, err = lib.GetSpec(identifiers.idsByMode["imex"]...)
+              require.ErrorContains(t, err, "invalid channel ID")
+
+              chain := map[string]any{
+                  "release": "v1.20.2",
+                  "release_commit": "adbd28c39b60f8eb7e03115b5ac61e58703f0ce7",
+                  "container_privileged": false,
+                  "accept_envvar_unprivileged": true,
+                  "input": "NVIDIA_IMEX_CHANNELS=none",
+                  "device_requests": noneRequests,
+                  "identifiers_after_empty_id_drop": noneIDs,
+                  "observed_host_nodes": []string{channel0Host, channel7Host},
+                  "control_explicit_zero_requests": explicitRequests,
+                  "control_explicit_zero_ids": explicitIDs,
+                  "bogus_nonempty_id_rejected": true,
+              }
+              chainJSON, err := json.MarshalIndent(chain, "", "  ")
+              require.NoError(t, err)
+              require.NoError(t, os.WriteFile(filepath.Join(evidenceDir, "validation-chain.json"), chainJSON, 0644))
+
+              t.Logf("VALIDATED_CHAIN input=none requests=%q ids=%q enumerated=channel0,channel7", noneRequests, noneIDs)
+              t.Logf("CONTROL input=0 requests=%q ids=%q enumerated=channel0", explicitRequests, explicitIDs)
+              t.Logf("CONTROL input=bogus result=rejected")
+          }
+          GOEOF
+          gofmt -w src/internal/modifier/imex_none_research_test.go
+
+      - name: Execute exact v1.20.2 source path
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd src
+          go test -run '^TestResearchIMEXNoneExpandsToAllChannels$' -count=1 -v ./internal/modifier 2>&1 | tee "$RUNNER_TEMP/evidence/go-test.log"
+
+      - name: Record evidence hashes
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/evidence"
+          mkdir -p "$evidence"
+          cp "$RUNNER_TEMP/source-identity.txt" "$evidence/" 2>/dev/null || true
+          cp "$RUNNER_TEMP/package-sha256.txt" "$evidence/" 2>/dev/null || true
+          cp "$RUNNER_TEMP/package-files.txt" "$evidence/" 2>/dev/null || true
+          cp "$RUNNER_TEMP/packaged-binary-execution.txt" "$evidence/" 2>/dev/null || true
+          (cd "$evidence" && find . -type f -print0 | sort -z | xargs -0 sha256sum) | tee "$evidence/SHA256SUMS"
+
+      - name: Upload research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: imex-none-v1202-evidence
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: error
+          retention-days: 30
