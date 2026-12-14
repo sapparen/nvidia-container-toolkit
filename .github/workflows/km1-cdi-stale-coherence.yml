@@ -1,0 +1,221 @@
+name: KM1 CDI stale coherence research
+
+on:
+  push:
+    branches:
+      - research/ctk-v1202-host-surface-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out exact research branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Bind release identity and source immutability
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p km1-stale-results
+          BASE=adbd28c39b60f8eb7e03115b5ac61e58703f0ce7
+          git cat-file -e "${BASE}^{commit}"
+          git diff --name-only "${BASE}..HEAD" | tee km1-stale-results/changed-from-release.txt
+          UNEXPECTED="$(git diff --name-only "${BASE}..HEAD" | grep -vE '^\.github/workflows/km1-(ctk-v1202-host-surface|cdi-stale-coherence)\.yml$' || true)"
+          test -z "${UNEXPECTED}"
+          {
+            echo "INSTRUCTION_VERSION=v2.0-KM1"
+            echo "PRODUCT=NVIDIA Container Toolkit"
+            echo "RELEASE_VERSION=v1.20.2"
+            echo "BASE_RELEASE_COMMIT=${BASE}"
+            echo "WORKFLOW_COMMIT=$(git rev-parse HEAD)"
+            echo "BASE_SUBJECT=$(git show -s --format=%s ${BASE})"
+            echo "CLASSIFICATION=MECHANISM_VALIDATION_ONLY_PENDING_AUTHORITY_AND_IMPACT"
+          } | tee km1-stale-results/identity.txt
+
+      - name: Capture coherence source provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=adbd28c39b60f8eb7e03115b5ac61e58703f0ce7
+          {
+            echo '# Exact release references to coherence classification'
+            git grep -n -i -E 'gpu\.nvidia\.com/coherent|coherent|noncoherent' "${BASE}" -- '*.go' '*.md' || true
+          } | tee km1-stale-results/coherence-source-grep.txt
+          git show "${BASE}:cmd/nvidia-ctk/cdi/generate/generate.go" \
+            | sed -n '360,500p' \
+            > km1-stale-results/generator-release-excerpt.txt
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run product-code stale side-spec experiment
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > cmd/nvidia-ctk/cdi/generate/km1_stale_coherence_research_test.go <<'EOF'
+          package generate
+
+          import (
+              "crypto/sha256"
+              "fmt"
+              "os"
+              "path/filepath"
+              "strings"
+              "testing"
+
+              oci "github.com/opencontainers/runtime-spec/specs-go"
+              cdi "tags.cncf.io/container-device-interface/pkg/cdi"
+              specs "tags.cncf.io/container-device-interface/specs-go"
+
+              nvcdispec "github.com/NVIDIA/nvidia-container-toolkit/pkg/nvcdi/spec"
+          )
+
+          func km1Spec(t *testing.T, class, marker string) nvcdispec.Interface {
+              t.Helper()
+              s, err := nvcdispec.New(
+                  nvcdispec.WithVendor("nvidia.com"),
+                  nvcdispec.WithClass(class),
+                  nvcdispec.WithFormat(nvcdispec.FormatYAML),
+                  nvcdispec.WithPermissions(0o644),
+                  nvcdispec.WithDeviceSpecs([]specs.Device{
+                      {
+                          Name: "0",
+                          ContainerEdits: specs.ContainerEdits{
+                              Env: []string{marker},
+                          },
+                      },
+                  }),
+              )
+              if err != nil {
+                  t.Fatalf("build %s spec: %v", class, err)
+              }
+              return s
+          }
+
+          func km1SHA256(t *testing.T, path string) string {
+              t.Helper()
+              b, err := os.ReadFile(path)
+              if err != nil {
+                  t.Fatalf("read %s: %v", path, err)
+              }
+              return fmt.Sprintf("%x", sha256.Sum256(b))
+          }
+
+          func km1Contains(values []string, want string) bool {
+              for _, value := range values {
+                  if value == want {
+                      return true
+                  }
+              }
+              return false
+          }
+
+          func TestKM1StaleCoherentSideSpecRemainsResolvable(t *testing.T) {
+              dir := t.TempDir()
+              output := filepath.Join(dir, "nvidia.yaml")
+              stalePath := filepath.Join(dir, "nvidia.coherent.yaml")
+              staleQualifiedName := "nvidia.com/gpu.coherent=0"
+
+              // Generation 1 contains the ordinary spec and a coherence side spec.
+              baseV1 := &generatedSpecs{Interface: km1Spec(t, "gpu", "KM1_BASE=1")}
+              coherentV1 := &generatedSpecs{
+                  Interface:     km1Spec(t, "gpu.coherent", "KM1_COHERENT=1"),
+                  filenameInfix: ".coherent",
+              }
+              if err := baseV1.Save(output); err != nil {
+                  t.Fatalf("save generation-1 base: %v", err)
+              }
+              if err := coherentV1.Save(output); err != nil {
+                  t.Fatalf("save generation-1 coherent: %v", err)
+              }
+              beforeHash := km1SHA256(t, stalePath)
+
+              // Generation 2 models the product path when no coherent devices remain:
+              // generateSpecs returns only the base spec, so run() never calls Save for
+              // the former side-spec filename.
+              baseV2 := &generatedSpecs{Interface: km1Spec(t, "gpu", "KM1_BASE=2")}
+              if err := baseV2.Save(output); err != nil {
+                  t.Fatalf("save generation-2 base: %v", err)
+              }
+
+              afterHash := km1SHA256(t, stalePath)
+              if beforeHash != afterHash {
+                  t.Fatalf("stale side spec changed unexpectedly: before=%s after=%s", beforeHash, afterHash)
+              }
+              t.Logf("POSITIVE_STALE_FILE path=%s sha256=%s", stalePath, afterHash)
+
+              cache, _ := cdi.NewCache(
+                  cdi.WithAutoRefresh(false),
+                  cdi.WithSpecDirs(dir),
+              )
+              devices := cache.ListDevices()
+              if !km1Contains(devices, staleQualifiedName) {
+                  t.Fatalf("stale CDI device was not resolvable: want=%q devices=%v errors=%v", staleQualifiedName, devices, cache.GetErrors())
+              }
+
+              injected := &oci.Spec{Process: &oci.Process{}}
+              unresolved, err := cache.InjectDevices(injected, staleQualifiedName)
+              if err != nil || len(unresolved) != 0 {
+                  t.Fatalf("stale CDI device injection failed: unresolved=%v err=%v", unresolved, err)
+              }
+              if !strings.Contains(strings.Join(injected.Process.Env, "\n"), "KM1_COHERENT=1") {
+                  t.Fatalf("stale CDI edits were not applied: env=%v", injected.Process.Env)
+              }
+              t.Logf("POSITIVE_STALE_RESOLUTION device=%s injected_env=%v", staleQualifiedName, injected.Process.Env)
+
+              // Matched negative control: explicit removal followed by cache refresh
+              // makes the old qualified device unresolvable.
+              if err := os.Remove(stalePath); err != nil {
+                  t.Fatalf("remove stale side spec: %v", err)
+              }
+              if err := cache.Refresh(); err != nil {
+                  t.Fatalf("refresh after removal: %v", err)
+              }
+              devices = cache.ListDevices()
+              if km1Contains(devices, staleQualifiedName) {
+                  t.Fatalf("negative control still resolves removed stale device: %v", devices)
+              }
+              negative := &oci.Spec{Process: &oci.Process{}}
+              unresolved, err = cache.InjectDevices(negative, staleQualifiedName)
+              if err == nil || len(unresolved) != 1 || unresolved[0] != staleQualifiedName {
+                  t.Fatalf("negative control did not reject stale device: unresolved=%v err=%v", unresolved, err)
+              }
+              t.Logf("NEGATIVE_REMOVAL_CONTROL unresolved=%v err=%v", unresolved, err)
+          }
+          EOF
+
+          go test ./cmd/nvidia-ctk/cdi/generate \
+            -run '^TestKM1StaleCoherentSideSpecRemainsResolvable$' \
+            -count=1 -v 2>&1 | tee km1-stale-results/stale-coherence-test.log
+
+          rm -f cmd/nvidia-ctk/cdi/generate/km1_stale_coherence_research_test.go
+          test -z "$(git status --porcelain --untracked-files=no)"
+
+      - name: Record bounded interpretation and hash evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > km1-stale-results/INTERPRETATION.txt <<'EOF'
+          VALIDATED: On NVIDIA Container Toolkit v1.20.2 release code, a previously generated coherence side-spec remains byte-identical after a later generation writes only the base spec. The vendored CDI cache continues to resolve and apply the stale qualified device until the side file is explicitly removed.
+          NOT_VALIDATED: A lower-trust actor can change GPU coherence classification, trigger the relevant host state transition, or gain a protected capability through the stale class.
+          SECURITY_STATUS: UNRESOLVED_MECHANISM_ONLY. Do not assign CVSS or create a vulnerability report without authority, reach, protected-impact, release, scope, and duplicate gates.
+          EOF
+          (cd km1-stale-results && sha256sum * | sort) | tee km1-stale-results/MANIFEST.sha256
+
+      - name: Upload evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: km1-ctk-v1202-stale-coherence-evidence
+          path: km1-stale-results/
+          if-no-files-found: error
+          retention-days: 14
