@@ -1,0 +1,149 @@
+name: Research CTK 1.20.2 host sink gap KM1
+
+on:
+  push:
+    branches:
+      - research/ctk-1-20-2-host-sink-gap-km1-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout exact upstream release
+        uses: actions/checkout@v4
+        with:
+          repository: NVIDIA/nvidia-container-toolkit
+          ref: v1.20.2
+          path: src
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Build exact source and inventory privileged sinks
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          mkdir -p out/contexts out/index out/build
+          cd src
+          printf 'started_utc=%s\n' "$(date -u +%FT%TZ)" > ../out/runtime.txt
+          uname -a >> ../out/runtime.txt
+          go version >> ../out/runtime.txt
+          git rev-parse HEAD > ../out/source-commit.txt
+          git describe --tags --exact-match HEAD > ../out/source-tag.txt
+          git status --short > ../out/source-status.txt
+          git ls-files -z | LC_ALL=C sort -z | xargs -0 sha256sum > ../out/source-manifest.sha256
+
+          go build ./cmd/nvidia-cdi-hook ./cmd/nvidia-ctk ./cmd/nvidia-container-runtime-hook \
+            2> ../out/build/build.stderr
+          find . -maxdepth 1 -type f -perm -0100 -print -exec file {} \; \
+            > ../out/build/binaries.txt || true
+
+          python3 - <<'PY'
+          import json, pathlib, re
+
+          root = pathlib.Path('.')
+          out = pathlib.Path('../out')
+          sink_patterns = {
+              'file_create_write': re.compile(r'\b(?:os\.)?(?:Create|WriteFile|OpenFile)\s*\('),
+              'file_replace_remove': re.compile(r'\b(?:os\.)?(?:Rename|Remove|RemoveAll|Truncate)\s*\('),
+              'metadata_change': re.compile(r'\b(?:os\.)?(?:Chmod|Chown|Lchown|Chtimes)\s*\('),
+              'directory_create': re.compile(r'\b(?:os\.)?(?:Mkdir|MkdirAll|MkdirTemp)\s*\('),
+              'link_create': re.compile(r'\b(?:os\.)?(?:Symlink|Link)\s*\('),
+              'path_resolution': re.compile(r'\b(?:filepath\.)?(?:EvalSymlinks|Abs|Rel|Clean|Join)\s*\('),
+              'mount_namespace': re.compile(r'\b(?:unix\.|syscall\.)?(?:Mount|Unmount|Mknod|Chroot|PivotRoot|Setns)\s*\('),
+              'process_exec': re.compile(r'\b(?:exec\.)?(?:Command|CommandContext)\s*\('),
+              'socket_ipc': re.compile(r'\b(?:net\.)?(?:Listen|Dial|DialUnix|ListenUnix)\s*\('),
+              'archive_extract': re.compile(r'\b(?:tar\.|zip\.)?(?:NewReader|Next|OpenReader)\s*\('),
+          }
+          source_patterns = {
+              'environment': re.compile(r'\b(?:os\.)?(?:Getenv|LookupEnv|Environ)\s*\('),
+              'oci_env_annotation': re.compile(r'\b(?:Process\.Env|Annotations|ContainerAnnotations|NVIDIA_[A-Z0-9_]+)\b'),
+              'cli_flag': re.compile(r'\b(?:String|StringSlice|Path|Bool|Int|Uint|Generic)\s*\('),
+              'stdin_json': re.compile(r'\b(?:json\.)?(?:NewDecoder|Unmarshal)\s*\('),
+              'filesystem_discovery': re.compile(r'\b(?:ReadDir|Walk|WalkDir|Glob|ReadFile|Open)\s*\('),
+          }
+
+          findings=[]
+          function_summaries=[]
+          for path in sorted(root.rglob('*.go')):
+              if any(part in {'vendor','.git'} for part in path.parts):
+                  continue
+              if path.name.endswith('_test.go'):
+                  continue
+              text=path.read_text(errors='replace')
+              lines=text.splitlines()
+              # Approximate top-level function spans, sufficient for triage inventory.
+              starts=[]
+              for i,line in enumerate(lines):
+                  if re.match(r'^func\s+(?:\([^)]*\)\s*)?[A-Za-z_][A-Za-z0-9_]*\s*\(', line):
+                      starts.append(i)
+              starts.append(len(lines))
+              for idx in range(len(starts)-1):
+                  a,b=starts[idx],starts[idx+1]
+                  block='\n'.join(lines[a:b])
+                  header=lines[a].strip() if a < len(lines) else ''
+                  sinks=[name for name,rx in sink_patterns.items() if rx.search(block)]
+                  sources=[name for name,rx in source_patterns.items() if rx.search(block)]
+                  if sinks:
+                      function_summaries.append({
+                          'path':str(path),'startLine':a+1,'endLine':b,
+                          'header':header,'sinks':sinks,'sources':sources,
+                          'highSignal':bool(sources) or any(k in str(path) for k in ('hook','runtime','cdi','modifier','discover','ldcache','nri','oci')),
+                      })
+              for lineno,line in enumerate(lines,1):
+                  for name,rx in sink_patterns.items():
+                      if not rx.search(line):
+                          continue
+                      lo=max(0,lineno-7); hi=min(len(lines),lineno+6)
+                      findings.append({
+                          'path':str(path),'line':lineno,'kind':name,'code':line.strip(),
+                          'context':'\n'.join(f'{j+1:5d}: {lines[j]}' for j in range(lo,hi)),
+                          'privilegedPathHint':any(k in str(path) for k in ('hook','runtime','cdi','modifier','discover','ldcache','nri','oci')),
+                      })
+          (out/'index/all-sinks.json').write_text(json.dumps(findings,indent=2,sort_keys=True)+'\n')
+          (out/'index/function-source-sink.json').write_text(json.dumps(function_summaries,indent=2,sort_keys=True)+'\n')
+          high=[x for x in function_summaries if x['highSignal']]
+          (out/'index/high-signal-functions.json').write_text(json.dumps(high,indent=2,sort_keys=True)+'\n')
+          with (out/'contexts/high-signal-functions.txt').open('w') as f:
+              for item in high:
+                  f.write(f"\n=== {item['path']}:{item['startLine']}-{item['endLine']} {item['header']}\n")
+                  f.write(f"sources={','.join(item['sources']) or '-'} sinks={','.join(item['sinks'])}\n")
+                  lines=(root/item['path']).read_text(errors='replace').splitlines()
+                  for n in range(item['startLine']-1,item['endLine']):
+                      f.write(f'{n+1:5d}: {lines[n]}\n')
+          summary={
+              'goFilesScanned':len({x['path'] for x in findings}),
+              'sinkOccurrences':len(findings),
+              'functionsWithSinks':len(function_summaries),
+              'highSignalFunctions':len(high),
+              'kinds':{k:sum(1 for x in findings if x['kind']==k) for k in sink_patterns},
+          }
+          (out/'index/summary.json').write_text(json.dumps(summary,indent=2,sort_keys=True)+'\n')
+          PY
+
+          rg -n --glob '*.go' --glob '!**/*_test.go' \
+            'os\.(OpenFile|Create|WriteFile|Rename|Remove|RemoveAll|Chmod|Chown|Lchown|Mkdir|MkdirAll|Symlink|Link)|unix\.(Mount|Unmount|Mknod|Chroot|Setns)|exec\.(Command|CommandContext)' \
+            > ../out/index/raw-sinks.rg || true
+          rg -n --glob '*.go' --glob '!**/*_test.go' \
+            'NVIDIA_[A-Z0-9_]+|Annotations|Process\.Env|Getenv|LookupEnv|ContainerAnnotations' \
+            > ../out/index/raw-inputs.rg || true
+          rg -n --glob '*.go' --glob '!**/*_test.go' \
+            'nvidia-cdi-hook|create-symlinks|update-ldcache|chmod|enable-cuda|disable|mount|mknod|rootfs|hostPath|containerPath' \
+            > ../out/index/privileged-keywords.rg || true
+
+          cd ..
+          find out -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > out/EVIDENCE_SHA256SUMS.txt
+          printf 'completed_utc=%s\n' "$(date -u +%FT%TZ)" >> out/runtime.txt
+
+      - name: Upload bounded source inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ctk-1-20-2-host-sink-gap-km1
+          path: out
+          if-no-files-found: error
+          retention-days: 3
