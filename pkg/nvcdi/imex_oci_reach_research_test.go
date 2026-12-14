@@ -57,12 +57,9 @@ func TestResearchIMEXChannelDeviceSpecExpandsToUnprivilegedOCIWithRWM(t *testing
 	// CDI rejects a symlink as the final host device source. Preserve the exact
 	// NVIDIA-generated container path and unset authorization fields, but point
 	// the isolated CDI metadata lookup at a real, harmless character device.
-	applyEdits := deviceSpecs[0].ContainerEdits
 	applyNode := *rawNode
 	applyNode.HostPath = "/dev/null"
-	applyEdits.DeviceNodes = []*oci.LinuxDevice{}
-	_ = applyEdits
-	_ = applyNode
+	deviceSpecs[0].ContainerEdits.DeviceNodes[0] = &applyNode
 
 	const workloadUID uint32 = 1000
 	const workloadGID uint32 = 1001
@@ -75,8 +72,6 @@ func TestResearchIMEXChannelDeviceSpecExpandsToUnprivilegedOCIWithRWM(t *testing
 		},
 	}
 
-	// Reuse the NVIDIA-generated CDI edit while substituting only HostPath.
-	deviceSpecs[0].ContainerEdits.DeviceNodes[0] = &applyNode
 	edits := cdi.ContainerEdits{ContainerEdits: &deviceSpecs[0].ContainerEdits}
 	require.NoError(t, edits.Apply(ociSpec))
 
