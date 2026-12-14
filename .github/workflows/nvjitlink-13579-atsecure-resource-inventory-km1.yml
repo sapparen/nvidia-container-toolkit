@@ -1,0 +1,91 @@
+name: nvJitLink 13.5.79 AT_SECURE resource inventory
+
+on:
+  push:
+    branches:
+      - research/nvjitlink-13.5.79-atsecure-resources-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out isolated research branch
+        uses: actions/checkout@v4
+
+      - name: Install bounded analysis dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends binutils file curl ca-certificates
+
+      - name: Acquire and verify exact official NVIDIA packages
+        run: |
+          set -euo pipefail
+          base_url='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64'
+          runtime='libnvjitlink-13-5_13.5.79-1_amd64.deb'
+          development='libnvjitlink-dev-13-5_13.5.79-1_amd64.deb'
+          mkdir -p .research/packages .research/package-root .research/evidence/artifacts .research/evidence/raw
+          curl --fail --location --retry 3 --retry-all-errors "$base_url/$runtime" -o ".research/packages/$runtime"
+          curl --fail --location --retry 3 --retry-all-errors "$base_url/$development" -o ".research/packages/$development"
+          printf '%s  %s\n' \
+            'f362b62ff6980e11a93053aa6c0f7cae62e983c9426c17707803dbbfa199b2f2' ".research/packages/$runtime" \
+            '790cdc53d5fe0b198f470926707d12080fc2a2182fbdbc74eecd8c80f302daed' ".research/packages/$development" \
+            > .research/evidence/raw/expected-package-sha256.txt
+          sha256sum -c .research/evidence/raw/expected-package-sha256.txt
+          sha256sum .research/packages/*.deb | LC_ALL=C sort > .research/evidence/raw/package-sha256.txt
+          for package in .research/packages/*.deb; do
+            dpkg-deb --info "$package" >> .research/evidence/raw/package-info.txt
+            dpkg-deb --contents "$package" >> .research/evidence/raw/package-contents.txt
+            dpkg-deb --extract "$package" .research/package-root
+          done
+
+      - name: Extract immutable library and interface artifacts
+        run: |
+          set -euo pipefail
+          lib="$(find .research/package-root -type f -name 'libnvJitLink.so.13.5.79' -print -quit)"
+          header="$(find .research/package-root -type f -name 'nvJitLink.h' -print -quit)"
+          test -n "$lib"
+          test -n "$header"
+          cp --preserve=mode,timestamps "$lib" .research/evidence/artifacts/
+          cp --preserve=mode,timestamps "$header" .research/evidence/artifacts/
+          file "$lib" "$header" > .research/evidence/raw/file.txt
+          sha256sum "$lib" "$header" | LC_ALL=C sort > .research/evidence/raw/artifact-sha256.txt
+          stat --printf='%n\t%F\t%a\t%s\t%U\t%G\n' "$lib" "$header" > .research/evidence/raw/artifact-stat.tsv
+
+      - name: Inventory imported and embedded resource controls
+        run: |
+          set -euo pipefail
+          lib="$(find .research/package-root -type f -name 'libnvJitLink.so.13.5.79' -print -quit)"
+          readelf -W -h "$lib" > .research/evidence/raw/readelf-header.txt
+          readelf -W -d "$lib" > .research/evidence/raw/readelf-dynamic.txt
+          readelf -W -s "$lib" > .research/evidence/raw/readelf-symbols.txt
+          objdump -T "$lib" > .research/evidence/raw/objdump-dynamic-symbols.txt
+          strings -a -t x "$lib" > .research/evidence/raw/strings-offsets.txt
+          grep -Eai '(^|[^[:alnum:]_])(getenv|secure_getenv|dlopen|dlsym|execve|posix_spawn|system|popen|TMPDIR|TMP|TEMP|HOME|PATH|LD_|OPENSSL|SSL_CERT|CUDA_|NVJITLINK|NVVM|LIBDEVICE|CACHE|PLUGIN|PROVIDER|CONFIG|PROFILE)([^[:alnum:]_]|$)' \
+            .research/evidence/raw/strings-offsets.txt \
+            > .research/evidence/raw/resource-string-hits.txt || true
+          grep -Eai 'getenv|secure_getenv|dlopen|dlsym|execve|posix_spawn|system|popen|open(at)?@@|fopen|mkstemp|mkdtemp|tempnam' \
+            .research/evidence/raw/objdump-dynamic-symbols.txt \
+            > .research/evidence/raw/import-hits.txt || true
+          {
+            printf 'workflow_commit=%s\n' "$GITHUB_SHA"
+            printf 'runner_os=%s\n' "$RUNNER_OS"
+            printf 'runner_arch=%s\n' "$RUNNER_ARCH"
+            printf 'repository=%s\n' "$GITHUB_REPOSITORY"
+            printf 'ref=%s\n' "$GITHUB_REF"
+          } > .research/evidence/raw/workflow-provenance.txt
+          (cd .research/evidence && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > .research/evidence/SHA256SUMS
+
+      - name: Upload immutable research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvjitlink-13579-atsecure-resource-inventory-km1-${{ github.sha }}
+          path: .research/evidence
+          if-no-files-found: error
+          retention-days: 14
