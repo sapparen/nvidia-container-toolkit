@@ -1,0 +1,259 @@
+name: NVCC 13.5.79 depfile Make-boundary research
+
+on:
+  push:
+    branches:
+      - research/nvcc-13579-dependency-output-km1-20261214
+    paths:
+      - .github/workflows/nvcc-depfile-make-research.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  research:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - name: Install bounded tracing tools
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends make strace
+
+      - name: Acquire and verify exact CUDA 13.5 Update 1 compiler components
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/nvcc-depfile-make"
+          EVIDENCE="$GITHUB_WORKSPACE/evidence/nvcc-depfile-make"
+          rm -rf "$ROOT" "$EVIDENCE"
+          mkdir -p "$ROOT/wheelhouse" "$ROOT/toolkit" "$EVIDENCE/provenance"
+
+          python3 -m pip download \
+            --disable-pip-version-check \
+            --no-deps \
+            --only-binary=:all: \
+            --dest "$ROOT/wheelhouse" \
+            'nvidia-cuda-nvcc==13.5.79' \
+            'nvidia-nvvm==13.5.79' \
+            'nvidia-cuda-runtime==13.5.76' \
+            'nvidia-cuda-crt==13.5.79' \
+            'nvidia-cuda-cccl==13.3.5.0.6' \
+            2>&1 | tee "$EVIDENCE/provenance/pip-download.log"
+
+          NVCC_WHEEL="$(find "$ROOT/wheelhouse" -maxdepth 1 -type f -name 'nvidia_cuda_nvcc-13.5.79-*.whl' -print -quit)"
+          NVVM_WHEEL="$(find "$ROOT/wheelhouse" -maxdepth 1 -type f -name 'nvidia_nvvm-13.5.79-*.whl' -print -quit)"
+          RUNTIME_WHEEL="$(find "$ROOT/wheelhouse" -maxdepth 1 -type f -name 'nvidia_cuda_runtime-13.5.76-*.whl' -print -quit)"
+          CRT_WHEEL="$(find "$ROOT/wheelhouse" -maxdepth 1 -type f -name 'nvidia_cuda_crt-13.5.79-*.whl' -print -quit)"
+          CCCL_WHEEL="$(find "$ROOT/wheelhouse" -maxdepth 1 -type f -name 'nvidia_cuda_cccl-13.3.5.0.6-*.whl' -print -quit)"
+          for wheel in "$NVCC_WHEEL" "$NVVM_WHEEL" "$RUNTIME_WHEEL" "$CRT_WHEEL" "$CCCL_WHEEL"; do
+            test -n "$wheel"
+          done
+
+          sha256sum "$ROOT"/wheelhouse/*.whl | sort \
+            | tee "$EVIDENCE/provenance/all-wheels.sha256"
+
+          check_hash() {
+            local label="$1"
+            local file="$2"
+            local expected="$3"
+            local actual
+            actual="$(sha256sum "$file" | awk '{print $1}')"
+            printf 'label=%s\nfile=%s\nexpected=%s\nactual=%s\n' \
+              "$label" "$(basename "$file")" "$expected" "$actual" \
+              | tee "$EVIDENCE/provenance/${label}-integrity.txt"
+            [[ "$actual" == "$expected" ]]
+          }
+
+          check_hash nvcc "$NVCC_WHEEL" \
+            '076e24caf034a5d4ccb55246047f60aa2ed66cd3af374b82b3fc5a6247ddf3ad'
+          check_hash runtime "$RUNTIME_WHEEL" \
+            '9b23c3a1cfd00e47ab730c5f74c5ae75521feb803bf4e65b7870e8b6bbff5f13'
+          check_hash cccl "$CCCL_WHEEL" \
+            'd5230098fa2df5021e1a00c0c4eee41797671a91119d31e892463e5ccf3ee326'
+
+          python3 -m pip install \
+            --disable-pip-version-check \
+            --no-deps \
+            --target "$ROOT/toolkit" \
+            "$NVCC_WHEEL" "$NVVM_WHEEL" "$RUNTIME_WHEEL" "$CRT_WHEEL" "$CCCL_WHEEL" \
+            2>&1 | tee "$EVIDENCE/provenance/pip-install.log"
+
+          find "$ROOT/toolkit" -maxdepth 12 -type f -printf '%P\n' | sort \
+            > "$EVIDENCE/provenance/installed-files.txt"
+
+          NVCC="$(find "$ROOT/toolkit" -type f -path '*/nvidia/cu13/bin/nvcc' -print -quit)"
+          CICC="$(find "$ROOT/toolkit" -type f -path '*/nvidia/cu13/nvvm/bin/cicc' -print -quit)"
+          test -n "$NVCC"
+          test -n "$CICC"
+          chmod +x "$NVCC" "$CICC"
+          printf '%s\n' "$NVCC" > "$EVIDENCE/provenance/nvcc.path"
+          printf '%s\n' "$CICC" > "$EVIDENCE/provenance/cicc.path"
+          sha256sum "$NVCC" "$CICC" | tee "$EVIDENCE/provenance/compiler-components.sha256"
+
+          EXPECTED_NVCC_SHA='35e3aa5f0022e69178804512d06256a5462321d57992655bac1f1d7f6af9008c'
+          ACTUAL_NVCC_SHA="$(sha256sum "$NVCC" | awk '{print $1}')"
+          printf 'expected=%s\nactual=%s\n' "$EXPECTED_NVCC_SHA" "$ACTUAL_NVCC_SHA" \
+            | tee "$EVIDENCE/provenance/nvcc-binary-integrity.txt"
+          [[ "$ACTUAL_NVCC_SHA" == "$EXPECTED_NVCC_SHA" ]]
+          "$NVCC" --version 2>&1 | tee "$EVIDENCE/provenance/nvcc-version.txt"
+          g++ --version 2>&1 | head -n 1 | tee "$EVIDENCE/provenance/gxx-version.txt"
+          make --version 2>&1 | head -n 1 | tee "$EVIDENCE/provenance/make-version.txt"
+
+      - name: Generate depfiles and test isolated Make consumer
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/nvcc-depfile-make"
+          EVIDENCE="$GITHUB_WORKSPACE/evidence/nvcc-depfile-make"
+          NVCC="$(cat "$EVIDENCE/provenance/nvcc.path")"
+          LAB="$ROOT/lab"
+          rm -rf "$LAB"
+          mkdir -p "$LAB" "$EVIDENCE/depfiles" "$EVIDENCE/make" "$EVIDENCE/traces" "$EVIDENCE/sources"
+          cd "$LAB"
+
+          MAL_HEADER='$(shell touch HEADER_PWNED).h'
+          MAL_SOURCE='$(shell touch SOURCE_PWNED).cu'
+          GCC_MAL_HEADER='$(shell touch GCC_HEADER_PWNED).h'
+          GCC_MAL_SOURCE='$(shell touch GCC_SOURCE_PWNED).cpp'
+
+          printf '#pragma once\n#define BENIGN_VALUE 1\n' > benign.h
+          cat > benign.cu <<'EOF'
+          #include "benign.h"
+          extern "C" __global__ void benign_kernel() {}
+          EOF
+
+          printf '#pragma once\n#define MAL_VALUE 1\n' > "$MAL_HEADER"
+          cat > malicious_header.cu <<'EOF'
+          #include "$(shell touch HEADER_PWNED).h"
+          extern "C" __global__ void malicious_header_kernel() {}
+          EOF
+
+          cat > "$MAL_SOURCE" <<'EOF'
+          extern "C" __global__ void malicious_source_kernel() {}
+          EOF
+
+          printf '#pragma once\n#define GCC_MAL_VALUE 1\n' > "$GCC_MAL_HEADER"
+          cat > gcc_malicious_header.cpp <<'EOF'
+          #include "$(shell touch GCC_HEADER_PWNED).h"
+          int gcc_header_probe() { return GCC_MAL_VALUE; }
+          EOF
+          cat > "$GCC_MAL_SOURCE" <<'EOF'
+          int gcc_source_probe() { return 0; }
+          EOF
+
+          cp -a benign.cu malicious_header.cu "$MAL_SOURCE" \
+            gcc_malicious_header.cpp "$GCC_MAL_SOURCE" \
+            benign.h "$MAL_HEADER" "$GCC_MAL_HEADER" "$EVIDENCE/sources/"
+          find "$EVIDENCE/sources" -type f -print0 | sort -z | xargs -0 sha256sum \
+            > "$EVIDENCE/sources/sha256.txt"
+
+          run_dep() {
+            local label="$1"
+            shift
+            set +e
+            timeout 120s "$@" \
+              > "$EVIDENCE/depfiles/${label}.stdout" \
+              2> "$EVIDENCE/depfiles/${label}.stderr"
+            local rc=$?
+            set -e
+            printf '%s\n' "$rc" > "$EVIDENCE/depfiles/${label}.rc"
+            if [[ -f "${label}.d" ]]; then
+              cp "${label}.d" "$EVIDENCE/depfiles/${label}.d"
+              sed -n 'l' "${label}.d" > "$EVIDENCE/depfiles/${label}.escaped.txt"
+              od -An -tx1c "${label}.d" > "$EVIDENCE/depfiles/${label}.od.txt"
+              sha256sum "${label}.d" > "$EVIDENCE/depfiles/${label}.sha256"
+            fi
+          }
+
+          run_dep benign "$NVCC" -M -MT benign.o -MF benign.d benign.cu
+          run_dep nvcc_header "$NVCC" -M -MT nvcc_header.o -MF nvcc_header.d malicious_header.cu
+          run_dep nvcc_source "$NVCC" -M -MT nvcc_source.o -MF nvcc_source.d "$MAL_SOURCE"
+          run_dep gcc_header g++ -M -MT gcc_header.o -MF gcc_header.d gcc_malicious_header.cpp
+          run_dep gcc_source g++ -M -MT gcc_source.o -MF gcc_source.d "$GCC_MAL_SOURCE"
+
+          run_make_consumer() {
+            local label="$1"
+            local dep="$2"
+            local marker="$3"
+            rm -f "$marker"
+            if [[ ! -f "$dep" ]]; then
+              printf 'DEPFILE_ABSENT\n' > "$EVIDENCE/make/${label}.status"
+              printf '0\n' > "$EVIDENCE/make/${label}.marker"
+              return
+            fi
+            printf 'include %s\n.PHONY: all\nall:\n\t@:\n' "$dep" > "make-${label}.mk"
+            set +e
+            timeout 30s strace -ff -qq -s 8192 \
+              -e trace=execve,openat,openat2 \
+              -o "$EVIDENCE/traces/${label}" \
+              make -f "make-${label}.mk" -n all \
+              > "$EVIDENCE/make/${label}.stdout" \
+              2> "$EVIDENCE/make/${label}.stderr"
+            local rc=$?
+            set -e
+            printf '%s\n' "$rc" > "$EVIDENCE/make/${label}.rc"
+            if [[ -e "$marker" ]]; then
+              printf '1\n' > "$EVIDENCE/make/${label}.marker"
+              stat "$marker" > "$EVIDENCE/make/${label}.marker-stat"
+            else
+              printf '0\n' > "$EVIDENCE/make/${label}.marker"
+            fi
+            grep -h 'execve(' "$EVIDENCE"/traces/${label}* 2>/dev/null \
+              > "$EVIDENCE/make/${label}.execve.txt" || true
+            rm -f "$marker"
+          }
+
+          run_make_consumer benign benign.d BENIGN_PWNED
+          run_make_consumer nvcc_header nvcc_header.d HEADER_PWNED
+          run_make_consumer nvcc_source nvcc_source.d SOURCE_PWNED
+          run_make_consumer gcc_header gcc_header.d GCC_HEADER_PWNED
+          run_make_consumer gcc_source gcc_source.d GCC_SOURCE_PWNED
+
+          dep_count() {
+            local file="$1"
+            local needle="$2"
+            if [[ -f "$file" ]]; then
+              grep -Fo "$needle" "$file" | wc -l
+            else
+              echo 0
+            fi
+          }
+
+          {
+            echo "NVCC_VERSION=$(tr '\n' ' ' < "$EVIDENCE/provenance/nvcc-version.txt")"
+            for label in benign nvcc_header nvcc_source gcc_header gcc_source; do
+              echo "${label^^}_DEP_RC=$(cat "$EVIDENCE/depfiles/${label}.rc")"
+              if [[ -f "$EVIDENCE/depfiles/${label}.d" ]]; then
+                echo "${label^^}_DEP_PRESENT=1"
+              else
+                echo "${label^^}_DEP_PRESENT=0"
+              fi
+              echo "${label^^}_MAKE_MARKER=$(cat "$EVIDENCE/make/${label}.marker")"
+              if [[ -f "$EVIDENCE/make/${label}.rc" ]]; then
+                echo "${label^^}_MAKE_RC=$(cat "$EVIDENCE/make/${label}.rc")"
+              fi
+            done
+            echo "NVCC_HEADER_RAW_MAKE_FUNCTION_COUNT=$(dep_count "$EVIDENCE/depfiles/nvcc_header.d" '$(shell')"
+            echo "NVCC_HEADER_DOUBLED_DOLLAR_COUNT=$(dep_count "$EVIDENCE/depfiles/nvcc_header.d" '$$(')"
+            echo "NVCC_SOURCE_RAW_MAKE_FUNCTION_COUNT=$(dep_count "$EVIDENCE/depfiles/nvcc_source.d" '$(shell')"
+            echo "NVCC_SOURCE_DOUBLED_DOLLAR_COUNT=$(dep_count "$EVIDENCE/depfiles/nvcc_source.d" '$$(')"
+            echo "GCC_HEADER_RAW_MAKE_FUNCTION_COUNT=$(dep_count "$EVIDENCE/depfiles/gcc_header.d" '$(shell')"
+            echo "GCC_SOURCE_RAW_MAKE_FUNCTION_COUNT=$(dep_count "$EVIDENCE/depfiles/gcc_source.d" '$(shell')"
+            echo "NVCC_HEADER_TOUCH_EXEC_COUNT=$(grep -hEc 'execve\("(/usr/bin/)?touch"' "$EVIDENCE"/traces/nvcc_header* 2>/dev/null || true)"
+            echo "NVCC_SOURCE_TOUCH_EXEC_COUNT=$(grep -hEc 'execve\("(/usr/bin/)?touch"' "$EVIDENCE"/traces/nvcc_source* 2>/dev/null || true)"
+          } | tee "$EVIDENCE/decision-summary.txt"
+
+          find "$EVIDENCE" -type f ! -name manifest.sha256 -print0 \
+            | sort -z | xargs -0 sha256sum > "$EVIDENCE/manifest.sha256"
+
+      - name: Upload bounded research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvcc-13.5.79-depfile-make-evidence
+          path: evidence/nvcc-depfile-make
+          if-no-files-found: error
+          retention-days: 14
