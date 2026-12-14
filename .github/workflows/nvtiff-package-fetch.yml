@@ -1,0 +1,35 @@
+name: nvTIFF package acquisition
+
+on:
+  push:
+    branches:
+      - research/nvtiff-package-fetch-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  acquire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Fetch and verify NVIDIA release wheel
+        shell: bash
+        run: |
+          set -euo pipefail
+          file='nvidia_nvtiff_cu13-0.9.0.86-py3-none-manylinux2014_x86_64.whl'
+          url='https://files.pythonhosted.org/packages/6e/00/ce6e468ec82f8c451ccfcdc535d02236a3bb02092b3d77efedc47eedd8dd/nvidia_nvtiff_cu13-0.9.0.86-py3-none-manylinux2014_x86_64.whl'
+          curl --proto '=https' --tlsv1.2 --fail --location --retry 3 --output "$file" "$url"
+          printf '%s  %s\n' '192303a9024ac0cb04c5c2dd2393b57042453b0e72528584c83f7c4073278e94' "$file" | sha256sum --check -
+          sha256sum "$file" > SHA256SUMS.txt
+          python3 -m zipfile -l "$file" > WHEEL_INVENTORY.txt
+      - name: Upload hash-verified original package
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvtiff-0.9.0.86-original
+          path: |
+            nvidia_nvtiff_cu13-0.9.0.86-py3-none-manylinux2014_x86_64.whl
+            SHA256SUMS.txt
+            WHEEL_INVENTORY.txt
+          if-no-files-found: error
+          retention-days: 1
