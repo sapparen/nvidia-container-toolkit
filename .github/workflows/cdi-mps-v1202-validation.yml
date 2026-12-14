@@ -1,0 +1,179 @@
+name: cdi-mps-v1202-validation
+
+on:
+  push:
+    branches:
+      - research/cdi-mps-v1202-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out release-based research branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify immutable release base
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p research-evidence
+          echo "HEAD=$(git rev-parse HEAD)" | tee research-evidence/revision.txt
+          echo "PARENT=$(git rev-parse HEAD^)" | tee -a research-evidence/revision.txt
+          echo "TAG=$(git rev-parse 'v1.20.2^{commit}')" | tee -a research-evidence/revision.txt
+          test "$(git rev-parse HEAD^)" = "$(git rev-parse 'v1.20.2^{commit}')"
+          test -z "$(git diff --name-only v1.20.2 -- . ':(exclude).github/workflows/cdi-mps-v1202-validation.yml')"
+
+      - name: Set up Go from release go.mod
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Verify official v1.20.2 binary archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://api.github.com/repos/NVIDIA/nvidia-container-toolkit/releases/tags/v1.20.2 \
+            -o research-evidence/release.json
+          asset_url="$(jq -r '.assets[] | select(.name | test("_deb_amd64\\.tar\\.gz$")) | .browser_download_url' research-evidence/release.json | head -n1)"
+          test -n "$asset_url"
+          curl -fL "$asset_url" -o research-evidence/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz
+          echo '8faf7f3abbd13606d7a8519cec00f49fba407e136328850453ac1f0f94a0652f  research-evidence/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz' \
+            | sha256sum -c - | tee research-evidence/release-sha256-check.txt
+          mkdir -p /tmp/nvidia-toolkit-release
+          tar -xzf research-evidence/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz -C /tmp/nvidia-toolkit-release
+          release_bin="$(find /tmp/nvidia-toolkit-release -type f -name nvidia-ctk -perm -111 | head -n1)"
+          test -n "$release_bin"
+          "$release_bin" --version 2>&1 | tee research-evidence/released-binary-version.txt
+
+      - name: Execute v1.20.2 IPC discovery path with matched control
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo rm -rf /tmp/nvidia-mps
+          cat > internal/discover/cdi_mps_research_test.go <<'EOF'
+          package discover
+
+          import (
+              "fmt"
+              "os"
+              "path/filepath"
+              "testing"
+
+              testlog "github.com/sirupsen/logrus/hooks/test"
+              "github.com/stretchr/testify/require"
+          )
+
+          func TestResearchMPSPathRetainedAcrossSymlinkSwap(t *testing.T) {
+              logger, _ := testlog.NewNullLogger()
+              root := t.TempDir()
+              safe := filepath.Join(root, "safe-file")
+              require.NoError(t, os.WriteFile(safe, []byte("SAFE\n"), 0644))
+              require.NoError(t, os.Symlink(safe, "/tmp/nvidia-mps"))
+              defer os.Remove("/tmp/nvidia-mps")
+
+              d, err := NewIPCDiscoverer(logger, "/")
+              require.NoError(t, err)
+              mounts, err := d.Mounts()
+              require.NoError(t, err)
+
+              found := false
+              for _, m := range mounts {
+                  if m.HostPath != "/tmp/nvidia-mps" {
+                      continue
+                  }
+                  found = true
+                  fmt.Printf("RELEASE_SOURCE_MOUNT host=%q path=%q options=%q\n", m.HostPath, m.Path, m.Options)
+                  require.Equal(t, "/tmp/nvidia-mps", m.Path)
+                  require.NotContains(t, m.Options, "ro")
+              }
+              require.True(t, found, "v1.20.2 IPC discovery did not retain /tmp/nvidia-mps")
+
+              require.NoError(t, os.Remove("/tmp/nvidia-mps"))
+              secret := filepath.Join(root, "host-secret")
+              require.NoError(t, os.Mkdir(secret, 0755))
+              require.NoError(t, os.WriteFile(filepath.Join(secret, "marker"), []byte("CDI_MPS_TOCTOU_MARKER\n"), 0644))
+              require.NoError(t, os.Symlink(secret, "/tmp/nvidia-mps"))
+              resolved, err := filepath.EvalSymlinks("/tmp/nvidia-mps")
+              require.NoError(t, err)
+              fmt.Printf("POST_GENERATION_TARGET=%q\n", resolved)
+          }
+          EOF
+          go test ./internal/discover -run '^TestResearchMPSPathRetainedAcrossSymlinkSwap$' -count=1 -v \
+            | tee research-evidence/released-source-ipc-discovery.log
+          rm -f internal/discover/cdi_mps_research_test.go
+
+      - name: Validate CDI runtime consumption and symlink swap
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker version 2>&1 | tee research-evidence/docker-version.txt
+
+          sudo mkdir -p /etc/docker /etc/cdi
+          if sudo test -s /etc/docker/daemon.json; then
+            sudo jq '.features = ((.features // {}) + {"cdi": true})' /etc/docker/daemon.json \
+              | sudo tee /etc/docker/daemon.json.new >/dev/null
+            sudo mv /etc/docker/daemon.json.new /etc/docker/daemon.json
+          else
+            echo '{"features":{"cdi":true}}' | sudo tee /etc/docker/daemon.json >/dev/null
+          fi
+          sudo systemctl restart docker
+          for _ in $(seq 1 30); do
+            docker info >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker info 2>&1 | tee research-evidence/docker-info.txt
+
+          sudo rm -rf /tmp/nvidia-mps /tmp/research-cdi-safe /tmp/research-cdi-secret
+          printf 'SAFE_CONTROL\n' | sudo tee /tmp/research-cdi-safe >/dev/null
+          sudo ln -s /tmp/research-cdi-safe /tmp/nvidia-mps
+
+          cat <<'EOF' | sudo tee /etc/cdi/research-nvidia-mps.yaml >/dev/null
+          cdiVersion: "0.6.0"
+          kind: "research.nvidia.com/mps"
+          devices:
+            - name: "all"
+              containerEdits:
+                mounts:
+                  - hostPath: "/tmp/nvidia-mps"
+                    containerPath: "/tmp/nvidia-mps"
+                    options:
+                      - "nosuid"
+                      - "nodev"
+                      - "rbind"
+                      - "rprivate"
+                      - "noexec"
+          EOF
+
+          docker pull alpine:3.21 >/dev/null
+          negative="$(docker run --rm --device research.nvidia.com/mps=all alpine:3.21 sh -c 'test -f /tmp/nvidia-mps && cat /tmp/nvidia-mps')"
+          printf 'NEGATIVE_CONTROL=%s\n' "$negative" | tee research-evidence/cdi-runtime.log
+          test "$negative" = "SAFE_CONTROL"
+
+          sudo rm /tmp/nvidia-mps
+          sudo mkdir -p /tmp/research-cdi-secret
+          printf 'CDI_MPS_TOCTOU_MARKER\n' | sudo tee /tmp/research-cdi-secret/marker >/dev/null
+          sudo ln -s /tmp/research-cdi-secret /tmp/nvidia-mps
+          readlink -f /tmp/nvidia-mps | sed 's/^/SWAPPED_SOURCE=/' | tee -a research-evidence/cdi-runtime.log
+
+          positive="$(docker run --rm --device research.nvidia.com/mps=all alpine:3.21 sh -c 'test -f /tmp/nvidia-mps/marker && cat /tmp/nvidia-mps/marker')"
+          printf 'POSITIVE_CONTROL=%s\n' "$positive" | tee -a research-evidence/cdi-runtime.log
+          test "$positive" = "CDI_MPS_TOCTOU_MARKER"
+
+          sha256sum research-evidence/* | tee research-evidence/SHA256SUMS
+
+      - name: Upload research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cdi-mps-v1202-evidence
+          path: research-evidence/
+          if-no-files-found: warn
+          retention-days: 7
