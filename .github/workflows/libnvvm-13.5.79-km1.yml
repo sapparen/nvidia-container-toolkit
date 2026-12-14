@@ -21,7 +21,8 @@ jobs:
 
           BASE="https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64"
           PKG="libnvvm-13-5"; VER="13.5.79-1"; PROG=ctypes.c_void_p
-          VALID=b'''target triple = "nvptx64-nvidia-cuda"
+          VALID=b'''target datalayout = "e-p:64:64:64-i1:8:8-i8:8:8-i16:16:16-i32:32:32-i64:64:64-i128:128:128-f32:32:32-f64:64:64-v16:16:16-v32:32:32-v64:64:64-v128:128:128-n16:32:64"
+          target triple = "nvptx64-nvidia-cuda"
           define i32 @km1_add(i32 %a, i32 %b) {
           entry:
             %r = add i32 %a, %b
@@ -63,14 +64,12 @@ jobs:
               x.nvvmGetProgramLog.restype=ctypes.c_int
               return x
 
-
-          def log(x,p):
-              n=ctypes.c_size_t(); a=x.nvvmGetProgramLogSize(p,ctypes.byref(n))
-              if a or not 0<n.value<=4*1024*1024: return {"size_rc":a,"size":n.value}
-              b=ctypes.create_string_buffer(n.value); g=x.nvvmGetProgramLog(p,b)
-              return {"size_rc":a,"get_rc":g,"size":n.value,
+          def getlog(x,p):
+              n=ctypes.c_size_t(); rc=x.nvvmGetProgramLogSize(p,ctypes.byref(n))
+              if rc or not 0<n.value<=4*1024*1024: return {"size_rc":rc,"size":n.value}
+              b=ctypes.create_string_buffer(n.value); grc=x.nvvmGetProgramLog(p,b)
+              return {"size_rc":rc,"get_rc":grc,"size":n.value,
                       "text":bytes(b.raw).rstrip(b"\0").decode(errors="replace")[:32768]}
-
 
           def worker(case_path):
               resource.setrlimit(resource.RLIMIT_CPU,(8,8))
@@ -83,35 +82,30 @@ jobs:
               out={"case":c["name"],"kind":c["kind"],"len":len(data),
                    "sha256":hashlib.sha256(data).hexdigest(),
                    "version_rc":x.nvvmVersion(ctypes.byref(ma),ctypes.byref(mi)),
-                   "version":[ma.value,mi.value],
-                   "create_rc":x.nvvmCreateProgram(ctypes.byref(p))}
+                   "version":[ma.value,mi.value],"create_rc":x.nvvmCreateProgram(ctypes.byref(p))}
               if out["create_rc"] or not p.value: print(json.dumps(out,sort_keys=True)); return
               buf=ctypes.create_string_buffer(data,len(data)+1)
               try:
-                  out["add_rc"]=x.nvvmAddModuleToProgram(
-                      p,ctypes.cast(buf,ctypes.c_void_p),len(data),c["name"].encode())
-                  out["add_log"]=log(x,p)
+                  out["add_rc"]=x.nvvmAddModuleToProgram(p,ctypes.cast(buf,ctypes.c_void_p),len(data),c["name"].encode())
+                  out["add_log"]=getlog(x,p)
                   if out["add_rc"]==0:
                       arr=(ctypes.c_char_p*len(opts))(*opts) if opts else None
-                      out["verify_rc"]=x.nvvmVerifyProgram(p,len(opts),arr); out["verify_log"]=log(x,p)
-                      out["compile_rc"]=x.nvvmCompileProgram(p,len(opts),arr); out["compile_log"]=log(x,p)
+                      out["verify_rc"]=x.nvvmVerifyProgram(p,len(opts),arr); out["verify_log"]=getlog(x,p)
+                      out["compile_rc"]=x.nvvmCompileProgram(p,len(opts),arr); out["compile_log"]=getlog(x,p)
                       if out["compile_rc"]==0:
-                          n=ctypes.c_size_t(); out["result_size_rc"]=x.nvvmGetCompiledResultSize(p,ctypes.byref(n))
-                          out["result_size"]=n.value
+                          n=ctypes.c_size_t(); out["result_size_rc"]=x.nvvmGetCompiledResultSize(p,ctypes.byref(n)); out["result_size"]=n.value
                           if out["result_size_rc"]==0 and 0<n.value<=64*1024*1024:
-                              r=ctypes.create_string_buffer(n.value)
-                              out["result_rc"]=x.nvvmGetCompiledResult(p,r)
+                              r=ctypes.create_string_buffer(n.value); out["result_rc"]=x.nvvmGetCompiledResult(p,r)
                               out["result_sha256"]=hashlib.sha256(bytes(r.raw)).hexdigest()
                               out["result_prefix"]=bytes(r.raw[:40]).decode("ascii","replace")
-              finally: out["destroy_rc"]=x.nvvmDestroyProgram(ctypes.byref(p))
+              finally:
+                  out["destroy_rc"]=x.nvvmDestroyProgram(ctypes.byref(p))
               print(json.dumps(out,sort_keys=True))
-
 
           def suite():
               root=Path(os.environ["RUNNER_TEMP"])/"libnvvm-km1"; root.mkdir()
               gz=root/"Packages.gz"; fetch(BASE+"/Packages.gz",gz)
-              text=gzip.decompress(gz.read_bytes()).decode()
-              hit=[]
+              text=gzip.decompress(gz.read_bytes()).decode(); hit=[]
               for s in text.split("\n\n"):
                   d=dict(line.split(": ",1) for line in s.splitlines() if ": " in line)
                   if d.get("Package")==PKG and d.get("Version")==VER and d.get("Architecture")=="amd64": hit.append(d)
@@ -126,15 +120,13 @@ jobs:
               print("ARTIFACT "+json.dumps({"package":PKG,"version":VER,"filename":m["Filename"],
                     "size":n,"sha256":actual,"library":str(lib),
                     "library_sha256":hashlib.sha256(lib.read_bytes()).hexdigest()},sort_keys=True))
-              subprocess.run(["file",str(lib)],check=True)
-              subprocess.run(["readelf","-n",str(lib)],check=True)
+              subprocess.run(["file",str(lib)],check=True); subprocess.run(["readelf","-n",str(lib)],check=True)
 
               rng=random.Random(0x13579)
               cases=[("valid","positive",VALID,[]),("empty","negative",b"",[]),
                 ("nul","negative",b"\0",[]),("bc-magic","negative",b"BC\xc0\xde",[]),
                 ("bc-trunc","negative",b"BC\xc0\xde\x35\x14\0\0",[]),
-                ("wrapper","negative",b"\xde\xc0\x17\x0b",[]),
-                ("comments","negative",b";"*4096,[]),
+                ("wrapper","negative",b"\xde\xc0\x17\x0b",[]),("comments","negative",b";"*4096,[]),
                 ("unknown-option","option-negative",VALID,["-km1-unknown"]),
                 ("long-option","option-negative",VALID,["-"+"A"*4096])]
               for i in range(24):
@@ -142,37 +134,28 @@ jobs:
                   for _ in range(1+i%6): b[rng.randrange(len(b))]=rng.randrange(256)
                   cases.append((f"mut-{i:02d}","mutation-negative",bytes(b),[]))
               for nbytes in (1,2,3,7,8,15,16,31,64,255,1024,4096):
-                  cases.append((f"random-{nbytes}","random-negative",
-                                bytes(rng.randrange(256) for _ in range(nbytes)),[]))
+                  cases.append((f"random-{nbytes}","random-negative",bytes(rng.randrange(256) for _ in range(nbytes)),[]))
 
               results=[]; anomalies=[]; case_dir=root/"cases"; case_dir.mkdir()
               for i,(name,kind,data,opts) in enumerate(cases):
-                  c={"name":name,"kind":kind,"b64":base64.b64encode(data).decode(),"opts":opts}
-                  cp=case_dir/f"{i:03d}.json"; cp.write_text(json.dumps(c))
+                  cp=case_dir/f"{i:03d}.json"
+                  cp.write_text(json.dumps({"name":name,"kind":kind,"b64":base64.b64encode(data).decode(),"opts":opts}))
                   t=time.monotonic()
                   try:
-                      p=subprocess.run([sys.executable,__file__,"--worker",str(cp)],
-                        capture_output=True,timeout=12,env={**os.environ,"MALLOC_CHECK_":"3",
-                        "GLIBC_TUNABLES":"glibc.malloc.check=3"})
-                      rec={"case":name,"kind":kind,"rc":p.returncode,
-                           "seconds":round(time.monotonic()-t,3),
-                           "stdout":p.stdout.decode(errors="replace")[:131072],
-                           "stderr":p.stderr.decode(errors="replace")[:131072]}
+                      p=subprocess.run([sys.executable,__file__,"--worker",str(cp)],capture_output=True,timeout=12,
+                        env={**os.environ,"MALLOC_CHECK_":"3","GLIBC_TUNABLES":"glibc.malloc.check=3"})
+                      rec={"case":name,"kind":kind,"rc":p.returncode,"seconds":round(time.monotonic()-t,3),
+                           "stdout":p.stdout.decode(errors="replace")[:131072],"stderr":p.stderr.decode(errors="replace")[:131072]}
                   except subprocess.TimeoutExpired:
-                      rec={"case":name,"kind":kind,"rc":"TIMEOUT",
-                           "seconds":round(time.monotonic()-t,3)}
+                      rec={"case":name,"kind":kind,"rc":"TIMEOUT","seconds":round(time.monotonic()-t,3)}
                   if rec["rc"]!=0: anomalies.append({"case":name,"kind":kind,"rc":rec["rc"]})
                   results.append(rec); print("CASE "+json.dumps(rec,sort_keys=True))
-              pos=next(r for r in results if r["case"]=="valid")
-              ok=False
+              pos=next(r for r in results if r["case"]=="valid"); ok=False
               if pos["rc"]==0:
-                  q=json.loads(pos["stdout"]); ok=all(q.get(k)==0 for k in
-                    ("add_rc","verify_rc","compile_rc","result_size_rc","result_rc"))
-              summary={"count":len(results),"positive_control_ok":ok,
-                       "anomaly_count":len(anomalies),"anomalies":anomalies}
+                  q=json.loads(pos["stdout"]); ok=all(q.get(k)==0 for k in ("add_rc","verify_rc","compile_rc","result_size_rc","result_rc"))
+              summary={"count":len(results),"positive_control_ok":ok,"anomaly_count":len(anomalies),"anomalies":anomalies}
               print("SUMMARY "+json.dumps(summary,sort_keys=True))
-              if not ok: raise SystemExit(2)
-
+              if not ok or anomalies: raise SystemExit(2)
 
           if __name__=="__main__":
               if len(sys.argv)==3 and sys.argv[1]=="--worker": worker(sys.argv[2])
