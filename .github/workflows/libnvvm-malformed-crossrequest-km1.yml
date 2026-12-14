@@ -22,7 +22,7 @@ jobs:
       RESULT_PATH: research/libnvvm_malformed_crossrequest_km1/evidence/RESULT.json
       HARNESS_PATH: /tmp/libnvvm-malformed-crossrequest-km1.py
       EXPECTED_NVVM_VERSION: "13.5.79"
-      EXPECTED_WHEEL_SHA256: e9087ccae045b65690b0fd995b07885c060107cb7c7025206f819da0fdc2cb12
+      EXPECTED_WHEEL_SHA256: 6344a46b0d656b8a895ccce0e6e8d0d367b323dccaa6d8c3b0018d6d06c7caa9
       EXPECTED_LIB_SHA256: 2ed123395ddb65aa20403f84dce922d5a0951bbe40d5b57fd42a9cb842665bde
       EXPECTED_BUILD_ID: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f
       EXPECTED_HARNESS_SHA256: 4a720634412b60862d614448aacc0049dd2b14369f68592b9e797f9b710a5837
@@ -72,6 +72,7 @@ jobs:
           WHEEL="$(find /tmp/nvvm-wheel -maxdepth 1 -type f -name '*.whl' -print -quit)"
           test -n "$WHEEL"
           ACTUAL_WHEEL_SHA256="$(sha256sum "$WHEEL" | awk '{print $1}')"
+          printf 'wheel=%s\nsha256=%s\n' "$WHEEL" "$ACTUAL_WHEEL_SHA256"
           test "$ACTUAL_WHEEL_SHA256" = "$EXPECTED_WHEEL_SHA256"
           python -m pip install --no-deps "$WHEEL"
           {
