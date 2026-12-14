@@ -1,0 +1,6 @@
+name=root_daemon_lock
+mode=root
+argv=/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys --daemon --lock_file /tmp/nsys-root-agent-v2.lock 
+supervisor_pid=3395
+alive_after_probes=false
+exit_status=1

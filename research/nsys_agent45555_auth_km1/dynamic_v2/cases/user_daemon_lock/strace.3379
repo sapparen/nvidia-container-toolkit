@@ -1,0 +1,14 @@
+chdir("/")                              = 0
+openat(AT_FDCWD, "/dev/null", O_RDONLY|O_NOCTTY) = 0
+openat(AT_FDCWD, "/dev/null", O_WRONLY|O_NOCTTY) = 1
+openat(AT_FDCWD, "/dev/null", O_WRONLY|O_NOCTTY) = 2
+openat(AT_FDCWD, "/tmp/nsys-user-agent-v2.lock", O_RDWR|O_CREAT|O_CLOEXEC, 0666) = 3
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f1c64fff990, parent_tid=0x7f1c64fff990, exit_signal=0, stack=0x7f1c647ff000, stack_size=0x7fbe40, tls=0x7f1c64fff6c0} => {parent_tid=[3380]}, 88) = 3380
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f1c647fe990, parent_tid=0x7f1c647fe990, exit_signal=0, stack=0x7f1c63ffe000, stack_size=0x7fbe40, tls=0x7f1c647fe6c0} => {parent_tid=[3381]}, 88) = 3381
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f1c63ffd990, parent_tid=0x7f1c63ffd990, exit_signal=0, stack=0x7f1c637fd000, stack_size=0x7fbe40, tls=0x7f1c63ffd6c0} => {parent_tid=[3382]}, 88) = 3382
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f1c637fc990, parent_tid=0x7f1c637fc990, exit_signal=0, stack=0x7f1c62ffc000, stack_size=0x7fbe40, tls=0x7f1c637fc6c0} => {parent_tid=[3383]}, 88) = 3383
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f1c62ffb990, parent_tid=0x7f1c62ffb990, exit_signal=0, stack=0x7f1c627fb000, stack_size=0x7fbe40, tls=0x7f1c62ffb6c0} => {parent_tid=[3384]}, 88) = 3384
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f1c627fa990, parent_tid=0x7f1c627fa990, exit_signal=0, stack=0x7f1c61ffa000, stack_size=0x7fbe40, tls=0x7f1c627fa6c0} => {parent_tid=[3385]}, 88) = 3385
+stat("/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys", {st_mode=S_IFREG|0755, st_size=93865152, ...}) = 0
+exit_group(1)                           = ?
++++ exited with 1 +++

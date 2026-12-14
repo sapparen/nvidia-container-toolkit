@@ -1,0 +1,6 @@
+name=user_service
+mode=user
+argv=/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys service 
+supervisor_pid=3338
+alive_after_probes=false
+exit_status=1

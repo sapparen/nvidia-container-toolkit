@@ -1,0 +1,2 @@
+Netid State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+tcp   LISTEN 0      128          0.0.0.0:35853      0.0.0.0:*    users:(("nsys",pid=3431,fd=10))

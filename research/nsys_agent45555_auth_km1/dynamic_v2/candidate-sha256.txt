@@ -1,0 +1,5 @@
+d4cf2ebc13b2f5d3e2c95e60af5dbec24bbaed667de18d98b6424c98f5db9186  /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys
+da5cd6c09ced127ff2f6b9f5fa39dd63c49680957e602402b5afc8d376354493  /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys-launcher
+5bdd0a79adb2b942d0b1d5637eb12f786ae6ef8b85d56c1d1c2bf193f3372011  /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libAgentAPI.so
+ed113699fb45e5785197f8f1fcfb040ebedb3febc712e7b7a6af9150b4c2a841  /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libProtobufComm.so
+6c17bbc53aed32665919937b136c66d95e821e563b356922e0dd8890a1719af9  /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libProtobufCommClient.so

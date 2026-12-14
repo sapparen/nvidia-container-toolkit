@@ -1,0 +1,5 @@
+name=user_profile_control
+mode=user
+argv=/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys profile --force-overwrite=true -o /tmp/nsys-control-v2 /bin/sleep 3 
+supervisor_pid=3417
+alive_after_probes=true

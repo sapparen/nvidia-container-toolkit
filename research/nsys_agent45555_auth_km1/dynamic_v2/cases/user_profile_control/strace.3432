@@ -1,0 +1,42 @@
+accept(10, NULL, NULL)                  = 12
+recvfrom(12, 0x44f95b90, 51, 0, NULL, NULL) = -1 EAGAIN (Resource temporarily unavailable)
+accept(10, NULL, NULL)                  = -1 EAGAIN (Resource temporarily unavailable)
+recvfrom(12, "^\206\316\201\2603N\301\230r\353+\326\315\245S", 16, 0, NULL, NULL) = 16
+sendto(12, "\0", 1, MSG_NOSIGNAL, NULL, 0) = 1
+recvfrom(12, "=\0\0\0", 4, 0, NULL, NULL) = 4
+recvfrom(12, "\35\0\0\0\10\0\20\1\32\fAgentService\"\tSubscribe\30\0\0\0\242\6\25tcp://127.0.0.1:46498", 61, 0, NULL, NULL) = 61
+recvfrom(12, "c<\0\0", 4, 0, NULL, NULL) = 4
+recvfrom(12, "\35\0\0\0\10\0\20\2\32\fAgentService\"\tConfigure><\0\0\n\260v\"\333u\"\17\10\1 \0(\0012\0:\0P\200\16X\0*\242=\10\0\22\20cudaGetLastError\22\30cudaHostGetDevicePointer\22\21cudaSetupArgument\22\21cudaConfigureCall\22\20cudaArrayGetInfo\22\20cudaChooseDevice\22\25cudaCreateChannelDesc\22\22cudaD3D10GetDevice\22\23cudaD3D10GetDevices\22\32cudaD3D10GetDirect3DDevice\22\37cudaD3D10ResourceGetMappedArray\22\37cudaD3D10ResourceGetMappedPitch\22!cudaD3D10ResourceGetMappedPointer\22\36cudaD3D10ResourceGetMappedSize\22%cudaD3D10ResourceGetSurfaceDimensions\22\34cudaD3D10ResourceSetMapFlags\22\32cudaD3D10SetDirect3DDevice\22\22cudaD"..., 15459, 0, NULL, NULL) = 15459
+recvfrom(12, 0x7f1b04001058, 4, 0, NULL, NULL) = -1 EAGAIN (Resource temporarily unavailable)
+sendto(12, "`<\0\0\27\0\0\0\10\3\242\1\22Agent.NotificationA<\0\0r\276x\n\260v\"\333u\"\17\10\1 \0(\0012\0:\0P\200\16X\0*\242=\10\0\22\20cudaGetLastError\22\30cudaHostGetDevicePointer\22\21cudaSetupArgument\22\21cudaConfigureCall\22\20cudaArrayGetInfo\22\20cudaChooseDevice\22\25cudaCreateChannelDesc\22\22cudaD3D10GetDevice\22\23cudaD3D10GetDevices\22\32cudaD3D10GetDirect3DDevice\22\37cudaD3D10ResourceGetMappedArray\22\37cudaD3D10ResourceGetMappedPitch\22!cudaD3D10ResourceGetMappedPointer\22\36cudaD3D10ResourceGetMappedSize\22%cudaD3D10ResourceGetSurfaceDimensions\22\34cudaD3D10ResourceSetMapFlags\22\32cudaD3D10SetDirect3DDevice\22\22cuda"..., 15460, MSG_NOSIGNAL, NULL, 0) = 15460
+sendto(12, "%\0\0\0\27\0\0\0\10\3\242\1\22Agent.Notification\6\0\0\0R\4\10\2\20\1", 41, MSG_NOSIGNAL, NULL, 0) = 41
+sendto(12, "\f\0\0\0\4\0\0\0\10\0\20\2\0\0\0\0", 16, MSG_NOSIGNAL, NULL, 0) = 16
+recvfrom(12, ".\0\0\0", 4, 0, NULL, NULL) = 4
+recvfrom(12, "\31\0\0\0\10\0\20\4\32\fAgentService\"\5Start\r\0\0\0\n\v\10\2\20\336\32\32\4nsys", 46, 0, NULL, NULL) = 46
+recvfrom(12, 0x7f1b04001058, 4, 0, NULL, NULL) = -1 EAGAIN (Resource temporarily unavailable)
+sendto(12, "%\0\0\0\27\0\0\0\10\3\242\1\22Agent.Notification\6\0\0\0R\4\10\n\20\5", 41, MSG_NOSIGNAL, NULL, 0) = 41
+sendto(12, "&\0\0\0\27\0\0\0\10\3\242\1\22Agent.Notification\7\0\0\0\312\1\4\10\2\20\1", 42, MSG_NOSIGNAL, NULL, 0) = 42
+sendto(12, "\f\0\0\0\4\0\0\0\10\0\20\4\0\0\0\0", 16, MSG_NOSIGNAL, NULL, 0) = 16
+accept(10, NULL, NULL)                  = 20
+recvfrom(20, "266139333969v0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\16", 51, 0, NULL, NULL) = 51
+accept(10, NULL, NULL)                  = -1 EAGAIN (Resource temporarily unavailable)
+sendto(20, "\0", 1, MSG_NOSIGNAL, NULL, 0) = 1
+recvfrom(20, "8\0\0\0", 4, 0, NULL, NULL) = 4
+recvfrom(20, "-\0\0\0\10\0\20\1\32\fAgentService\"\31RegisterInjectionInstance\3\0\0\0\10\360\32", 56, 0, NULL, NULL) = 56
+recvfrom(20, 0x7f1b04002138, 4, 0, NULL, NULL) = -1 EAGAIN (Resource temporarily unavailable)
+sendto(20, "\f\0\0\0\4\0\0\0\10\0\20\1\0\0\0\0", 16, MSG_NOSIGNAL, NULL, 0) = 16
+recvfrom(20, "?\0\0\0", 4, 0, NULL, NULL) = 4
+recvfrom(20, "\35\0\0\0\10\0\20\2\32\fAgentService\"\tSubscribe\32\0\0\0\10\1\242\6\25tcp://127.0.0.1:46502", 63, 0, NULL, NULL) = 63
+sendto(20, "\f\0\0\0\4\0\0\0\10\0\20\2\0\0\0\0", 16, MSG_NOSIGNAL, NULL, 0) = 16
+recvfrom(20, "2\0\0\0", 4, 0, NULL, NULL) = 4
+recvfrom(20, "'\0\0\0\10\0\20\3\32\fAgentService\"\23ListPluginLibraries\3\0\0\0\10\360\32", 50, 0, NULL, NULL) = 50
+sendto(20, "\f\0\0\0\4\0\0\0\10\0\20\3\0\0\0\0", 16, MSG_NOSIGNAL, NULL, 0) = 16
+sendto(12, "&\0\0\0\27\0\0\0\10\3\242\1\22Agent.Notification\7\0\0\0\312\1\4\10\3\20\2", 42, MSG_NOSIGNAL, NULL, 0) = 42
+sendto(12, "$\0\0\0\27\0\0\0\10\3\242\1\22Agent.Notification\5\0\0\0\252\1\2\20c", 40, MSG_NOSIGNAL, NULL, 0) = 40
+sendto(12, "A\0\0\0\27\0\0\0\10\3\242\1\22Agent.Notification\"\0\0\0\252\1\37\32\35/tmp/nsys-control-v2.nsys-rep", 69, MSG_NOSIGNAL, NULL, 0) = 69
+sendto(12, "&\0\0\0\27\0\0\0\10\3\242\1\22Agent.Notification\7\0\0\0\312\1\4\10\4\20\1", 42, MSG_NOSIGNAL, NULL, 0) = 42
+sendto(12, "%\0\0\0\27\0\0\0\10\3\242\1\22Agent.Notification\6\0\0\0R\4\10\17\20\f", 41, MSG_NOSIGNAL, NULL, 0) = 41
+recvfrom(12, "\6\0\0\0", 4, 0, NULL, NULL) = 4
+recvfrom(12, "\2\0\0\0\10\1", 6, 0, NULL, NULL) = 6
+exit(0)                                 = ?
++++ exited with 0 +++

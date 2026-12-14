@@ -1,0 +1,6 @@
+case	listener_45555	connect_ok	alive_after_probes
+root_daemon_lock	no	no	false
+root_service	no	no	false
+user_daemon_lock	no	no	false
+user_profile_control	no	no	true
+user_service	no	no	false

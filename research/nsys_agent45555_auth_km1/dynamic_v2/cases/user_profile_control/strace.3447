@@ -1,0 +1,41 @@
+readlink("/proc/self/ns/pid", "pid:[4026531836]", 4096) = 16
+statx(AT_FDCWD, "/tmp", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD, "/tmp/nvidia", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD, "/tmp/nvidia/nsight_systems", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+openat(AT_FDCWD, "/tmp/nvidia/nsight_systems/NSys-agent-instance-3431-4026531836-2026.6.1", O_RDWR) = 3
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f73635fd990, parent_tid=0x7f73635fd990, exit_signal=0, stack=0x7f7362dfd000, stack_size=0x7ff400, tls=0x7f73635fd6c0} => {parent_tid=[3448]}, 88) = 3448
+socket(AF_INET, SOCK_STREAM, IPPROTO_TCP) = 7
+connect(7, {sa_family=AF_INET, sin_port=htons(35853), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
+getsockopt(7, SOL_SOCKET, SO_ERROR, [0], [4]) = 0
+sendto(7, "266139333969v0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\16", 51, MSG_NOSIGNAL, NULL, 0) = 51
+recvfrom(7, 0x4d259040290, 1, 0, NULL, NULL) = -1 EAGAIN (Resource temporarily unavailable)
+recvfrom(7, "\0", 1, 0, NULL, NULL)     = 1
+sendto(7, "^\206\316\201\2603N\301\230r\353+\326\315\245S", 16, MSG_NOSIGNAL, NULL, 0) = 16
+recvfrom(7, 0x4d2590402c0, 1, 0, NULL, NULL) = -1 EAGAIN (Resource temporarily unavailable)
+recvfrom(7, "\0", 1, 0, NULL, NULL)     = 1
+setsockopt(7, SOL_TCP, TCP_NODELAY, [1], 4) = 0
+getsockname(7, {sa_family=AF_INET, sin_port=htons(46502), sin_addr=inet_addr("127.0.0.1")}, [28 => 16]) = 0
+recvfrom(7, 0x4d2590d01b8, 4, 0, NULL, NULL) = -1 EAGAIN (Resource temporarily unavailable)
+sendto(7, "8\0\0\0-\0\0\0\10\0\20\1\32\fAgentService\"\31RegisterInjectionInstance\3\0\0\0\10\360\32", 60, MSG_NOSIGNAL, NULL, 0) = 60
+recvfrom(7, "\f\0\0\0", 4, 0, NULL, NULL) = 4
+recvfrom(7, "\4\0\0\0\10\0\20\1\0\0\0\0", 12, 0, NULL, NULL) = 12
+recvfrom(7, 0x4d2590d01b8, 4, 0, NULL, NULL) = -1 EAGAIN (Resource temporarily unavailable)
+sendto(7, "?\0\0\0\35\0\0\0\10\0\20\2\32\fAgentService\"\tSubscribe\32\0\0\0\10\1\242\6\25tcp://127.0.0.1:46502", 67, MSG_NOSIGNAL, NULL, 0) = 67
+recvfrom(7, "`<\0\0", 4, 0, NULL, NULL) = 4
+recvfrom(7, "\27\0\0\0\10\3\242\1\22Agent.NotificationA<\0\0r\276x\n\260v\"\333u\"\17\10\1 \0(\0012\0:\0P\200\16X\0*\242=\10\0\22\20cudaGetLastError\22\30cudaHostGetDevicePointer\22\21cudaSetupArgument\22\21cudaConfigureCall\22\20cudaArrayGetInfo\22\20cudaChooseDevice\22\25cudaCreateChannelDesc\22\22cudaD3D10GetDevice\22\23cudaD3D10GetDevices\22\32cudaD3D10GetDirect3DDevice\22\37cudaD3D10ResourceGetMappedArray\22\37cudaD3D10ResourceGetMappedPitch\22!cudaD3D10ResourceGetMappedPointer\22\36cudaD3D10ResourceGetMappedSize\22%cudaD3D10ResourceGetSurfaceDimensions\22\34cudaD3D10ResourceSetMapFlags\22\32cudaD3D10SetDirect3DDevice\22\22cudaD3D1"..., 15456, 0, NULL, NULL) = 15456
+recvfrom(7, 0x4d2590d01b8, 4, 0, NULL, NULL) = -1 EAGAIN (Resource temporarily unavailable)
+recvfrom(7, "!\0\0\0", 4, 0, NULL, NULL) = 4
+recvfrom(7, "\27\0\0\0\10\3\242\1\22Agent.Notification\2\0\0\0x\n", 33, 0, NULL, NULL) = 33
+recvfrom(7, "&\0\0\0", 4, 0, NULL, NULL) = 4
+recvfrom(7, "\27\0\0\0\10\3\242\1\22Agent.Notification\7\0\0\0\312\1\4\10\2\20\2", 38, 0, NULL, NULL) = 38
+recvfrom(7, "\f\0\0\0", 4, 0, NULL, NULL) = 4
+recvfrom(7, "\4\0\0\0\10\0\20\2\0\0\0\0", 12, 0, NULL, NULL) = 12
+recvfrom(7, 0x4d2590d01b8, 4, 0, NULL, NULL) = -1 EAGAIN (Resource temporarily unavailable)
+sendto(7, "2\0\0\0'\0\0\0\10\0\20\3\32\fAgentService\"\23ListPluginLibraries\3\0\0\0\10\360\32", 54, MSG_NOSIGNAL, NULL, 0) = 54
+recvfrom(7, "\f\0\0\0", 4, 0, NULL, NULL) = 4
+recvfrom(7, "\4\0\0\0\10\0\20\3\0\0\0\0", 12, 0, NULL, NULL) = 12
+recvfrom(7, 0x4d2590d01b8, 4, 0, NULL, NULL) = -1 EAGAIN (Resource temporarily unavailable)
+sendto(7, "\6\0\0\0\2\0\0\0\10\1", 10, MSG_NOSIGNAL, NULL, 0) = 10
+shutdown(7, SHUT_RDWR)                  = 0
+exit(0)                                 = ?
++++ exited with 0 +++

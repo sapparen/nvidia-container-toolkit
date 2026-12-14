@@ -1,0 +1,24 @@
+accept(6, NULL, NULL)                   = 7
+recvfrom(7, "266139333969v0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\16", 51, 0, NULL, NULL) = 51
+accept(6, NULL, NULL)                   = -1 EAGAIN (Resource temporarily unavailable)
+sendto(7, "\0", 1, MSG_NOSIGNAL, NULL, 0) = 1
+recvfrom(7, "\240\r/}\346\323C\205\275((\263\365\361U\266", 16, 0, NULL, NULL) = 16
+sendto(7, "\0", 1, MSG_NOSIGNAL, NULL, 0) = 1
+setsockopt(7, SOL_TCP, TCP_NODELAY, [1], 4) = 0
+recvfrom(7, 0x7fda04001608, 4, 0, NULL, NULL) = -1 EAGAIN (Resource temporarily unavailable)
+recvfrom(7, "r\0\0\0", 4, 0, NULL, NULL) = 4
+recvfrom(7, "\33\0\0\0\10\0\20\1\32\rImportService\"\6ImportO\0\0\0\nM\n(/tmp/nsys-runner/nsys-report-56ce.qdstrm\22\35/tmp/nsys-control-v2.nsys-rep\32\2\10\1", 114, 0, NULL, NULL) = 114
+recvfrom(7, 0x7fda04001608, 4, 0, NULL, NULL) = -1 EAGAIN (Resource temporarily unavailable)
+sendto(7, "=\0\0\0 \0\0\0\10\3\242\1\33Agent.Importer.ImportStatus\25\0\0\0\n\23\22\21Preparing import.", 65, MSG_NOSIGNAL, NULL, 0) = 65
+sendto(7, "Q\0\0\0 \0\0\0\10\3\242\1\33Agent.Importer.ImportStatus)\0\0\0\n'\10\1\22#Starting event processing pipeline.", 85, MSG_NOSIGNAL, NULL, 0) = 85
+sendto(7, "<\0\0\0 \0\0\0\10\3\242\1\33Agent.Importer.ImportStatus\24\0\0\0\n\22\10\5\22\16Reading events", 64, MSG_NOSIGNAL, NULL, 0) = 64
+sendto(7, "9\0\0\0 \0\0\0\10\3\242\1\33Agent.Importer.ImportStatus\21\0\0\0\n\17\10#\22\vEvents read", 61, MSG_NOSIGNAL, NULL, 0) = 61
+sendto(7, ">\0\0\0 \0\0\0\10\3\242\1\33Agent.Importer.ImportStatus\26\0\0\0\n\24\10U\22\20Events processed", 66, MSG_NOSIGNAL, NULL, 0) = 66
+sendto(7, "@\0\0\0 \0\0\0\10\3\242\1\33Agent.Importer.ImportStatus\30\0\0\0\n\26\10b\22\22Finalizing import.", 68, MSG_NOSIGNAL, NULL, 0) = 68
+sendto(7, "<\0\0\0 \0\0\0\10\3\242\1\33Agent.Importer.ImportStatus\24\0\0\0\n\22\10c\22\16Saving report.", 64, MSG_NOSIGNAL, NULL, 0) = 64
+sendto(7, "?\0\0\0 \0\0\0\10\3\242\1\33Agent.Importer.ImportStatus\27\0\0\0\n\25\10d\22\21Import completed.", 67, MSG_NOSIGNAL, NULL, 0) = 67
+sendto(7, "O\0\0\0\4\0\0\0\10\0\20\1C\0\0\0\nA\10\1\22\36Import completed successfully.\32\35/tmp/nsys-control-v2.nsys-rep", 83, MSG_NOSIGNAL, NULL, 0) = 83
+recvfrom(7, "\6\0\0\0", 4, 0, NULL, NULL) = 4
+recvfrom(7, "\2\0\0\0\10\1", 6, 0, NULL, NULL) = 6
+exit(0)                                 = ?
++++ exited with 0 +++

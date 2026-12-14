@@ -1,0 +1,6 @@
+openat(AT_FDCWD, "/sys/devices/system/cpu/online", O_RDONLY|O_CLOEXEC) = 9
+openat(AT_FDCWD, "/tmp/nsys-control-v2.nsys-rep", O_RDWR|O_CREAT|O_TRUNC|O_NOFOLLOW, 0666) = 9
+openat(AT_FDCWD, "/etc/localtime", O_RDONLY|O_CLOEXEC) = 10
+statx(AT_FDCWD, "/tmp/nsys-control-v2.nsys-rep", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_SIZE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFREG|0664, stx_size=89794, ...}) = 0
+exit(0)                                 = ?
++++ exited with 0 +++

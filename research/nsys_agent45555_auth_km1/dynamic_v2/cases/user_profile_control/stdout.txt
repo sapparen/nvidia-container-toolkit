@@ -1,0 +1,5 @@
+Collecting data...
+Generating '/tmp/nsys-runner/nsys-report-56ce.qdstrm'
+[1/1] [0%                          ] nsys-control-v2.nsys-rep[1/1] [0%                          ] nsys-control-v2.nsys-rep[1/1] [1%                          ] nsys-control-v2.nsys-rep[1/1] [5%                          ] nsys-control-v2.nsys-rep[1/1] [======35%                   ] nsys-control-v2.nsys-rep[1/1] [====================85%     ] nsys-control-v2.nsys-rep[1/1] [========================98% ] nsys-control-v2.nsys-rep[1/1] [========================99% ] nsys-control-v2.nsys-rep[1/1] [========================100%] nsys-control-v2.nsys-rep[1/1] [========================100%] nsys-control-v2.nsys-rep
+Generated:
+	/tmp/nsys-control-v2.nsys-rep
