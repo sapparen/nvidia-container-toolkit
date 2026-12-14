@@ -1,0 +1,420 @@
+name: ctk-1.20.2-create-device-nodes-authority
+
+on:
+  push:
+    branches:
+      - research/ctk-1.20.2-create-device-nodes-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exact-release-authority-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Bind workflow to exact v1.20.2 release parent
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          EXPECTED='adbd28c39b60f8eb7e03115b5ac61e58703f0ce7'
+          OBSERVED="$(git rev-parse HEAD^)"
+          printf 'expected_release_commit=%s\nobserved_parent_commit=%s\nworkflow_commit=%s\n' \
+            "$EXPECTED" "$OBSERVED" "$(git rev-parse HEAD)" | tee evidence/RELEASE_BINDING.txt
+          test "$OBSERVED" = "$EXPECTED"
+
+      - name: Record exact source and service evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            deployments/systemd/nvidia-cdi-refresh.service
+            deployments/systemd/nvidia-cdi-refresh.env
+            deployments/systemd/nvidia-cdi-refresh.path
+            deployments/udev/99-nvidia-cdi-refresh.rules
+            cmd/nvidia-ctk/system/create-device-nodes/create-device-nodes.go
+            pkg/system/nvdevices/devices.go
+            pkg/system/nvdevices/mknod.go
+            pkg/system/nvdevices/options.go
+            internal/info/proc/devices/devices.go
+            pkg/system/nvmodules/modules.go
+            pkg/system/nvmodules/cmd.go
+            pkg/system/nvmodules/options.go
+            packaging/debian/nvidia-container-toolkit-base.install
+            packaging/rpm/SPECS/nvidia-container-toolkit.spec
+          )
+          sha256sum "${files[@]}" | tee evidence/SOURCE_SHA256SUMS.txt
+          grep -RIn --include='*.go' -E 'nvmodules\.New|\.Load\(|LoadAll\(' . \
+            | sort > evidence/NVMODULE_USAGE.txt || true
+          grep -RIn --include='*.go' -E 'CreateNVIDIADevice|CreateNVIDIAControlDevices|createDeviceNode' . \
+            | sort > evidence/NVDEVICE_USAGE.txt || true
+          grep -RIn -E 'nvidia-cdi-refresh|create-device-nodes|CAP_MKNOD|CAP_SYS_MODULE' \
+            deployments packaging cmd pkg internal \
+            | sort > evidence/SERVICE_AND_PACKAGING_USAGE.txt || true
+
+      - name: Materialize package-local authority probes
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > pkg/system/nvdevices/zz_authority_probe_test.go <<'EOF'
+          package nvdevices
+
+          import (
+              "os"
+              "path/filepath"
+              "reflect"
+              "testing"
+
+              procdevices "github.com/NVIDIA/nvidia-container-toolkit/internal/info/proc/devices"
+              "github.com/NVIDIA/nvidia-container-toolkit/internal/logger"
+          )
+
+          type authorityProbeDevices map[procdevices.Name]procdevices.Major
+
+          func (d authorityProbeDevices) Exists(n procdevices.Name) bool {
+              _, ok := d.Get(n)
+              return ok
+          }
+
+          func (d authorityProbeDevices) Get(n procdevices.Name) (procdevices.Major, bool) {
+              if n == procdevices.NVIDIAGPU || n == procdevices.NVIDIAFrontend {
+                  if v, ok := d[procdevices.NVIDIAGPU]; ok {
+                      return v, true
+                  }
+                  if v, ok := d[procdevices.NVIDIAFrontend]; ok {
+                      return v, true
+                  }
+              }
+              v, ok := d[n]
+              return v, ok
+          }
+
+          func (d authorityProbeDevices) Count() int { return len(d) }
+
+          type authorityProbeNodeCall struct {
+              Path         string
+              Major, Minor int
+          }
+
+          type authorityProbeMknoder struct {
+              Calls []authorityProbeNodeCall
+              Err   error
+          }
+
+          func (p *authorityProbeMknoder) Mknode(path string, major, minor int) error {
+              p.Calls = append(p.Calls, authorityProbeNodeCall{Path: path, Major: major, Minor: minor})
+              return p.Err
+          }
+
+          func authorityProbeDeviceMap() authorityProbeDevices {
+              return authorityProbeDevices{
+                  procdevices.NVIDIAGPU: 195,
+                  procdevices.NVIDIAUVM: 511,
+              }
+          }
+
+          func TestAuthorityProbeFixedControlSet(t *testing.T) {
+              recorder := &authorityProbeMknoder{}
+              devices := &Interface{
+                  Devices: authorityProbeDeviceMap(),
+                  devRoot: "/trusted-root",
+                  mknoder: recorder,
+              }
+              if err := devices.CreateNVIDIAControlDevices(); err != nil {
+                  t.Fatal(err)
+              }
+              want := []authorityProbeNodeCall{
+                  {Path: "/trusted-root/dev/nvidiactl", Major: 195, Minor: 255},
+                  {Path: "/trusted-root/dev/nvidia-modeset", Major: 195, Minor: 254},
+                  {Path: "/trusted-root/dev/nvidia-uvm", Major: 511, Minor: 0},
+                  {Path: "/trusted-root/dev/nvidia-uvm-tools", Major: 511, Minor: 1},
+              }
+              if !reflect.DeepEqual(recorder.Calls, want) {
+                  t.Fatalf("unexpected control-node calls: got=%#v want=%#v", recorder.Calls, want)
+              }
+          }
+
+          func TestAuthorityProbeBasenameAndExactAllowlist(t *testing.T) {
+              recorder := &authorityProbeMknoder{}
+              devices := &Interface{
+                  Devices: authorityProbeDeviceMap(),
+                  devRoot: "/trusted-root",
+                  mknoder: recorder,
+              }
+              if err := devices.CreateNVIDIADevice("../../nvidiactl"); err != nil {
+                  t.Fatalf("basename-normalized supported node rejected: %v", err)
+              }
+              if got, want := recorder.Calls[0].Path, "/trusted-root/dev/nvidiactl"; got != want {
+                  t.Fatalf("path escape: got=%q want=%q", got, want)
+              }
+              before := len(recorder.Calls)
+              for _, bad := range []string{
+                  "../../etc/shadow",
+                  "nvidiaevil",
+                  "nvidia/../../shadow",
+                  "nvidiactl/../../etc/passwd",
+              } {
+                  if err := devices.CreateNVIDIADevice(bad); err == nil {
+                      t.Fatalf("unsupported node accepted: %q", bad)
+                  }
+              }
+              if len(recorder.Calls) != before {
+                  t.Fatalf("invalid names reached mknod: before=%d after=%d", before, len(recorder.Calls))
+              }
+          }
+
+          func TestAuthorityProbeExistingTargetsDoNotMutate(t *testing.T) {
+              dir := t.TempDir()
+              m := &mknodUnix{logger: logger.New()}
+
+              regular := filepath.Join(dir, "regular")
+              if err := os.WriteFile(regular, []byte("sentinel"), 0600); err != nil {
+                  t.Fatal(err)
+              }
+              if err := m.Mknode(regular, 195, 255); err != nil {
+                  t.Fatalf("existing regular target should be skipped: %v", err)
+              }
+              if got, err := os.ReadFile(regular); err != nil || string(got) != "sentinel" {
+                  t.Fatalf("existing regular target changed: data=%q err=%v", got, err)
+              }
+
+              target := filepath.Join(dir, "target")
+              if err := os.WriteFile(target, []byte("target-sentinel"), 0600); err != nil {
+                  t.Fatal(err)
+              }
+              symlink := filepath.Join(dir, "link")
+              if err := os.Symlink(target, symlink); err != nil {
+                  t.Fatal(err)
+              }
+              if err := m.Mknode(symlink, 195, 255); err != nil {
+                  t.Fatalf("symlink to existing target should be skipped: %v", err)
+              }
+              if got, err := os.ReadFile(target); err != nil || string(got) != "target-sentinel" {
+                  t.Fatalf("symlink target changed: data=%q err=%v", got, err)
+              }
+
+              dangling := filepath.Join(dir, "dangling")
+              if err := os.Symlink(filepath.Join(dir, "missing"), dangling); err != nil {
+                  t.Fatal(err)
+              }
+              if err := m.Mknode(dangling, 195, 255); err == nil {
+                  t.Fatal("dangling symlink unexpectedly replaced by a device node")
+              }
+              info, err := os.Lstat(dangling)
+              if err != nil {
+                  t.Fatal(err)
+              }
+              if info.Mode()&os.ModeSymlink == 0 {
+                  t.Fatalf("dangling symlink was replaced: mode=%v", info.Mode())
+              }
+          }
+          EOF
+
+          cat > pkg/system/nvmodules/zz_authority_probe_test.go <<'EOF'
+          package nvmodules
+
+          import (
+              "reflect"
+              "testing"
+
+              "github.com/NVIDIA/nvidia-container-toolkit/internal/logger"
+          )
+
+          type authorityProbeCommand struct {
+              Command string
+              Args    []string
+          }
+
+          type authorityProbeCommander struct {
+              Calls []authorityProbeCommand
+              Err   error
+          }
+
+          func (p *authorityProbeCommander) Run(command string, args ...string) error {
+              copied := append([]string(nil), args...)
+              p.Calls = append(p.Calls, authorityProbeCommand{Command: command, Args: copied})
+              return p.Err
+          }
+
+          func TestAuthorityProbeLoadAllUsesFixedAbsoluteCommands(t *testing.T) {
+              recorder := &authorityProbeCommander{}
+              modules := &Interface{logger: logger.New(), root: "/", cmder: recorder}
+              if err := modules.LoadAll(); err != nil {
+                  t.Fatal(err)
+              }
+              want := []authorityProbeCommand{
+                  {Command: "/sbin/modprobe", Args: []string{"nvidia"}},
+                  {Command: "/sbin/modprobe", Args: []string{"nvidia-uvm"}},
+                  {Command: "/sbin/modprobe", Args: []string{"nvidia-modeset"}},
+              }
+              if !reflect.DeepEqual(recorder.Calls, want) {
+                  t.Fatalf("unexpected module commands: got=%#v want=%#v", recorder.Calls, want)
+              }
+          }
+
+          func TestAuthorityProbeAlternateRootRemainsSingleArgument(t *testing.T) {
+              recorder := &authorityProbeCommander{}
+              root := "/root with spaces;touch /tmp/authority-probe"
+              modules := &Interface{logger: logger.New(), root: root, cmder: recorder}
+              if err := modules.LoadAll(); err != nil {
+                  t.Fatal(err)
+              }
+              if len(recorder.Calls) != 3 {
+                  t.Fatalf("unexpected call count: %d", len(recorder.Calls))
+              }
+              expectedModules := []string{"nvidia", "nvidia-uvm", "nvidia-modeset"}
+              for i, call := range recorder.Calls {
+                  want := authorityProbeCommand{
+                      Command: "chroot",
+                      Args:    []string{root, "/sbin/modprobe", expectedModules[i]},
+                  }
+                  if !reflect.DeepEqual(call, want) {
+                      t.Fatalf("call %d changed argument boundaries: got=%#v want=%#v", i, call, want)
+                  }
+              }
+          }
+
+          func TestAuthorityProbeLoadPrefixObservationIsNotLoadAll(t *testing.T) {
+              recorder := &authorityProbeCommander{}
+              modules := &Interface{logger: logger.New(), root: "/", cmder: recorder}
+              if err := modules.Load("evil"); err == nil {
+                  t.Fatal("non-NVIDIA prefix accepted")
+              }
+              if err := modules.Load("nvidia/../../arbitrary"); err != nil {
+                  t.Fatalf("prefix-only Load observation changed: %v", err)
+              }
+              want := []authorityProbeCommand{
+                  {Command: "/sbin/modprobe", Args: []string{"nvidia/../../arbitrary"}},
+              }
+              if !reflect.DeepEqual(recorder.Calls, want) {
+                  t.Fatalf("unexpected direct Load behavior: got=%#v want=%#v", recorder.Calls, want)
+              }
+          }
+          EOF
+
+          cp pkg/system/nvdevices/zz_authority_probe_test.go evidence/NVDEVICES_AUTHORITY_PROBE_TEST.go
+          cp pkg/system/nvmodules/zz_authority_probe_test.go evidence/NVMODULES_AUTHORITY_PROBE_TEST.go
+          sha256sum \
+            pkg/system/nvdevices/zz_authority_probe_test.go \
+            pkg/system/nvmodules/zz_authority_probe_test.go \
+            | tee evidence/PROBE_SHA256SUMS.txt
+          gofmt -w \
+            pkg/system/nvdevices/zz_authority_probe_test.go \
+            pkg/system/nvmodules/zz_authority_probe_test.go
+
+      - name: Run exact package and repeated authority controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          go test -count=1 -race -json \
+            ./pkg/system/nvdevices \
+            ./pkg/system/nvmodules \
+            ./cmd/nvidia-ctk/system/create-device-nodes \
+            | tee evidence/GO_TEST_FULL.jsonl
+          go test -count=20 -race -run AuthorityProbe \
+            ./pkg/system/nvdevices \
+            ./pkg/system/nvmodules \
+            | tee evidence/GO_TEST_AUTHORITY_REPEAT.log
+
+      - name: Build neutral source-to-sink ledger
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import pathlib
+          import re
+          import subprocess
+
+          root = pathlib.Path('.')
+          out = pathlib.Path('evidence')
+          read = lambda p: (root / p).read_text(encoding='utf-8')
+
+          service = read('deployments/systemd/nvidia-cdi-refresh.service')
+          command = read('cmd/nvidia-ctk/system/create-device-nodes/create-device-nodes.go')
+          devices = read('pkg/system/nvdevices/devices.go')
+          mknod = read('pkg/system/nvdevices/mknod.go')
+          proc = read('internal/info/proc/devices/devices.go')
+          modules = read('pkg/system/nvmodules/modules.go')
+          cmder = read('pkg/system/nvmodules/cmd.go')
+          path_unit = read('deployments/systemd/nvidia-cdi-refresh.path')
+          udev = read('deployments/udev/99-nvidia-cdi-refresh.rules')
+          rpm = read('packaging/rpm/SPECS/nvidia-container-toolkit.spec')
+
+          ledger = {
+              'instruction_version': 'v2.0-KM1',
+              'product': 'NVIDIA Container Toolkit 1.20.2',
+              'release_parent_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD^'], text=True).strip(),
+              'workflow_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
+              'service': {
+                  'fixed_create_device_nodes_exec': '/usr/bin/nvidia-ctk system create-device-nodes --control-devices --load-kernel-modules' in service,
+                  'environment_file': '/etc/nvidia-container-toolkit/nvidia-cdi-refresh.env' in service,
+                  'cap_mknod': 'CAP_MKNOD' in service,
+                  'cap_sys_module': 'CAP_SYS_MODULE' in service,
+                  'no_new_privileges': 'NoNewPrivileges=yes' in service,
+              },
+              'device_nodes': {
+                  'fixed_control_names': all(x in devices for x in ['nvidiactl', 'nvidia-modeset', 'nvidia-uvm', 'nvidia-uvm-tools']),
+                  'basename_normalization': 'filepath.Base(node)' in devices,
+                  'fixed_minor_switch': all(x in devices for x in ['NVIDIAModesetMinor', 'NVIDIAUVMToolsMinor', 'NVIDIAUVMMinor', 'NVIDIACTLMinor']),
+                  'major_source_proc_devices': 'GetNVIDIADevices()' in devices and 'procDevicesPath    = "/proc/devices"' in proc,
+                  'mknod_character_device': 'unix.S_IFCHR' in mknod,
+                  'mode_0666': 'unix.Chmod(path, 0666)' in mknod,
+                  'existing_target_skip': 'already exists' in mknod,
+              },
+              'module_loading': {
+                  'fixed_loadall_modules': all(x in modules for x in ['"nvidia"', '"nvidia-uvm"', '"nvidia-modeset"']),
+                  'absolute_modprobe': '"/sbin/modprobe"' in modules,
+                  'exec_command_no_shell': 'exec.Command(cmd, args...)' in cmder,
+                  'prefix_only_direct_load_observation': 'strings.HasPrefix(module, "nvidia")' in modules,
+              },
+              'triggers': {
+                  'root_or_package_paths_only': all(x in path_unit for x in ['/lib/modules/%v/modules.dep', '/lib/modules/%v/modules.dep.bin', '/usr/bin/nvidia-ctk']),
+                  'nvidia_module_udev_only': 'KERNEL=="nvidia|nvidia_current"' in udev,
+                  'rpm_env_mode_0644': 'install -m 644' in rpm and 'nvidia-cdi-refresh.env' in rpm,
+              },
+              'classification': {
+                  'validated_vulnerability': False,
+                  'direct_load_prefix_observation_reachability': 'UNRESOLVED_UNTIL_CALLER_REVIEW',
+                  'report_ready': False,
+              },
+          }
+          (out / 'STATIC_LEDGER.json').write_text(json.dumps(ledger, indent=2, sort_keys=True) + '\n')
+          PY
+
+          rm -f \
+            pkg/system/nvdevices/zz_authority_probe_test.go \
+            pkg/system/nvmodules/zz_authority_probe_test.go
+
+      - name: Hash and upload evidence
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          if [ -d evidence ]; then
+            find evidence -type f ! -name MANIFEST.sha256 -print0 \
+              | sort -z \
+              | xargs -0 sha256sum > evidence/MANIFEST.sha256 || true
+            cat evidence/STATIC_LEDGER.json 2>/dev/null || true
+          fi
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ctk-1.20.2-create-device-nodes-authority
+          path: evidence
+          if-no-files-found: error
+          retention-days: 14
