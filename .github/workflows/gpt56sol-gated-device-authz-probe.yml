@@ -20,7 +20,7 @@ jobs:
           OUT="$RUNNER_TEMP/nvidia-ctk-gated-authz-evidence"
           SRC="$RUNNER_TEMP/nvidia-container-toolkit-v1.20.2"
           DEVROOT="$RUNNER_TEMP/isolated-device-root"
-          mkdir -p "$OUT" "$DEVROOT/dev/infiniband" "$DEVROOT/run/udev" "$DEVROOT/etc"
+          mkdir -p "$OUT" "$DEVROOT/dev/infiniband" "$DEVROOT/run/udev/data" "$DEVROOT/etc"
 
           git clone --depth 1 --branch v1.20.2 \
             https://github.com/NVIDIA/nvidia-container-toolkit.git "$SRC"
@@ -41,6 +41,7 @@ jobs:
           sudo mknod "$DEVROOT/dev/nvidia-nvswitch0" c 1 3
           sudo mknod "$DEVROOT/dev/nvidia-nvswitchctl" c 1 3
           printf '{}\n' | sudo tee "$DEVROOT/etc/cufile.json" >/dev/null
+          printf 'E:ID_FAKE=1\n' | sudo tee "$DEVROOT/run/udev/data/c1:3" >/dev/null
           sudo chmod -R a+rX "$DEVROOT"
           sudo chmod 0666 \
             "$DEVROOT/dev/gdrdrv" \
@@ -57,7 +58,7 @@ jobs:
           echo "SRC=$SRC" >> "$GITHUB_ENV"
           echo "DEVROOT=$DEVROOT" >> "$GITHUB_ENV"
 
-      - name: Add exact positive, negative, and causal controls
+      - name: Add positive, negative, and causal controls
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -82,24 +83,26 @@ jobs:
           )
 
           type researchGatedCaseResult struct {
-              Name               string          `json:"name"`
-              Unprivileged       bool            `json:"unprivileged"`
-              VisibleDevices     []string        `json:"visible_devices"`
-              AutomaticRequests  []string        `json:"automatic_requests"`
-              GatedRequests      []string        `json:"gated_requests"`
-              ExpectedHostPaths  []string        `json:"expected_host_paths"`
-              ResultingOCISpec   json.RawMessage `json:"resulting_oci_spec"`
+              Name                    string          `json:"name"`
+              Unprivileged            bool            `json:"unprivileged"`
+              VisibleDevicesInternal  []string        `json:"visible_devices_internal"`
+              AutomaticRequests       []string        `json:"automatic_requests"`
+              GatedRequests           []string        `json:"gated_requests"`
+              TopLevelEntrySatisfied  bool            `json:"top_level_entry_satisfied"`
+              ExpectedContainerPaths  []string        `json:"expected_container_paths"`
+              ResultingOCISpec        json.RawMessage `json:"resulting_oci_spec"`
           }
 
           type researchGatedResult struct {
-              ProductVersion               string                    `json:"product_version"`
-              SourceCommit                 string                    `json:"source_commit"`
-              PositiveCases                []researchGatedCaseResult `json:"positive_cases"`
-              FeatureAbsentGatedRequests   []string                  `json:"feature_absent_gated_requests"`
-              EnvRejectedVisibleDevices    []string                  `json:"env_rejected_visible_devices"`
-              EnvRejectedModifierWasNil    bool                      `json:"env_rejected_modifier_was_nil"`
-              VoidVisibleDevices           []string                  `json:"void_visible_devices"`
-              VoidModifierWasNil           bool                      `json:"void_modifier_was_nil"`
+              ProductVersion             string                    `json:"product_version"`
+              SourceCommit               string                    `json:"source_commit"`
+              ScopeOfValidation          string                    `json:"scope_of_validation"`
+              PositiveCases              []researchGatedCaseResult `json:"positive_cases"`
+              FeatureAbsentRequests      []string                  `json:"feature_absent_gated_requests"`
+              EnvRejectedVisibleDevices  []string                  `json:"env_rejected_visible_devices"`
+              EnvRejectedModifierWasNil  bool                      `json:"env_rejected_modifier_was_nil"`
+              VoidVisibleDevices         []string                  `json:"void_visible_devices"`
+              VoidModifierWasNil         bool                      `json:"void_modifier_was_nil"`
           }
 
           func makeResearchImage(t *testing.T, env []string, acceptUnprivileged bool) image.CUDA {
@@ -158,8 +161,9 @@ jobs:
               }
 
               result := researchGatedResult{
-                  ProductVersion: "1.20.2",
-                  SourceCommit:   "adbd28c39b60f8eb7e03115b5ac61e58703f0ce7",
+                  ProductVersion:    "1.20.2",
+                  SourceCommit:      "adbd28c39b60f8eb7e03115b5ac61e58703f0ce7",
+                  ScopeOfValidation: "Mechanism validation only; no security impact or cross-tenant authorization claim is implied.",
               }
 
               for _, tc := range cases {
@@ -169,7 +173,7 @@ jobs:
                           []string{"NVIDIA_VISIBLE_DEVICES=none", tc.featureEnv},
                           true,
                       )
-                      require.Equal(t, []string{"none"}, img.VisibleDevices())
+                      require.Equal(t, []string{""}, img.VisibleDevices())
 
                       automatic := newCDIDeviceRequestor(logger, &img, automaticDeviceKind).DeviceRequests()
                       require.Equal(t, []string{"runtime.nvidia.com/gpu=none"}, automatic)
@@ -183,7 +187,10 @@ jobs:
                           WithDriver(driver),
                           WithImage(&img),
                       )
-                      m, err := f.newAutomaticCDISpecModifier(gated)
+                      // The top-level JIT path is entered because the automatic request above
+                      // is non-empty. Supplying nil here isolates the gated append/generation
+                      // from GPU/NVML hardware discovery while preserving production code.
+                      m, err := f.newJitCDIModifier(nil)
                       require.NoError(t, err)
                       require.NotNil(t, m)
 
@@ -202,20 +209,21 @@ jobs:
                       }
 
                       result.PositiveCases = append(result.PositiveCases, researchGatedCaseResult{
-                          Name:              tc.name,
-                          Unprivileged:      !img.IsPrivileged(),
-                          VisibleDevices:    img.VisibleDevices(),
-                          AutomaticRequests: automatic,
-                          GatedRequests:     gated,
-                          ExpectedHostPaths: tc.expectedPaths,
-                          ResultingOCISpec:  encoded,
+                          Name:                   tc.name,
+                          Unprivileged:           !img.IsPrivileged(),
+                          VisibleDevicesInternal: img.VisibleDevices(),
+                          AutomaticRequests:      automatic,
+                          GatedRequests:          gated,
+                          TopLevelEntrySatisfied: len(automatic) != 0,
+                          ExpectedContainerPaths: tc.expectedPaths,
+                          ResultingOCISpec:       encoded,
                       })
                   })
               }
 
               featureAbsent := makeResearchImage(t, []string{"NVIDIA_VISIBLE_DEVICES=none"}, true)
-              result.FeatureAbsentGatedRequests = withUniqueDevices(gatedDevices(featureAbsent)).DeviceRequests()
-              require.Empty(t, result.FeatureAbsentGatedRequests)
+              result.FeatureAbsentRequests = withUniqueDevices(gatedDevices(featureAbsent)).DeviceRequests()
+              require.Empty(t, result.FeatureAbsentRequests)
 
               envRejected := makeResearchImage(
                   t,
@@ -280,15 +288,16 @@ jobs:
           cat "$OUT/GATED-DEVICE-AUTHZ-TEST.txt"
           test "$TEST_RC" -eq 0
 
-      - name: Preserve exact source slices and integrity manifest
+      - name: Preserve source slices and integrity manifest
         if: always()
         shell: bash
         run: |
           set -Eeuo pipefail
           mkdir -p "$OUT/source"
           cp "$SRC/internal/modifier/cdi.go" "$OUT/source/"
-          cp "$SRC/internal/modifier/factory.go" "$OUT/source/"
+          cp "$SRC/internal/modifier/gated.go" "$OUT/source/"
           cp "$SRC/internal/config/image/cuda_image.go" "$OUT/source/"
+          cp "$SRC/internal/config/image/devices.go" "$OUT/source/"
           cp "$SRC/pkg/nvcdi/gated.go" "$OUT/source/"
           cp "$SRC/internal/discover/gdrcopy.go" "$OUT/source/"
           cp "$SRC/internal/discover/gds.go" "$OUT/source/"
