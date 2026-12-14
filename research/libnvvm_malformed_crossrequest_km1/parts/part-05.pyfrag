@@ -1,0 +1,130 @@
+
+def persist_cases(cases: list[dict[str, Any]], directory: Path) -> list[Path]:
+    directory.mkdir(parents=True, exist_ok=True)
+    paths: list[Path] = []
+    for case in cases:
+        path = directory / f"{case['name']}.json"
+        atomic_write_json(path, case)
+        paths.append(path)
+    return paths
+
+
+def run_parent(lib_path: str, output: Path, per_case_timeout: int) -> int:
+    script = Path(__file__).resolve()
+    lib = Path(lib_path).resolve()
+    metadata = {
+        "instruction_version": "v2.0-KM1",
+        "product": "NVIDIA libNVVM",
+        "package_version": os.environ.get("NVVM_PACKAGE_VERSION"),
+        "wheel_sha256": os.environ.get("NVVM_WHEEL_SHA256"),
+        "library_path": str(lib),
+        "library_sha256": sha256(lib.read_bytes()),
+        "build_id": os.environ.get("NVVM_BUILD_ID"),
+        "expected_package_version": EXPECTED_PACKAGE_VERSION,
+        "expected_library_sha256": EXPECTED_LIBRARY_SHA256,
+        "expected_build_id": EXPECTED_BUILD_ID,
+        "python": sys.version,
+    }
+    if metadata["library_sha256"] != EXPECTED_LIBRARY_SHA256:
+        atomic_write_json(output, {"verdict": "TEST_BLOCKED_PRODUCT_MISMATCH", "metadata": metadata})
+        return 2
+    if metadata["package_version"] not in (None, EXPECTED_PACKAGE_VERSION):
+        atomic_write_json(output, {"verdict": "TEST_BLOCKED_PACKAGE_MISMATCH", "metadata": metadata})
+        return 2
+    if metadata["build_id"] not in (None, EXPECTED_BUILD_ID):
+        atomic_write_json(output, {"verdict": "TEST_BLOCKED_BUILD_ID_MISMATCH", "metadata": metadata})
+        return 2
+
+    with tempfile.TemporaryDirectory(prefix="libnvvm-crossrequest-") as temporary:
+        workdir = Path(temporary)
+        arch, baseline_attempts = select_arch(script, str(lib), workdir)
+        if arch is None:
+            atomic_write_json(
+                output,
+                {
+                    "verdict": "TEST_BLOCKED_NO_VALID_CANARY_BASELINE",
+                    "metadata": metadata,
+                    "baseline_attempts": baseline_attempts,
+                },
+            )
+            return 2
+
+        text_cases = build_text_cases()
+        bitcode_cases, bitcode_generation = build_bitcode_cases(workdir)
+        text_paths = persist_cases(text_cases, workdir / "text-cases")
+        individual: list[dict[str, Any]] = []
+        survivor_paths: list[Path] = []
+
+        def run_path(case_path: Path, family: str) -> dict[str, Any]:
+            child_output = workdir / "child-results" / f"{case_path.stem}.json"
+            execution = execute_child(
+                child_command(
+                    script,
+                    str(lib),
+                    arch,
+                    "case",
+                    child_output,
+                    ["--case", str(case_path)],
+                ),
+                child_output,
+                timeout_seconds=per_case_timeout,
+            )
+            execution["case"] = case_path.stem
+            execution["family"] = family
+            result = execution.get("result") or {}
+            execution["complete"] = result.get("status") == "COMPLETE"
+            execution["cross_request_effect"] = bool(result.get("cross_request_effect"))
+            if execution["complete"] and not execution["timed_out"] and execution["returncode"] == 0:
+                survivor_paths.append(case_path)
+            return execution
+
+        for path in text_paths:
+            individual.append(run_path(path, "text"))
+
+        bitcode_control = None
+        bitcode_mutation_paths: list[Path] = []
+        if bitcode_cases:
+            bitcode_paths = persist_cases(bitcode_cases, workdir / "bitcode-cases")
+            bitcode_control = run_path(bitcode_paths[0], "bitcode-control")
+            individual.append(bitcode_control)
+            control_attack = ((bitcode_control.get("result") or {}).get("attack") or {})
+            bitcode_control_valid = bool(control_attack.get("ok"))
+            if bitcode_control_valid:
+                bitcode_mutation_paths = bitcode_paths[1:]
+                for path in bitcode_mutation_paths:
+                    individual.append(run_path(path, "bitcode"))
+        else:
+            bitcode_control_valid = False
+
+        sequence_manifest = workdir / "sequence-manifest.json"
+        sequence_manifest.write_text(
+            json.dumps([str(path) for path in survivor_paths], indent=2) + "\n",
+            encoding="utf-8",
+        )
+        sequence_output = workdir / "sequence-result.json"
+        sequence = execute_child(
+            child_command(
+                script,
+                str(lib),
+                arch,
+                "sequence",
+                sequence_output,
+                ["--manifest", str(sequence_manifest)],
+            ),
+            sequence_output,
+            timeout_seconds=max(300, per_case_timeout * max(1, len(survivor_paths))),
+        )
+
+        cross_effects = [item for item in individual if item.get("cross_request_effect")]
+        complete_count = sum(1 for item in individual if item.get("complete"))
+        crash_or_partial = [
+            item
+            for item in individual
+            if not item.get("complete") and not item.get("timed_out")
+        ]
+        timed_out = [item for item in individual if item.get("timed_out")]
+        sequence_result = sequence.get("result") or {}
+        sequence_effect = bool(sequence_result.get("cross_request_effect"))
+        if cross_effects or sequence_effect:
+            verdict = "ANOMALY_CROSSREQUEST_EFFECT_OBSERVED"
+        elif crash_or_partial or timed_out or sequence_result.get("status") != "COMPLETE":
