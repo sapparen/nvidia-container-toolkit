@@ -1,0 +1,90 @@
+name: Daybreak CTK 1.20.2 privileged sink inventory
+
+on:
+  push:
+    branches: [daybreak-ctk1202-sinks-20261214-1902]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Inventory exact v1.20.2 privileged sinks
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --force --tags https://github.com/NVIDIA/nvidia-container-toolkit.git v1.20.2
+          git checkout --detach v1.20.2
+          test "$(git rev-parse HEAD)" = adbd28c39b60f8eb7e03115b5ac61e58703f0ce7
+          mkdir -p evidence
+          {
+            echo "TAG=v1.20.2"
+            echo "COMMIT=$(git rev-parse HEAD)"
+            echo "TREE=$(git rev-parse HEAD^{tree})"
+            echo "COMMIT_DATE=$(git show -s --format=%cI HEAD)"
+          } > evidence/source-identity.txt
+
+          python3 - <<'PY'
+          import csv, pathlib, re
+          root = pathlib.Path('.')
+          exts = {'.go','.c','.h','.cc','.cpp','.sh','.py'}
+          sink_patterns = {
+            'file_open_write': re.compile(r'\b(?:os\.)?(?:OpenFile|Create|WriteFile|WriteFileAtomic|WriteFileWithPerm)\s*\('),
+            'rename_link': re.compile(r'\b(?:os\.|unix\.)?(?:Rename|Renameat2|Symlink|Link|Linkat)\s*\('),
+            'permissions': re.compile(r'\b(?:os\.|unix\.)?(?:Chmod|Chown|Lchown|Fchmod|Fchown)\s*\('),
+            'filesystem_remove': re.compile(r'\b(?:os\.)?(?:Remove|RemoveAll|Mkdir|MkdirAll)\s*\('),
+            'mount': re.compile(r'\b(?:unix\.|syscall\.)?(?:Mount|Unmount|Unmount2|PivotRoot)\s*\('),
+            'process': re.compile(r'\b(?:exec\.)?(?:Command|CommandContext)\s*\(|\bsyscall\.Exec\s*\('),
+            'socket': re.compile(r'\b(?:net\.)?(?:Listen|ListenUnix|Dial|DialContext|DialUnix)\s*\('),
+            'device': re.compile(r'\b(?:unix\.|syscall\.)?(?:Mknod|Mknodat)\s*\('),
+          }
+          source_patterns = re.compile(r'(?i)annotation|rootfs|container|oci|spec\.|mounts?|env|getenv|device|socket|config|stdin|argument|flag\.|filepath\.join')
+          rows=[]
+          for p in sorted(root.rglob('*')):
+            if not p.is_file() or p.suffix not in exts or any(x in p.parts for x in ('.git','vendor','third_party')):
+              continue
+            try: lines=p.read_text(errors='replace').splitlines()
+            except Exception: continue
+            for i,line in enumerate(lines,1):
+              for kind,pat in sink_patterns.items():
+                if pat.search(line):
+                  lo=max(0,i-4); hi=min(len(lines),i+3)
+                  ctx=' ⏎ '.join(x.strip() for x in lines[lo:hi])
+                  rows.append([kind,str(p),i,line.strip(),bool(source_patterns.search(ctx)),ctx])
+          with open('evidence/sinks.tsv','w',newline='') as f:
+            w=csv.writer(f,delimiter='\t'); w.writerow(['kind','path','line','statement','near_external_source','context']); w.writerows(rows)
+          from collections import Counter
+          counts=Counter(r[0] for r in rows)
+          with open('evidence/sink-summary.txt','w') as f:
+            f.write(f'TOTAL={len(rows)}\n')
+            for k,v in sorted(counts.items()): f.write(f'{k}={v}\n')
+          likely=[r for r in rows if r[4]]
+          with open('evidence/likely-external-sinks.tsv','w',newline='') as f:
+            w=csv.writer(f,delimiter='\t'); w.writerow(['kind','path','line','statement','near_external_source','context']); w.writerows(likely)
+          PY
+
+          rg -n --hidden --glob '!vendor/**' --glob '!third_party/**' \
+            'Annotations|annotation|Rootfs|rootfs|ContainerPath|HostPath|OciSpec|OCI|Mounts|Env|Getenv|Socket|stdin|flag\.' \
+            --glob '*.go' > evidence/external-inputs.txt || true
+          rg -n --hidden --glob '!vendor/**' --glob '!third_party/**' \
+            'OpenFile|WriteFile|Rename|Renameat2|Symlink|Linkat|Chmod|Chown|Mount\(|Unmount|CommandContext|exec\.Command|net\.Listen|net\.Dial|Mknod' \
+            --glob '*.go' > evidence/all-sink-lines.txt || true
+          rg -n --hidden --glob '!vendor/**' --glob '!third_party/**' \
+            'filepath\.Join\(|JoinRoot\(|Resolve|EvalSymlinks|SecureJoin|openat2|O_NOFOLLOW|RESOLVE_BENEATH|Lstat|Readlink' \
+            --glob '*.go' > evidence/path-boundary-controls.txt || true
+          find cmd internal pkg -type f -name '*.go' -print 2>/dev/null | sort > evidence/go-files.txt
+          git status --porcelain=v1 > evidence/git-status.txt
+          sha256sum evidence/* > evidence/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ctk-v1.20.2-privileged-sink-inventory
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 7
