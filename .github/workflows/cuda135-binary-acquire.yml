@@ -1,0 +1,90 @@
+name: cuda135-binary-acquire
+
+on:
+  push:
+    branches:
+      - research/cuda135-binary-acquire-20261214
+    paths:
+      - .github/workflows/cuda135-binary-acquire.yml
+
+permissions:
+  contents: read
+
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download exact released wheels
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p out/wheels out/nvjitlink out/nvvm out/metadata
+          python3 -m pip download \
+            --disable-pip-version-check \
+            --no-deps \
+            --only-binary=:all: \
+            --dest out/wheels \
+            nvidia-nvjitlink==13.5.37 \
+            nvidia-nvvm==13.5.37
+
+          NVJIT_WHEEL="out/wheels/nvidia_nvjitlink-13.5.37-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl"
+          NVVM_WHEEL="out/wheels/nvidia_nvvm-13.5.37-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl"
+          test -f "$NVJIT_WHEEL"
+          test -f "$NVVM_WHEEL"
+
+          cat > out/metadata/expected-sha256.txt <<'EOF'
+          280d7cb9649704145f074b8dbde500de04ce02d0872e066e20a83c17bcaa93eb  out/wheels/nvidia_nvjitlink-13.5.37-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl
+          c41bfa362e407405163f103c2229f0765f8cc2ed7d148b754dc77f228bf7e070  out/wheels/nvidia_nvvm-13.5.37-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl
+          EOF
+          sha256sum -c out/metadata/expected-sha256.txt | tee out/metadata/hash-verification.txt
+          sha256sum out/wheels/*.whl > out/metadata/actual-sha256.txt
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile
+          for wheel, destination in [
+              (Path("out/wheels/nvidia_nvjitlink-13.5.37-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl"), Path("out/nvjitlink")),
+              (Path("out/wheels/nvidia_nvvm-13.5.37-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl"), Path("out/nvvm")),
+          ]:
+              with zipfile.ZipFile(wheel) as archive:
+                  archive.extractall(destination)
+          PY
+
+      - name: Inventory interfaces
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            uname -a
+            ldd --version | head -1
+            python3 --version
+            gcc --version | head -1
+          } > out/metadata/environment.txt
+          find out/nvjitlink out/nvvm -type f -printf '%p\t%s bytes\n' | sort > out/metadata/file-inventory.txt
+          find out/nvjitlink out/nvvm -type f \( -name '*.so' -o -name '*.so.*' \) -print | sort > out/metadata/shared-libraries.txt
+          find out/nvjitlink out/nvvm -type f \( -name '*.h' -o -name '*.hpp' \) -print | sort > out/metadata/headers.txt
+          : > out/metadata/file-types.txt
+          : > out/metadata/readelf-dynamic.txt
+          : > out/metadata/exported-symbols.txt
+          : > out/metadata/ldd.txt
+          while IFS= read -r library; do
+            echo "===== $library =====" >> out/metadata/file-types.txt
+            file "$library" >> out/metadata/file-types.txt
+            echo "===== $library =====" >> out/metadata/readelf-dynamic.txt
+            readelf -W -d "$library" >> out/metadata/readelf-dynamic.txt 2>&1
+            echo "===== $library =====" >> out/metadata/exported-symbols.txt
+            nm -D --defined-only "$library" >> out/metadata/exported-symbols.txt 2>&1
+            echo "===== $library =====" >> out/metadata/ldd.txt
+            ldd "$library" >> out/metadata/ldd.txt 2>&1 || true
+          done < out/metadata/shared-libraries.txt
+
+      - name: Upload acquisition bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: cuda135-released-binaries-and-inventory
+          path: out
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
