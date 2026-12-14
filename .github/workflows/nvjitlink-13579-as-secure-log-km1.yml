@@ -1,0 +1,167 @@
+name: nvJitLink 13.5.79 AS_SECURE_LOG privilege matrix
+
+on:
+  push:
+    branches:
+      - research/nvjitlink-13.5.79-as-secure-log-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out isolated research branch
+        uses: actions/checkout@v4
+
+      - name: Install bounded test dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential binutils file curl ca-certificates llvm python3 util-linux
+          mkdir -p .research/aslog-evidence/raw
+          {
+            uname -a
+            lsb_release -a 2>/dev/null || cat /etc/os-release
+            llvm-as --version
+            llc --version
+          } > .research/aslog-evidence/raw/runner-toolchain.txt
+
+      - name: Install optional official CUDA 13.5 nvcc fixture generator
+        run: |
+          set -euo pipefail
+          mkdir -p .research/aslog-evidence/raw
+          keyring='cuda-keyring_1.1-1_all.deb'
+          curl --fail --location --retry 3 --retry-all-errors \
+            "https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/$keyring" \
+            -o "/tmp/$keyring"
+          sudo dpkg -i "/tmp/$keyring" > .research/aslog-evidence/raw/cuda-keyring-install.txt 2>&1
+          sudo apt-get update >> .research/aslog-evidence/raw/cuda-keyring-install.txt 2>&1
+          set +e
+          sudo apt-get install -y --no-install-recommends \
+            cuda-nvcc-13-5=13.5.79-1 \
+            > .research/aslog-evidence/raw/cuda-nvcc-install.txt 2>&1
+          nvcc_install_rc=$?
+          set -e
+          printf '%s\n' "$nvcc_install_rc" > .research/aslog-evidence/raw/cuda-nvcc-install.rc
+          apt-cache policy cuda-nvcc-13-5 > .research/aslog-evidence/raw/cuda-nvcc-policy.txt || true
+          if [[ -x /usr/local/cuda-13.5/bin/nvcc ]]; then
+            /usr/local/cuda-13.5/bin/nvcc --version > .research/aslog-evidence/raw/installed-nvcc-version.txt 2>&1 || true
+          fi
+
+      - name: Acquire exact official nvJitLink packages
+        run: |
+          set -euo pipefail
+          base_url='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64'
+          runtime='libnvjitlink-13-5_13.5.79-1_amd64.deb'
+          development='libnvjitlink-dev-13-5_13.5.79-1_amd64.deb'
+          mkdir -p .research/aslog-packages .research/aslog-package-root .research/aslog-evidence/raw
+          for package in "$runtime" "$development"; do
+            curl --fail --location --retry 3 --retry-all-errors \
+              "$base_url/$package" -o ".research/aslog-packages/$package"
+          done
+          cat > .research/aslog-evidence/raw/expected-package-sha256.txt <<'EOF'
+          f362b62ff6980e11a93053aa6c0f7cae62e983c9426c17707803dbbfa199b2f2  .research/aslog-packages/libnvjitlink-13-5_13.5.79-1_amd64.deb
+          790cdc53d5fe0b198f470926707d12080fc2a2182fbdbc74eecd8c80f302daed  .research/aslog-packages/libnvjitlink-dev-13-5_13.5.79-1_amd64.deb
+          EOF
+          sed -i 's/^          //' .research/aslog-evidence/raw/expected-package-sha256.txt
+          sha256sum -c .research/aslog-evidence/raw/expected-package-sha256.txt
+          sha256sum .research/aslog-packages/*.deb | LC_ALL=C sort > .research/aslog-evidence/raw/package-sha256.txt
+          for package in .research/aslog-packages/*.deb; do
+            {
+              printf '\n===== %s : INFO =====\n' "$package"
+              dpkg-deb --info "$package"
+              printf '\n===== %s : CONTENTS =====\n' "$package"
+              dpkg-deb --contents "$package"
+            } >> .research/aslog-evidence/raw/package-metadata.txt
+            dpkg-deb --extract "$package" .research/aslog-package-root
+          done
+          lib="$(find .research/aslog-package-root -type f -name 'libnvJitLink.so.13.5.79' -print -quit)"
+          header="$(find .research/aslog-package-root -type f -name 'nvJitLink.h' -print -quit)"
+          test "$(sha256sum "$lib" | awk '{print $1}')" = '982ee6b81acb42f5d826a849df661ac9a2e98389e2f210494d5572ca1dbaa649'
+          test "$(sha256sum "$header" | awk '{print $1}')" = '3726aae592e0a91c53f826009da53a8bafb16dffc413884803e600630f347e72'
+
+      - name: Run matched normal and AT_SECURE matrices
+        run: |
+          set -euo pipefail
+          chmod 0755 .research/nvjitlink-13579-as-secure-log/run_probe.sh
+          nvcc_bin=''
+          if [[ -x /usr/local/cuda-13.5/bin/nvcc ]]; then
+            nvcc_bin=/usr/local/cuda-13.5/bin/nvcc
+          fi
+          sudo -E env \
+            PATH="/usr/local/cuda-13.5/bin:$PATH" \
+            NVCC_BIN="$nvcc_bin" \
+            bash .research/nvjitlink-13579-as-secure-log/run_probe.sh \
+              "$GITHUB_WORKSPACE/.research/aslog-package-root" \
+              "$GITHUB_WORKSPACE/.research/aslog-evidence" \
+              "$GITHUB_WORKSPACE/.research/nvjitlink-13579-as-secure-log"
+
+      - name: Classify the root
+        if: always()
+        run: |
+          set -euo pipefail
+          evidence=.research/aslog-evidence
+          mkdir -p "$evidence"
+          changed=0
+          setuid_root=0
+          positive=0
+          normal_log_count=0
+          suid_log_count=0
+          if [[ -f "$evidence/matrix.tsv" ]]; then
+            changed="$(awk -F '\t' 'NR>1 && $7=="yes" {n++} END {print n+0}' "$evidence/matrix.tsv")"
+          fi
+          if [[ -d "$evidence/cases" ]]; then
+            setuid_root="$(grep -Rhs '^uid=.*euid=0 .*at_secure=1$' "$evidence/cases"/*__suid-*/stdout.txt 2>/dev/null | wc -l)"
+            normal_log_count="$(find "$evidence/cases" -path '*__normal-attacker-log/log-after.content' -type f 2>/dev/null | wc -l)"
+            suid_log_count="$(find "$evidence/cases" -path '*__suid-attacker-log/log-after.content' -type f 2>/dev/null | wc -l)"
+          fi
+          if [[ -s "$evidence/positive-controls/darwin-llc.log" ]]; then
+            positive=1
+          fi
+          if [[ "$setuid_root" -eq 0 ]]; then
+            decision='INCONCLUSIVE_ENVIRONMENT_NO_REAL_AT_SECURE_TRANSITION'
+          elif [[ "$positive" -eq 0 ]]; then
+            decision='INCONCLUSIVE_FIXTURE_DARWIN_DIRECTIVE_NOT_REACHED_BY_LLC'
+          elif [[ "$changed" -gt 0 ]]; then
+            decision='CANDIDATE_VALIDATED_PROTECTED_FILE_MODIFIED_REQUIRES_SCOPE_DUPLICATE_REVIEW'
+          else
+            decision='FALSIFIED_NO_PRIVILEGED_APPEND_THROUGH_NVJITLINK'
+          fi
+          {
+            printf 'INSTRUCTION_VERSION=v2.0-KM1\n'
+            printf 'product=libnvJitLink.so.13.5.79\n'
+            printf 'product_sha256=982ee6b81acb42f5d826a849df661ac9a2e98389e2f210494d5572ca1dbaa649\n'
+            printf 'decision=%s\n' "$decision"
+            printf 'protected_changed_cases=%s\n' "$changed"
+            printf 'real_setuid_at_secure_cases=%s\n' "$setuid_root"
+            printf 'darwin_llc_positive_control=%s\n' "$positive"
+            printf 'normal_attacker_log_files=%s\n' "$normal_log_count"
+            printf 'suid_attacker_log_files=%s\n' "$suid_log_count"
+            printf 'workflow_commit=%s\n' "$GITHUB_SHA"
+            printf 'workflow_run=%s\n' "$GITHUB_RUN_ID"
+            printf 'unresolved=If no append occurs, distinguish target rejection from module-asm stripping using per-case create/add/complete logs.\n'
+          } > "$evidence/ASSESSMENT.txt"
+          {
+            printf 'workflow_commit=%s\n' "$GITHUB_SHA"
+            printf 'runner_os=%s\n' "$RUNNER_OS"
+            printf 'runner_arch=%s\n' "$RUNNER_ARCH"
+            printf 'repository=%s\n' "$GITHUB_REPOSITORY"
+            printf 'ref=%s\n' "$GITHUB_REF"
+          } > "$evidence/raw/workflow-provenance.txt"
+          (cd "$evidence" && find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > "$evidence/SHA256SUMS"
+          cat "$evidence/ASSESSMENT.txt"
+          [[ -f "$evidence/RESULTS.txt" ]] && cat "$evidence/RESULTS.txt"
+
+      - name: Upload immutable research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvjitlink-13579-as-secure-log-km1-${{ github.sha }}
+          path: .research/aslog-evidence
+          if-no-files-found: error
+          retention-days: 14
