@@ -38,9 +38,9 @@
         "--child-case",
         "baseline_nul",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/baseline_nul-0.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/baseline_nul-0.json"
       ],
-      "elapsed_seconds": 0.055378,
+      "elapsed_seconds": 0.18755,
       "iteration": 0,
       "result": {
         "add_rc": 0,
@@ -98,9 +98,9 @@
         "--child-case",
         "baseline_nul",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/baseline_nul-1.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/baseline_nul-1.json"
       ],
-      "elapsed_seconds": 0.05538,
+      "elapsed_seconds": 0.196777,
       "iteration": 1,
       "result": {
         "add_rc": 0,
@@ -158,9 +158,9 @@
         "--child-case",
         "baseline_nul",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/baseline_nul-2.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/baseline_nul-2.json"
       ],
-      "elapsed_seconds": 0.054552,
+      "elapsed_seconds": 0.166376,
       "iteration": 2,
       "result": {
         "add_rc": 0,
@@ -218,9 +218,9 @@
         "--child-case",
         "baseline_nonnull",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/baseline_nonnull-0.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/baseline_nonnull-0.json"
       ],
-      "elapsed_seconds": 0.058484,
+      "elapsed_seconds": 0.102998,
       "iteration": 0,
       "result": {
         "add_rc": 0,
@@ -278,9 +278,9 @@
         "--child-case",
         "baseline_nonnull",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/baseline_nonnull-1.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/baseline_nonnull-1.json"
       ],
-      "elapsed_seconds": 0.054657,
+      "elapsed_seconds": 0.051604,
       "iteration": 1,
       "result": {
         "add_rc": 0,
@@ -338,9 +338,9 @@
         "--child-case",
         "baseline_nonnull",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/baseline_nonnull-2.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/baseline_nonnull-2.json"
       ],
-      "elapsed_seconds": 0.05423,
+      "elapsed_seconds": 0.047865,
       "iteration": 2,
       "result": {
         "add_rc": 0,
@@ -398,9 +398,9 @@
         "--child-case",
         "mutate_ptx_nul",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_ptx_nul-0.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/mutate_ptx_nul-0.json"
       ],
-      "elapsed_seconds": 0.054184,
+      "elapsed_seconds": 0.046229,
       "iteration": 0,
       "result": {
         "add_rc": 0,
@@ -458,9 +458,9 @@
         "--child-case",
         "mutate_ptx_nul",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_ptx_nul-1.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/mutate_ptx_nul-1.json"
       ],
-      "elapsed_seconds": 0.054331,
+      "elapsed_seconds": 0.0466,
       "iteration": 1,
       "result": {
         "add_rc": 0,
@@ -518,9 +518,9 @@
         "--child-case",
         "mutate_ptx_nul",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_ptx_nul-2.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/mutate_ptx_nul-2.json"
       ],
-      "elapsed_seconds": 0.053367,
+      "elapsed_seconds": 0.059062,
       "iteration": 2,
       "result": {
         "add_rc": 0,
@@ -578,9 +578,9 @@
         "--child-case",
         "mutate_ptx_nonnull",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_ptx_nonnull-0.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/mutate_ptx_nonnull-0.json"
       ],
-      "elapsed_seconds": 0.053991,
+      "elapsed_seconds": 0.046705,
       "iteration": 0,
       "result": {
         "add_rc": 0,
@@ -638,9 +638,9 @@
         "--child-case",
         "mutate_ptx_nonnull",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_ptx_nonnull-1.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/mutate_ptx_nonnull-1.json"
       ],
-      "elapsed_seconds": 0.053761,
+      "elapsed_seconds": 0.047932,
       "iteration": 1,
       "result": {
         "add_rc": 0,
@@ -698,9 +698,9 @@
         "--child-case",
         "mutate_ptx_nonnull",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_ptx_nonnull-2.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/mutate_ptx_nonnull-2.json"
       ],
-      "elapsed_seconds": 0.054288,
+      "elapsed_seconds": 0.048744,
       "iteration": 2,
       "result": {
         "add_rc": 0,
@@ -758,9 +758,9 @@
         "--child-case",
         "mutate_arch",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_arch-0.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/mutate_arch-0.json"
       ],
-      "elapsed_seconds": 0.055515,
+      "elapsed_seconds": 0.052783,
       "iteration": 0,
       "result": {
         "add_rc": 0,
@@ -818,9 +818,9 @@
         "--child-case",
         "mutate_arch",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_arch-1.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/mutate_arch-1.json"
       ],
-      "elapsed_seconds": 0.054477,
+      "elapsed_seconds": 0.051262,
       "iteration": 1,
       "result": {
         "add_rc": 0,
@@ -878,9 +878,9 @@
         "--child-case",
         "mutate_arch",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_arch-2.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/mutate_arch-2.json"
       ],
-      "elapsed_seconds": 0.054532,
+      "elapsed_seconds": 0.048298,
       "iteration": 2,
       "result": {
         "add_rc": 0,
@@ -938,9 +938,9 @@
         "--child-case",
         "mutate_identifier",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_identifier-0.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/mutate_identifier-0.json"
       ],
-      "elapsed_seconds": 0.055551,
+      "elapsed_seconds": 0.046591,
       "iteration": 0,
       "result": {
         "add_rc": 0,
@@ -998,9 +998,9 @@
         "--child-case",
         "mutate_identifier",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_identifier-1.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/mutate_identifier-1.json"
       ],
-      "elapsed_seconds": 0.054374,
+      "elapsed_seconds": 0.04642,
       "iteration": 1,
       "result": {
         "add_rc": 0,
@@ -1058,9 +1058,9 @@
         "--child-case",
         "mutate_identifier",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_identifier-2.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/mutate_identifier-2.json"
       ],
-      "elapsed_seconds": 0.053973,
+      "elapsed_seconds": 0.044901,
       "iteration": 2,
       "result": {
         "add_rc": 0,
@@ -1118,9 +1118,9 @@
         "--child-case",
         "mutate_options",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_options-0.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/mutate_options-0.json"
       ],
-      "elapsed_seconds": 0.054672,
+      "elapsed_seconds": 0.046159,
       "iteration": 0,
       "result": {
         "add_rc": 0,
@@ -1178,9 +1178,9 @@
         "--child-case",
         "mutate_options",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_options-1.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/mutate_options-1.json"
       ],
-      "elapsed_seconds": 0.055454,
+      "elapsed_seconds": 0.047316,
       "iteration": 1,
       "result": {
         "add_rc": 0,
@@ -1238,9 +1238,9 @@
         "--child-case",
         "mutate_options",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_options-2.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/mutate_options-2.json"
       ],
-      "elapsed_seconds": 0.055847,
+      "elapsed_seconds": 0.045894,
       "iteration": 2,
       "result": {
         "add_rc": 0,
@@ -1298,9 +1298,9 @@
         "--child-case",
         "protect_ptx_nul",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_ptx_nul-0.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/protect_ptx_nul-0.json"
       ],
-      "elapsed_seconds": 0.053704,
+      "elapsed_seconds": 0.045592,
       "iteration": 0,
       "result": {
         "add_rc": 0,
@@ -1358,9 +1358,9 @@
         "--child-case",
         "protect_ptx_nul",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_ptx_nul-1.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/protect_ptx_nul-1.json"
       ],
-      "elapsed_seconds": 0.053892,
+      "elapsed_seconds": 0.046537,
       "iteration": 1,
       "result": {
         "add_rc": 0,
@@ -1418,9 +1418,9 @@
         "--child-case",
         "protect_ptx_nul",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_ptx_nul-2.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/protect_ptx_nul-2.json"
       ],
-      "elapsed_seconds": 0.053667,
+      "elapsed_seconds": 0.045951,
       "iteration": 2,
       "result": {
         "add_rc": 0,
@@ -1478,9 +1478,9 @@
         "--child-case",
         "protect_ptx_nonnull",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_ptx_nonnull-0.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/protect_ptx_nonnull-0.json"
       ],
-      "elapsed_seconds": 0.054597,
+      "elapsed_seconds": 0.046258,
       "iteration": 0,
       "result": {
         "add_rc": 0,
@@ -1538,9 +1538,9 @@
         "--child-case",
         "protect_ptx_nonnull",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_ptx_nonnull-1.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/protect_ptx_nonnull-1.json"
       ],
-      "elapsed_seconds": 0.054598,
+      "elapsed_seconds": 0.04558,
       "iteration": 1,
       "result": {
         "add_rc": 0,
@@ -1598,9 +1598,9 @@
         "--child-case",
         "protect_ptx_nonnull",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_ptx_nonnull-2.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/protect_ptx_nonnull-2.json"
       ],
-      "elapsed_seconds": 0.053456,
+      "elapsed_seconds": 0.049004,
       "iteration": 2,
       "result": {
         "add_rc": 0,
@@ -1658,9 +1658,9 @@
         "--child-case",
         "protect_arch",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_arch-0.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/protect_arch-0.json"
       ],
-      "elapsed_seconds": 0.053429,
+      "elapsed_seconds": 0.046335,
       "iteration": 0,
       "result": {
         "add_rc": 0,
@@ -1718,9 +1718,9 @@
         "--child-case",
         "protect_arch",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_arch-1.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/protect_arch-1.json"
       ],
-      "elapsed_seconds": 0.053273,
+      "elapsed_seconds": 0.046348,
       "iteration": 1,
       "result": {
         "add_rc": 0,
@@ -1778,9 +1778,9 @@
         "--child-case",
         "protect_arch",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_arch-2.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/protect_arch-2.json"
       ],
-      "elapsed_seconds": 0.053825,
+      "elapsed_seconds": 0.045225,
       "iteration": 2,
       "result": {
         "add_rc": 0,
@@ -1838,9 +1838,9 @@
         "--child-case",
         "protect_identifier",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_identifier-0.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/protect_identifier-0.json"
       ],
-      "elapsed_seconds": 0.053967,
+      "elapsed_seconds": 0.047411,
       "iteration": 0,
       "result": {
         "add_rc": 0,
@@ -1898,9 +1898,9 @@
         "--child-case",
         "protect_identifier",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_identifier-1.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/protect_identifier-1.json"
       ],
-      "elapsed_seconds": 0.053585,
+      "elapsed_seconds": 0.046361,
       "iteration": 1,
       "result": {
         "add_rc": 0,
@@ -1958,9 +1958,9 @@
         "--child-case",
         "protect_identifier",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_identifier-2.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/protect_identifier-2.json"
       ],
-      "elapsed_seconds": 0.053567,
+      "elapsed_seconds": 0.046718,
       "iteration": 2,
       "result": {
         "add_rc": 0,
@@ -2018,9 +2018,9 @@
         "--child-case",
         "protect_options",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_options-0.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/protect_options-0.json"
       ],
-      "elapsed_seconds": 0.053989,
+      "elapsed_seconds": 0.047364,
       "iteration": 0,
       "result": {
         "add_rc": 0,
@@ -2078,9 +2078,9 @@
         "--child-case",
         "protect_options",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_options-1.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/protect_options-1.json"
       ],
-      "elapsed_seconds": 0.054991,
+      "elapsed_seconds": 0.048968,
       "iteration": 1,
       "result": {
         "add_rc": 0,
@@ -2138,9 +2138,9 @@
         "--child-case",
         "protect_options",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_options-2.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/protect_options-2.json"
       ],
-      "elapsed_seconds": 0.053867,
+      "elapsed_seconds": 0.047408,
       "iteration": 2,
       "result": {
         "add_rc": 0,
@@ -2198,9 +2198,9 @@
         "--child-case",
         "independent_handles",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/independent_handles-0.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/independent_handles-0.json"
       ],
-      "elapsed_seconds": 0.055811,
+      "elapsed_seconds": 0.045906,
       "iteration": 0,
       "result": {
         "case": "independent_handles",
@@ -2270,9 +2270,9 @@
         "--child-case",
         "independent_handles",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/independent_handles-1.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/independent_handles-1.json"
       ],
-      "elapsed_seconds": 0.053047,
+      "elapsed_seconds": 0.044223,
       "iteration": 1,
       "result": {
         "case": "independent_handles",
@@ -2342,9 +2342,9 @@
         "--child-case",
         "independent_handles",
         "--output",
-        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/independent_handles-2.json"
+        "/tmp/nvfatbin-addptx-lifetime-3_3ctj03/independent_handles-2.json"
       ],
-      "elapsed_seconds": 0.053306,
+      "elapsed_seconds": 0.044806,
       "iteration": 2,
       "result": {
         "case": "independent_handles",
