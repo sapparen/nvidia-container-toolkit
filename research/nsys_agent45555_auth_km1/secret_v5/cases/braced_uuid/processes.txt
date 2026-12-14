@@ -1,0 +1,196 @@
+    PID    PPID  EUID  EGID STAT COMMAND
+      2       0     0     0 S    [kthreadd]
+      3       2     0     0 S     \_ [pool_workqueue_release]
+      4       2     0     0 I<    \_ [kworker/R-rcu_gp]
+      5       2     0     0 I<    \_ [kworker/R-sync_wq]
+      6       2     0     0 I<    \_ [kworker/R-kvfree_rcu_reclaim]
+      7       2     0     0 I<    \_ [kworker/R-slub_flushwq]
+      8       2     0     0 I<    \_ [kworker/R-netns]
+      9       2     0     0 I     \_ [kworker/0:0-events]
+     10       2     0     0 I<    \_ [kworker/0:0H-kblockd]
+     11       2     0     0 I     \_ [kworker/0:1-events]
+     12       2     0     0 I     \_ [kworker/u16:0-flush-252:0]
+     13       2     0     0 I<    \_ [kworker/R-mm_percpu_wq]
+     14       2     0     0 S     \_ [ksoftirqd/0]
+     15       2     0     0 I     \_ [rcu_sched]
+     16       2     0     0 S     \_ [rcu_exp_par_gp_kthread_worker/0]
+     17       2     0     0 S     \_ [rcu_exp_gp_kthread_worker]
+     18       2     0     0 S     \_ [migration/0]
+     19       2     0     0 S     \_ [kprobe-optimizer]
+     20       2     0     0 S     \_ [idle_inject/0]
+     21       2     0     0 S     \_ [cpuhp/0]
+     22       2     0     0 S     \_ [cpuhp/1]
+     23       2     0     0 S     \_ [idle_inject/1]
+     24       2     0     0 S     \_ [migration/1]
+     25       2     0     0 S     \_ [ksoftirqd/1]
+     26       2     0     0 I     \_ [kworker/1:0-events]
+     27       2     0     0 I<    \_ [kworker/1:0H-kblockd]
+     28       2     0     0 S     \_ [cpuhp/2]
+     29       2     0     0 S     \_ [idle_inject/2]
+     30       2     0     0 S     \_ [migration/2]
+     31       2     0     0 S     \_ [ksoftirqd/2]
+     32       2     0     0 I     \_ [kworker/2:0-events]
+     33       2     0     0 I<    \_ [kworker/2:0H-kblockd]
+     34       2     0     0 S     \_ [cpuhp/3]
+     35       2     0     0 S     \_ [idle_inject/3]
+     36       2     0     0 S     \_ [migration/3]
+     37       2     0     0 S     \_ [ksoftirqd/3]
+     38       2     0     0 I     \_ [kworker/3:0-cgroup_release]
+     39       2     0     0 I<    \_ [kworker/3:0H-kblockd]
+     40       2     0     0 S     \_ [kdevtmpfs]
+     41       2     0     0 I<    \_ [kworker/R-inet_frag_wq]
+     42       2     0     0 I     \_ [rcu_tasks_kthread]
+     43       2     0     0 I     \_ [rcu_tasks_rude_kthread]
+     44       2     0     0 S     \_ [kauditd]
+     45       2     0     0 S<    \_ [pr/ttyS0]
+     46       2     0     0 S     \_ [khungtaskd]
+     47       2     0     0 S     \_ [oom_reaper]
+     48       2     0     0 I     \_ [kworker/u16:1-events_power_efficient]
+     49       2     0     0 I     \_ [kworker/u16:2-events_power_efficient]
+     50       2     0     0 I<    \_ [kworker/R-writeback]
+     51       2     0     0 I     \_ [kworker/3:1-cgroup_offline]
+     52       2     0     0 S     \_ [kcompactd0]
+     53       2     0     0 SN    \_ [ksmd]
+     54       2     0     0 SN    \_ [khugepaged]
+     55       2     0     0 I<    \_ [kworker/R-kblockd]
+     56       2     0     0 I<    \_ [kworker/R-blkcg_punt_bio]
+     57       2     0     0 I<    \_ [kworker/R-kintegrityd]
+     58       2     0     0 S     \_ [irq/9-acpi]
+     59       2     0     0 I     \_ [kworker/2:1-mm_percpu_wq]
+     60       2     0     0 I<    \_ [kworker/R-tpm_dev_wq]
+     61       2     0     0 I<    \_ [kworker/R-ata_sff]
+     62       2     0     0 I<    \_ [kworker/R-md_bitmap]
+     63       2     0     0 I<    \_ [kworker/R-md_llbitmap_io]
+     64       2     0     0 I<    \_ [kworker/R-md_llbitmap_unplug]
+     65       2     0     0 I<    \_ [kworker/R-edac-poller]
+     66       2     0     0 I<    \_ [kworker/R-devfreq_wq]
+     67       2     0     0 S     \_ [watchdogd]
+     68       2     0     0 I<    \_ [kworker/R-quota_events_unbound]
+     69       2     0     0 I     \_ [kworker/1:1-cgroup_release]
+     70       2     0     0 S     \_ [kswapd0]
+     71       2     0     0 S     \_ [ecryptfs-kthread]
+     72       2     0     0 I<    \_ [kworker/R-kthrotld]
+     73       2     0     0 S     \_ [irq/24-pciehp]
+     74       2     0     0 S     \_ [irq/25-pciehp]
+     75       2     0     0 S     \_ [irq/26-pciehp]
+     76       2     0     0 S     \_ [irq/27-pciehp]
+     77       2     0     0 S     \_ [irq/28-pciehp]
+     78       2     0     0 S     \_ [irq/29-pciehp]
+     79       2     0     0 S     \_ [irq/30-pciehp]
+     80       2     0     0 S     \_ [irq/31-pciehp]
+     81       2     0     0 S     \_ [irq/32-pciehp]
+     82       2     0     0 S     \_ [irq/33-pciehp]
+     83       2     0     0 S     \_ [irq/34-pciehp]
+     84       2     0     0 S     \_ [irq/35-pciehp]
+     85       2     0     0 S     \_ [irq/36-pciehp]
+     86       2     0     0 S     \_ [irq/37-pciehp]
+     87       2     0     0 S     \_ [irq/38-pciehp]
+     88       2     0     0 S     \_ [irq/39-pciehp]
+     89       2     0     0 S     \_ [irq/40-pciehp]
+     90       2     0     0 S     \_ [irq/41-pciehp]
+     91       2     0     0 S     \_ [irq/42-pciehp]
+     92       2     0     0 S     \_ [irq/43-pciehp]
+     93       2     0     0 S     \_ [irq/44-pciehp]
+     94       2     0     0 S     \_ [irq/45-pciehp]
+     95       2     0     0 S     \_ [irq/46-pciehp]
+     96       2     0     0 S     \_ [irq/47-pciehp]
+     97       2     0     0 S     \_ [irq/48-pciehp]
+     98       2     0     0 S     \_ [irq/49-pciehp]
+     99       2     0     0 S     \_ [irq/50-pciehp]
+    100       2     0     0 S     \_ [irq/51-pciehp]
+    101       2     0     0 S     \_ [irq/52-pciehp]
+    102       2     0     0 S     \_ [irq/53-pciehp]
+    103       2     0     0 S     \_ [irq/54-pciehp]
+    104       2     0     0 S     \_ [irq/55-pciehp]
+    105       2     0     0 S     \_ [irq/56-pciehp]
+    106       2     0     0 S     \_ [irq/57-pciehp]
+    107       2     0     0 S     \_ [irq/58-pciehp]
+    108       2     0     0 S     \_ [irq/59-pciehp]
+    109       2     0     0 S     \_ [irq/60-pciehp]
+    110       2     0     0 S     \_ [irq/61-pciehp]
+    111       2     0     0 S     \_ [irq/62-pciehp]
+    112       2     0     0 S     \_ [irq/63-pciehp]
+    113       2     0     0 I<    \_ [kworker/R-acpi_thermal_pm]
+    114       2     0     0 I<    \_ [kworker/R-nvme-wq]
+    115       2     0     0 I<    \_ [kworker/R-nvme-reset-wq]
+    116       2     0     0 I<    \_ [kworker/R-nvme-delete-wq]
+    117       2     0     0 I<    \_ [kworker/R-nvme-auth-wq]
+    118       2     0     0 I     \_ [kworker/u16:3-events_power_efficient]
+    119       2     0     0 I     \_ [kworker/0:2-events]
+    120       2     0     0 I     \_ [kworker/0:3-events]
+    121       2     0     0 I<    \_ [kworker/R-mld]
+    122       2     0     0 I     \_ [kworker/u16:4-flush-252:0]
+    123       2     0     0 I<    \_ [kworker/R-ipv6_addrconf]
+    124       2     0     0 I<    \_ [kworker/R-kstrp]
+    125       2     0     0 I     \_ [kworker/2:2-cgroup_release]
+    126       2     0     0 I     \_ [kworker/u16:5-nvme-wq]
+    127       2     0     0 I     \_ [kworker/u16:6-async]
+    128       2     0     0 I     \_ [kworker/u16:7]
+    130       2     0     0 I<    \_ [kworker/u17:0]
+    141       2     0     0 I<    \_ [kworker/R-charger_manager]
+    213       2     0     0 I<    \_ [kworker/R-ena]
+    235       2     0     0 I     \_ [kworker/2:3-cgroup_release]
+    242       2     0     0 I<    \_ [kworker/R-raid5wq]
+    339       2     0     0 I<    \_ [kworker/R-kdmflush/252:0]
+    341       2     0     0 I<    \_ [kworker/R-dm_bufio_cache]
+    342       2     0     0 I<    \_ [kworker/R-ksnaphd]
+    343       2     0     0 I<    \_ [kworker/R-kcopyd]
+    372       2     0     0 I<    \_ [kworker/2:1H-kblockd]
+    374       2     0     0 S     \_ [jbd2/dm-0-8]
+    375       2     0     0 I<    \_ [kworker/R-ext4-rsv-conversion]
+    438       2     0     0 I<    \_ [kworker/1:1H-kblockd]
+    480       2     0     0 I     \_ [kworker/3:2-events]
+    509       2     0     0 I<    \_ [kworker/0:1H-kblockd]
+    510       2     0     0 I<    \_ [kworker/3:1H-kblockd]
+    518       2     0     0 I<    \_ [kworker/R-kmpathd]
+    519       2     0     0 I<    \_ [kworker/R-kmpath_handlerd]
+    640       2     0     0 I     \_ [kworker/1:2-mm_percpu_wq]
+    641       2     0     0 S     \_ [jbd2/nvme0n1p16-8]
+    642       2     0     0 I<    \_ [kworker/R-ext4-rsv-conversion]
+    645       2     0     0 I     \_ [kworker/1:3-cgroup_release]
+    646       2     0     0 I<    \_ [kworker/R-nfit]
+    792       2     0     0 I     \_ [kworker/3:3-cgroup_release]
+    793       2     0     0 I     \_ [kworker/3:4-mm_percpu_wq]
+    824       2     0     0 I<    \_ [kworker/R-cfg80211]
+   1034       2     0     0 I     \_ [kworker/2:4-events]
+   3224       2     0     0 S     \_ [psimon]
+   3262       2     0     0 S     \_ [psimon]
+      1       0     0     0 Ss   /usr/lib/systemd/systemd --system --deserialize=27
+    520       1     0     0 SLsl /sbin/multipathd -d -s
+    791       1     0     0 Ss   /usr/sbin/haveged --Foreground --verbose=1
+    982       1     0     0 Ss   /usr/sbin/acpid
+    985       1     0     0 Ss   /usr/sbin/cron -f -P
+    986       1   101   101 Ss   @dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+    992       1     0     0 Ssl  /usr/sbin/irqbalance
+    993       1     0     0 Ss   /usr/bin/python3 /usr/bin/networkd-dispatcher --run-startup-triggers
+    995       1     0     0 Ss   php-fpm: master process (/etc/php/8.3/fpm/php-fpm.conf)
+   1419     995    33    33 S     \_ php-fpm: pool www
+   1420     995    33    33 S     \_ php-fpm: pool www
+   1002       1     0     0 Ssl  /usr/lib/snapd/snapd
+   1008       1     0     0 Ss   /usr/lib/systemd/systemd-logind
+   1028       1     0     0 Ss+  /sbin/agetty -o -p -- \u --keep-baud 115200,57600,38400,9600 - vt220
+   1033       1     0     0 Ss+  /sbin/agetty -o -p -- \u --noclear - linux
+   1124       1     0     0 Ssl  /usr/bin/containerd
+   1133       1  1001  1001 Ss   /usr/lib/systemd/systemd --user
+   1170    1133  1001  1001 S     \_ (sd-pam)
+   1182       1   110   112 S    /usr/sbin/chronyd -F 1
+   1192    1182   110   112 S     \_ /usr/sbin/chronyd -F 1
+   1412       1     0     0 Ssl  /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+   1932       1  1001  1001 Ssl  /opt/hca/hosted-compute-agent
+   1970    1932     0     0 S     \_ sudo -n PROVJOBD_E2E=1 /tmp/provjobd354597501
+   1972    1970     0     0 Sl    |   \_ /tmp/provjobd354597501
+   1987    1932  1001  1001 Sl    \_ /home/runner/actions-runner/cached/2.338.2/bin/Runner.Listener run
+   2008    1987  1001  1001 Sl        \_ /home/runner/actions-runner/cached/2.338.2/bin/Runner.Worker spawnclient 142 145
+   5821    2008  1001  1001 S             \_ /usr/bin/bash -e /home/runner/work/_temp/0389f5e4-4aec-41e2-b17f-8eed977bad45.sh
+   5831    5821     0     0 S                 \_ sudo unshare --net /tmp/nsys-secret-v5.sh /home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit/research/nsys_agent45555_auth_km1/secret_v5 /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys 1002 1002 1003 1003 12345678-1234-4abc-8def-1234567890ab 87654321-4321-4cba-8fed-ba0987654321
+   5832    5831     0     0 S                     \_ bash /tmp/nsys-secret-v5.sh /home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit/research/nsys_agent45555_auth_km1/secret_v5 /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys 1002 1002 1003 1003 12345678-1234-4abc-8def-1234567890ab 87654321-4321-4cba-8fed-ba0987654321
+   5974    5832     0     0 R                         \_ ps -eo pid,ppid,euid,egid,stat,args --forest
+   3230       1     0     0 Ssl  /usr/libexec/packagekitd
+   3239       1     0     0 S<s  /usr/lib/systemd/systemd-journald
+   3246       1   991   991 Ss   /usr/lib/systemd/systemd-resolved
+   3247       1     0     0 Ssl  /usr/libexec/udisks2/udisksd
+   3258       1     0     0 Ss   /usr/lib/systemd/systemd-udevd
+   3261       1   102   102 Ssl  /usr/sbin/rsyslogd -n -iNONE
+   3263       1   998   998 Ss   /usr/lib/systemd/systemd-networkd
+   3269       1   989   989 Ssl  /usr/lib/polkit-1/polkitd --no-debug
+   3288       1     0     0 Ssl  /usr/sbin/ModemManager

@@ -1,0 +1,8 @@
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys: unrecognized option '--nsys_old_agent_secret'
+Usage: nsys <option(s)>
+Options are:
+--build_id: print daemon build ID
+--lock_file=<filename>
+--test_cntvct
+--get_config_name
+--use_localhost

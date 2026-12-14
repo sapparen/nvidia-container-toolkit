@@ -1,0 +1,13 @@
+connect_only ConnectionRefusedError [Errno 111] Connection refused
+wrong_uuid_raw ConnectionRefusedError [Errno 111] Connection refused
+good_uuid_raw ConnectionRefusedError [Errno 111] Connection refused
+good_uuid_bytes_le ConnectionRefusedError [Errno 111] Connection refused
+good_uuid_ascii ConnectionRefusedError [Errno 111] Connection refused
+good_uuid_ascii_nl ConnectionRefusedError [Errno 111] Connection refused
+good_uuid_lp32le ConnectionRefusedError [Errno 111] Connection refused
+good_uuid_lp32be ConnectionRefusedError [Errno 111] Connection refused
+build_ascii_then_uuid ConnectionRefusedError [Errno 111] Connection refused
+build_nl_then_uuid ConnectionRefusedError [Errno 111] Connection refused
+build_lp32le_then_uuid ConnectionRefusedError [Errno 111] Connection refused
+build_lp32be_then_uuid ConnectionRefusedError [Errno 111] Connection refused
+uuid_then_build_ascii ConnectionRefusedError [Errno 111] Connection refused

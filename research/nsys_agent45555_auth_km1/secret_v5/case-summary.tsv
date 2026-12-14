@@ -1,0 +1,6 @@
+case	agent_pid	listener_45555	observer_read_uuid	observer_connect_ok	stderr_first
+braced_uuid	no	no	no	no	/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys: unrecognized option '--nsys_old_agent_secret' 
+compact_uuid	no	no	no	no	/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys: unrecognized option '--nsys_old_agent_secret' 
+named_uuid	no	no	no	no	/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys: unrecognized option '--nsys_old_agent_secret' 
+named_uuid_localhost	no	no	no	no	/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys: unrecognized option '--nsys_old_agent_secret' 
+secret_first	no	no	no	no	/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys: unrecognized option '--nsys_old_agent_secret' 

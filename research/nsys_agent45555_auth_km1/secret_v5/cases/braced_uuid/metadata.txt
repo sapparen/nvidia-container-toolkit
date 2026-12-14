@@ -1,0 +1,5 @@
+name=braced_uuid
+argv=/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys --daemon --lock_file /tmp/km1-agent-v5-braced.lock --nsys_old_agent_secret \{12345678-1234-4abc-8def-1234567890ab\} 
+launcher_pid=5972
+launcher_alive=false
+launcher_exit=1
