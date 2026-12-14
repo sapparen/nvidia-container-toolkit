@@ -1,0 +1,177 @@
+name: Research Nsight Systems bounded agent parser v7b
+
+on:
+  push:
+    branches:
+      - research-nsys-2026.6.1-agent45555-auth-km1-20261214
+    paths:
+      - .github/workflows/research-nsys-agent45555-parser-v7b.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bounded-parser-map:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      DEB_URL: https://developer.nvidia.com/downloads/assets/tools/secure/nsight-systems/2026_6/nsightsystems-linux-cli-public-2026.6.1.251-39333969.deb
+      DEB_SHA256: 3455b6832266542fcf3b5a4c60a3abcdd1340444c7307c9ad20731efbeb0686a
+      DEB_SIZE: '232894230'
+      BRANCH: research-nsys-2026.6.1-agent45555-auth-km1-20261214
+      OUT_REL: research/nsys_agent45555_auth_km1/parser_v7b
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research-nsys-2026.6.1-agent45555-auth-km1-20261214
+
+      - name: Prepare exact public release
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            binutils gdb file python3 python3-capstone python3-pyelftools
+          rm -rf /tmp/nsys-cli-root /tmp/nsys-cli.deb "$OUT_REL"
+          mkdir -p /tmp/nsys-cli-root "$OUT_REL"
+          curl --fail --location --retry 4 --retry-delay 3 -A 'Mozilla/5.0' "$DEB_URL" -o /tmp/nsys-cli.deb
+          actual_sha="$(sha256sum /tmp/nsys-cli.deb | awk '{print $1}')"
+          actual_size="$(stat -c %s /tmp/nsys-cli.deb)"
+          test "$actual_sha" = "$DEB_SHA256"
+          test "$actual_size" = "$DEB_SIZE"
+          dpkg-deb -x /tmp/nsys-cli.deb /tmp/nsys-cli-root
+          {
+            printf 'url=%s\nsha256=%s\nsize=%s\n' "$DEB_URL" "$actual_sha" "$actual_size"
+            printf 'package=%s\nversion=%s\narchitecture=%s\n' \
+              "$(dpkg-deb -f /tmp/nsys-cli.deb Package)" \
+              "$(dpkg-deb -f /tmp/nsys-cli.deb Version)" \
+              "$(dpkg-deb -f /tmp/nsys-cli.deb Architecture)"
+          } > "$OUT_REL/provenance.txt"
+
+      - name: Disassemble only exact parser and argument-builder functions
+        run: |
+          set -euxo pipefail
+          nsys=/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys
+          out="$OUT_REL"
+          nm -D -S --defined-only "$nsys" > "$out/dynamic-symbols.txt"
+          nm -D -S --defined-only "$nsys" | c++filt > "$out/dynamic-symbols-demangled.txt"
+          grep -E 'Agent::(Worker::Params|CreateParams)::DeserializeFromCLI|Agent::CreateParams::MakeArgumentString' \
+            "$out/dynamic-symbols-demangled.txt" > "$out/target-symbols.txt"
+          python3 - "$nsys" "$out/bounded-disassembly.txt" "$out/rip-string-references.txt" <<'PY'
+          import pathlib, string, subprocess, sys
+          from capstone import Cs, CS_ARCH_X86, CS_MODE_64
+          from capstone.x86 import X86_OP_MEM, X86_REG_RIP
+          from elftools.elf.elffile import ELFFile
+          binary=pathlib.Path(sys.argv[1]); dis_out=pathlib.Path(sys.argv[2]); ref_out=pathlib.Path(sys.argv[3])
+          raw=subprocess.check_output(['nm','-D','-S','--defined-only',str(binary)],text=True,errors='replace')
+          wanted=('Agent::Worker::Params::DeserializeFromCLI','Agent::CreateParams::DeserializeFromCLI','Agent::CreateParams::MakeArgumentString')
+          rows=[]
+          for line in raw.splitlines():
+              p=line.split()
+              if len(p)<4: continue
+              dem=subprocess.check_output(['c++filt',p[3]],text=True).strip()
+              if any(x in dem for x in wanted): rows.append((int(p[0],16),int(p[1],16),dem))
+          data=binary.read_bytes()
+          with binary.open('rb') as fh:
+              elf=ELFFile(fh); sections=list(elf.iter_sections())
+              def va_to_off(va):
+                  for s in sections:
+                      lo=int(s['sh_addr']); hi=lo+int(s['sh_size'])
+                      if lo <= va < hi: return int(s['sh_offset'])+(va-lo)
+              def read_ascii(va,limit=512):
+                  off=va_to_off(va)
+                  if off is None or off>=len(data): return ''
+                  b=data[off:off+limit]; end=b.find(b'\0'); b=b if end<0 else b[:end]
+                  if len(b)<2: return ''
+                  try: s=b.decode('utf-8')
+                  except Exception: return ''
+                  good=sum(ch in string.printable and ch not in '\r\n\t\x0b\x0c' for ch in s)
+                  return s if good/max(len(s),1)>.85 else ''
+          md=Cs(CS_ARCH_X86,CS_MODE_64); md.detail=True
+          with dis_out.open('w') as df, ref_out.open('w') as rf:
+              for start,size,dem in rows:
+                  off=va_to_off(start)
+                  code=data[off:off+size]
+                  df.write(f'\n===== {dem} @0x{start:x} size=0x{size:x} =====\n')
+                  rf.write(f'\n===== {dem} @0x{start:x} size=0x{size:x} =====\n')
+                  seen=set()
+                  for ins in md.disasm(code,start):
+                      df.write(f'0x{ins.address:x}:\t{ins.mnemonic}\t{ins.op_str}\n')
+                      for op in ins.operands:
+                          if op.type==X86_OP_MEM and op.mem.base==X86_REG_RIP:
+                              va=ins.address+ins.size+op.mem.disp
+                              s=read_ascii(va)
+                              if s and (va,s) not in seen:
+                                  seen.add((va,s)); rf.write(f'0x{ins.address:x} -> 0x{va:x}\t{s!r}\n')
+          PY
+          grep -Ein -C 5 'secret|agent|daemon|lock|localhost|uuid|address|port|listen|worker|controller|argument|expected|config' \
+            "$out/rip-string-references.txt" > "$out/security-relevant-string-references.txt" || true
+
+      - name: Map secret error location and bounded adjacent strings
+        run: |
+          set -euxo pipefail
+          nsys=/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys
+          out="$OUT_REL"
+          strings -a -t x -n 4 "$nsys" | grep -Ein -C 80 \
+            'Agent secret is expected|agent secret|--daemon|--lock_file|use_localhost|nsys_old_agent_secret|MakeArgumentString|DeserializeFromCLI' \
+            > "$out/secret-adjacent-strings.txt" || true
+          readelf -SW "$nsys" > "$out/elf-sections.txt"
+          objdump -T --demangle "$nsys" | grep -E \
+            'Agent::(Worker::Params|CreateParams)::DeserializeFromCLI|Agent::CreateParams::MakeArgumentString' \
+            > "$out/target-symbol-table.txt" || true
+
+      - name: Capture controlled parser exception stacks
+        run: |
+          set -euxo pipefail
+          nsys=/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys
+          out="$OUT_REL"
+          uuid=12345678-1234-4abc-8def-1234567890ab
+          : > "$out/gdb-exception-stacks.txt"
+          run_case() {
+            local label="$1"; shift
+            {
+              printf '\n===== %s =====\n' "$label"
+              printf 'argv:'; printf ' %q' "$@"; printf '\n'
+              timeout 15s gdb -q -batch \
+                -ex 'set pagination off' \
+                -ex 'set confirm off' \
+                -ex 'set follow-fork-mode child' \
+                -ex 'set detach-on-fork off' \
+                -ex 'catch throw' \
+                -ex 'run' \
+                -ex 'bt 30' \
+                --args "$nsys" "$@" || true
+            } >> "$out/gdb-exception-stacks.txt" 2>&1
+          }
+          run_case no_secret --daemon --lock_file /tmp/km1-v7b-none.lock
+          run_case positional_uuid --daemon --lock_file /tmp/km1-v7b-pos.lock "$uuid"
+          run_case positional_key_value --daemon --lock_file /tmp/km1-v7b-kv.lock "agent_secret=$uuid"
+          run_case environment_candidate env NSYS_AGENT_SECRET="$uuid" "$nsys" --daemon --lock_file /tmp/km1-v7b-env.lock
+
+      - name: Reduce evidence without promoting a finding
+        run: |
+          set -euxo pipefail
+          out="$OUT_REL"
+          targets="$(grep -c 'Agent::' "$out/target-symbols.txt" || true)"
+          refs="$(grep -c '^0x' "$out/rip-string-references.txt" || true)"
+          {
+            printf '# Nsight Systems 2026.6.1 bounded Linux agent parser map v7b\n\n'
+            printf -- '- INSTRUCTION_VERSION: v2.0-KM1\n'
+            printf -- '- Package SHA-256: %s\n' "$DEB_SHA256"
+            printf -- '- Exact target functions: %s\n' "$targets"
+            printf -- '- RIP-relative printable references: %s\n' "$refs"
+            printf -- '- Vulnerability claim: none\n'
+            printf -- '- Report folder: none\n\n'
+            printf '## Gate\n\n'
+            printf 'This bounded run identifies the released parser and argument-builder semantics. It does not establish secret disclosure, authentication bypass, agent startup, or protected authority. A next dynamic case is permitted only when derived from a concrete parser or MakeArgumentString reference.\n'
+          } > "$out/RESULT.md"
+
+      - name: Commit evidence safely
+        run: |
+          set -euxo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "$OUT_REL"
+          git commit -m 'research: record bounded Nsight agent parser v7b evidence'
+          git pull --rebase origin "$BRANCH"
+          git push origin HEAD:"$BRANCH"
