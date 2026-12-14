@@ -1,0 +1,130 @@
+        "add_mode": add_mode,
+        "family": family,
+        "sha256": sha256(data),
+        "length": len(data),
+    }
+
+
+def build_text_cases() -> list[dict[str, Any]]:
+    marker = "ATTACK_MARKER_CROSSREQUEST_KM1"
+    valid = module_text("kernel_ATTACK_CONTROL")
+    cases: list[dict[str, Any]] = [
+        case_entry("text-valid-foreign-control-eager", valid, "kernel_ATTACK_CONTROL", "eager", "control"),
+        case_entry("text-valid-foreign-control-lazy", valid, "kernel_ATTACK_CONTROL", "lazy", "control"),
+    ]
+
+    positions = {
+        0,
+        1,
+        2,
+        4,
+        8,
+        16,
+        32,
+        64,
+        len(valid) // 4,
+        len(valid) // 2,
+        len(valid) - 1,
+    }
+    for token in (
+        b'target triple',
+        b'define void',
+        b'entry:',
+        b'!nvvm.annotations',
+        b'!nvvmir.version',
+        b'!0 =',
+        b'!1 =',
+    ):
+        positions.add(valid.index(token))
+        positions.add(valid.index(token) + max(1, len(token) // 2))
+    for index, position in enumerate(sorted(p for p in positions if 0 <= p < len(valid))):
+        cases.append(
+            case_entry(
+                f"text-truncate-{index:02d}-at-{position}",
+                valid[:position],
+                marker,
+                "lazy" if index % 5 == 0 else "eager",
+            )
+        )
+
+    mutations = [
+        (
+            "text-embedded-nul-mid",
+            valid[: len(valid) // 2] + b"\x00" + marker.encode() + valid[len(valid) // 2 :],
+        ),
+        ("text-leading-nul-and-garbage", b"\x00\xff\xfe" + marker.encode() + valid),
+        ("text-trailing-nul-garbage", valid + b"\x00\xff" + marker.encode()),
+        (
+            "text-invalid-utf8-triple",
+            replace_once(valid, b"nvptx64-nvidia-cuda", b"nvptx64-\xff-nvidia-cuda"),
+        ),
+        (
+            "text-undefined-annotation-node",
+            replace_once(valid, b"!nvvm.annotations = !{!0}", b"!nvvm.annotations = !{!999}"),
+        ),
+        (
+            "text-metadata-self-cycle",
+            replace_once(valid, b'!0 = !{ptr @kernel_ATTACK_CONTROL, !"kernel", i32 1}', b"!0 = !{!0}"),
+        ),
+        (
+            "text-duplicate-metadata-definition",
+            valid + b'\n!0 = !{ptr @kernel_ATTACK_CONTROL, !"kernel", i32 1}\n',
+        ),
+        (
+            "text-invalid-version-width",
+            replace_once(valid, b"!1 = !{i32 2, i32 0, i32 3, i32 2}", b"!1 = !{i64 2, i64 0, i64 3, i64 2}"),
+        ),
+        (
+            "text-invalid-kernel-annotation-value",
+            replace_once(valid, b'!"kernel", i32 1', b'!"kernel", i32 4294967296'),
+        ),
+        (
+            "text-malformed-function-body",
+            replace_once(valid, b"entry:\n  ret void", b"entry:\n  %x = add i32 1\n  ret void"),
+        ),
+        (
+            "text-unclosed-metadata-list",
+            replace_once(valid, b"!nvvm.annotations = !{!0}", b"!nvvm.annotations = !{!0"),
+        ),
+        (
+            "text-deep-metadata-nesting",
+            valid + (b"\n!77 = !{" * 48) + b"i32 1" + (b"}" * 48) + b"\n",
+        ),
+        (
+            "text-long-identifier-4096",
+            module_text("kernel_" + ("X" * 4096)),
+        ),
+        (
+            "text-random-bounded-512",
+            bytes(((index * 73 + 19) % 256) for index in range(512)),
+        ),
+    ]
+    for index, (name, data) in enumerate(mutations):
+        cases.append(case_entry(name, data, marker, "lazy" if index % 4 == 1 else "eager"))
+    return cases
+
+
+def build_bitcode_cases(workdir: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    llvm_as = shutil.which("llvm-as")
+    metadata: dict[str, Any] = {"llvm_as": llvm_as, "available": bool(llvm_as)}
+    if not llvm_as:
+        return [], metadata
+    source = workdir / "attack-valid.ll"
+    bitcode = workdir / "attack-valid.bc"
+    source.write_bytes(module_text("kernel_BITCODE_ATTACK_CONTROL"))
+    completed = subprocess.run(
+        [llvm_as, str(source), "-o", str(bitcode)],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    metadata.update(
+        {
+            "returncode": completed.returncode,
+            "stdout": completed.stdout[-2000:],
+            "stderr": completed.stderr[-2000:],
+        }
+    )
+    if completed.returncode != 0 or not bitcode.is_file():
+        return [], metadata
