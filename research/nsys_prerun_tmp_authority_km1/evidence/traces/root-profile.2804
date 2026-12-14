@@ -1,3 +1,8 @@
-mmap(0x7f9748000000, 67108864, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f9748000000
+mmap(0x7f198c000000, 67108864, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f198c000000
+epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=878607096, u64=878607096}}) = 0
+epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_DEL, 7<TCP:[127.0.0.1:42323->127.0.0.1:41510]>, 0x7f19a83f5900) = 0
+close(7<TCP:[127.0.0.1:42323->127.0.0.1:41510]>) = 0
+epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=878607096, u64=878607096}}) = 0
+close(6<TCP:[0.0.0.0:42323]>)           = 0
 exit(0)                                 = ?
 +++ exited with 0 +++

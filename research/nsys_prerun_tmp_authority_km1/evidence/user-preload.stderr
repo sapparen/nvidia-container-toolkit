@@ -1,2 +1,2 @@
 The NVDT_INJECTION_CONFIG_PATH environment variable was not set!
-strace: Can't fopen '/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit/research/nsys_prerun_tmp_authority_km1/evidence/traces/user-preload.2848': Permission denied
+strace: Can't fopen '/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit/research/nsys_prerun_tmp_authority_km1/evidence/traces/user-preload.2825': Permission denied

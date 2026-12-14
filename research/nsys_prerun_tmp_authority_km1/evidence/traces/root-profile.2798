@@ -1,10 +1,311 @@
-mmap(NULL, 134217728, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f71fc000000
-write(1</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit/research/nsys_prerun_tmp_authority_km1/evidence/root-profile.stdout>, "Collecting data...\nGenerating '/tmp/nsys-root/nsys-report-da6c.qdstrm'\n\r[1/1] [0%                          ] nsys-prerun-root-profile.nsys-rep", 142) = 142
-write(1</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit/research/nsys_prerun_tmp_authority_km1/evidence/root-profile.stdout>, "\r[1/1] [0%                          ] nsys-prerun-root-profile.nsys-rep", 71) = 71
-write(1</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit/research/nsys_prerun_tmp_authority_km1/evidence/root-profile.stdout>, "\r[1/1] [======35%                   ] nsys-prerun-root-profile.nsys-rep", 71) = 71
-write(1</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit/research/nsys_prerun_tmp_authority_km1/evidence/root-profile.stdout>, "\r[1/1] [====================85%     ] nsys-prerun-root-profile.nsys-rep", 71) = 71
-write(1</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit/research/nsys_prerun_tmp_authority_km1/evidence/root-profile.stdout>, "\r[1/1] [========================99% ] nsys-prerun-root-profile.nsys-rep", 71) = 71
-write(1</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit/research/nsys_prerun_tmp_authority_km1/evidence/root-profile.stdout>, "\r[1/1] [========================100%] nsys-prerun-root-profile.nsys-rep", 71) = 71
-write(1</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit/research/nsys_prerun_tmp_authority_km1/evidence/root-profile.stdout>, "\n", 1) = 1
-exit(0)                                 = ?
+close(21<pipe:[21548]>)                 = 0
+close(16<anon_inode:[eventpoll]>)       = 0
+epoll_create1(EPOLL_CLOEXEC)            = 16<anon_inode:[eventpoll]>
+close(17<anon_inode:[timerfd]>)         = 0
+timerfd_create(CLOCK_MONOTONIC, TFD_CLOEXEC) = 17<anon_inode:[timerfd]>
+close(15<anon_inode:[eventfd]>)         = 0
+eventfd2(0, EFD_CLOEXEC|EFD_NONBLOCK)   = 15<anon_inode:[eventfd]>
+epoll_ctl(16<anon_inode:[eventpoll]>, EPOLL_CTL_ADD, 15<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=1140960600, u64=140291952717144}}) = 0
+write(15<anon_inode:[eventfd]>, "\1\0\0\0\0\0\0\0", 8) = 8
+epoll_ctl(16<anon_inode:[eventpoll]>, EPOLL_CTL_ADD, 17<anon_inode:[timerfd]>, {events=EPOLLIN|EPOLLERR, data={u32=1140960612, u64=140291952717156}}) = 0
+timerfd_settime(17<anon_inode:[timerfd]>, 0, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=300, tv_nsec=0}}, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=0, tv_nsec=0}}) = 0
+dup2(13</dev/null<char 1:3>>, 0</dev/null<char 1:3>>) = 0</dev/null<char 1:3>>
+dup2(14</dev/null<char 1:3>>, 1</dev/null<char 1:3>>) = 1</dev/null<char 1:3>>
+dup2(18</dev/null<char 1:3>>, 2</dev/null<char 1:3>>) = 2</dev/null<char 1:3>>
+openat(AT_FDCWD</>, "/dev/fd", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 21</proc/2798/fd>
+fstat(21</proc/2798/fd>, {st_mode=S_IFDIR|0500, st_size=23, ...}) = 0
+getdents64(21</proc/2798/fd>, 0x7f983c054c90 /* 25 entries */, 32768) = 600
+close(3</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>) = 0
+close(4<pipe:[17334]>)                  = 0
+close(5<anon_inode:[eventfd]>)          = 0
+close(6</dev/null<char 1:3>>)           = 0
+close(7</dev/null<char 1:3>>)           = 0
+close(8<anon_inode:[eventpoll]>)        = 0
+close(9<anon_inode:[timerfd]>)          = 0
+close(10<TCP:[0.0.0.0:38779]>)          = 0
+close(11<pipe:[17334]>)                 = 0
+close(12<TCP:[127.0.0.1:38779->127.0.0.1:60430]>) = 0
+close(13</dev/null<char 1:3>>)          = 0
+close(14</dev/null<char 1:3>>)          = 0
+close(15<anon_inode:[eventfd]>)         = 0
+close(16<anon_inode:[eventpoll]>)       = 0
+close(17<anon_inode:[timerfd]>)         = 0
+close(18</dev/null<char 1:3>>)          = 0
+close(19<pipe:[18841]>)                 = 0
+close(20<pipe:[18841]>)                 = 0
+getdents64(21</proc/2798/fd>, 0x7f983c054c90 /* 0 entries */, 32768) = 0
+close(21</proc/2798/fd>)                = 0
+execve("/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys", ["/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys", "--start-import-server"], 0x7f984408c070 /* 62 vars */) = 0
+mmap(NULL, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f19abc02000
+readlinkat(AT_FDCWD</>, "/proc/self/exe", "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys", 4096) = 85
+access("/etc/ld.so.preload", R_OK)      = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/glibc-hwcaps/x86-64-v4/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+newfstatat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/glibc-hwcaps/x86-64-v4/", 0x7fff25707640, 0) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/glibc-hwcaps/x86-64-v3/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+newfstatat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/glibc-hwcaps/x86-64-v3/", 0x7fff25707640, 0) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/glibc-hwcaps/x86-64-v2/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+newfstatat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/glibc-hwcaps/x86-64-v2/", 0x7fff25707640, 0) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+newfstatat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0
+openat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC) = 3</etc/ld.so.cache>
+fstat(3</etc/ld.so.cache>, {st_mode=S_IFREG|0644, st_size=38464, ...}) = 0
+mmap(NULL, 38464, PROT_READ, MAP_PRIVATE, 3</etc/ld.so.cache>, 0) = 0x7f19abbf8000
+close(3</etc/ld.so.cache>)              = 0
+openat(AT_FDCWD</>, "/lib/x86_64-linux-gnu/libpthread.so.0", O_RDONLY|O_CLOEXEC) = 3</usr/lib/x86_64-linux-gnu/libpthread.so.0>
+read(3</usr/lib/x86_64-linux-gnu/libpthread.so.0>, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0@\0\0\0\0\0\0\0H1\0\0\0\0\0\0\0\0\0\0@\08\0\v\0@\0\34\0\33\0\1\0\0\0\4\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\240\v\0\0\0\0\0\0\240\v\0\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\5\0\0\0\0\20\0\0\0\0\0\0\0\20\0\0\0\0\0\0\0\20\0\0\0\0\0\0\25\1\0\0\0\0\0\0\25\1\0\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0 \0\0\0\0\0\0\0 \0\0\0\0\0\0\0 \0\0\0\0\0\0\230\0\0\0\0\0\0\0\230\0\0\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\6\0\0\0\230-\0\0\0\0\0\0\230=\0\0\0\0\0\0\230=\0\0\0\0\0\0p\2\0\0\0\0\0\0x\2\0\0\0\0\0\0\0\20\0\0\0\0\0\0\2\0\0\0\6\0\0\0\250-\0\0\0\0\0\0\250=\0\0\0\0\0\0\250=\0\0\0\0\0\0 \2\0\0\0\0\0\0 \2\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0\250\2\0\0\0\0\0\0\250\2\0\0\0\0\0\0\250\2\0\0\0\0\0\0000\0\0\0\0\0\0\0000\0\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0\330\2\0\0\0\0\0\0\330\2\0\0\0\0\0\0\330\2\0\0\0\0\0\0D\0\0\0\0\0\0\0D\0\0\0\0\0\0\0\4\0\0\0\0\0\0\0S\345td\4\0\0\0\250\2\0\0\0\0\0\0\250\2\0\0\0\0\0\0\250\2\0\0\0\0\0\0000\0\0\0\0\0\0\0000\0\0\0\0\0\0\0\10\0\0\0\0\0\0\0"..., 832) = 832
+fstat(3</usr/lib/x86_64-linux-gnu/libpthread.so.0>, {st_mode=S_IFREG|0644, st_size=14408, ...}) = 0
+mmap(NULL, 16400, PROT_READ, MAP_PRIVATE|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libpthread.so.0>, 0) = 0x7f19abbf3000
+mmap(0x7f19abbf4000, 4096, PROT_READ|PROT_EXEC, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libpthread.so.0>, 0x1000) = 0x7f19abbf4000
+mmap(0x7f19abbf5000, 4096, PROT_READ, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libpthread.so.0>, 0x2000) = 0x7f19abbf5000
+mmap(0x7f19abbf6000, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libpthread.so.0>, 0x2000) = 0x7f19abbf6000
+close(3</usr/lib/x86_64-linux-gnu/libpthread.so.0>) = 0
+openat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/librt.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/librt.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/lib/x86_64-linux-gnu/librt.so.1", O_RDONLY|O_CLOEXEC) = 3</usr/lib/x86_64-linux-gnu/librt.so.1>
+read(3</usr/lib/x86_64-linux-gnu/librt.so.1>, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0@\0\0\0\0\0\0\0`1\0\0\0\0\0\0\0\0\0\0@\08\0\v\0@\0\37\0\36\0\1\0\0\0\4\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\320\10\0\0\0\0\0\0\320\10\0\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\5\0\0\0\0\20\0\0\0\0\0\0\0\20\0\0\0\0\0\0\0\20\0\0\0\0\0\0\301\2\0\0\0\0\0\0\301\2\0\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0 \0\0\0\0\0\0\0 \0\0\0\0\0\0\0 \0\0\0\0\0\0\270\1\0\0\0\0\0\0\270\1\0\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\6\0\0\0(-\0\0\0\0\0\0(=\0\0\0\0\0\0(=\0\0\0\0\0\0\340\2\0\0\0\0\0\0\350\2\0\0\0\0\0\0\0\20\0\0\0\0\0\0\2\0\0\0\6\0\0\08-\0\0\0\0\0\08=\0\0\0\0\0\08=\0\0\0\0\0\0\200\2\0\0\0\0\0\0\200\2\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0\250\2\0\0\0\0\0\0\250\2\0\0\0\0\0\0\250\2\0\0\0\0\0\0000\0\0\0\0\0\0\0000\0\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0\330\2\0\0\0\0\0\0\330\2\0\0\0\0\0\0\330\2\0\0\0\0\0\0D\0\0\0\0\0\0\0D\0\0\0\0\0\0\0\4\0\0\0\0\0\0\0S\345td\4\0\0\0\250\2\0\0\0\0\0\0\250\2\0\0\0\0\0\0\250\2\0\0\0\0\0\0000\0\0\0\0\0\0\0000\0\0\0\0\0\0\0\10\0\0\0\0\0\0\0"..., 832) = 832
+fstat(3</usr/lib/x86_64-linux-gnu/librt.so.1>, {st_mode=S_IFREG|0644, st_size=14624, ...}) = 0
+mmap(NULL, 16400, PROT_READ, MAP_PRIVATE|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/librt.so.1>, 0) = 0x7f19abbee000
+mmap(0x7f19abbef000, 4096, PROT_READ|PROT_EXEC, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/librt.so.1>, 0x1000) = 0x7f19abbef000
+mmap(0x7f19abbf0000, 4096, PROT_READ, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/librt.so.1>, 0x2000) = 0x7f19abbf0000
+mmap(0x7f19abbf1000, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/librt.so.1>, 0x2000) = 0x7f19abbf1000
+close(3</usr/lib/x86_64-linux-gnu/librt.so.1>) = 0
+openat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libdl.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libdl.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/lib/x86_64-linux-gnu/libdl.so.2", O_RDONLY|O_CLOEXEC) = 3</usr/lib/x86_64-linux-gnu/libdl.so.2>
+read(3</usr/lib/x86_64-linux-gnu/libdl.so.2>, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0@\0\0\0\0\0\0\0H1\0\0\0\0\0\0\0\0\0\0@\08\0\v\0@\0\34\0\33\0\1\0\0\0\4\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\7\0\0\0\0\0\0\0\7\0\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\5\0\0\0\0\20\0\0\0\0\0\0\0\20\0\0\0\0\0\0\0\20\0\0\0\0\0\0\25\1\0\0\0\0\0\0\25\1\0\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0 \0\0\0\0\0\0\0 \0\0\0\0\0\0\0 \0\0\0\0\0\0\230\0\0\0\0\0\0\0\230\0\0\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\6\0\0\0\230-\0\0\0\0\0\0\230=\0\0\0\0\0\0\230=\0\0\0\0\0\0p\2\0\0\0\0\0\0x\2\0\0\0\0\0\0\0\20\0\0\0\0\0\0\2\0\0\0\6\0\0\0\250-\0\0\0\0\0\0\250=\0\0\0\0\0\0\250=\0\0\0\0\0\0 \2\0\0\0\0\0\0 \2\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0\250\2\0\0\0\0\0\0\250\2\0\0\0\0\0\0\250\2\0\0\0\0\0\0000\0\0\0\0\0\0\0000\0\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0\330\2\0\0\0\0\0\0\330\2\0\0\0\0\0\0\330\2\0\0\0\0\0\0D\0\0\0\0\0\0\0D\0\0\0\0\0\0\0\4\0\0\0\0\0\0\0S\345td\4\0\0\0\250\2\0\0\0\0\0\0\250\2\0\0\0\0\0\0\250\2\0\0\0\0\0\0000\0\0\0\0\0\0\0000\0\0\0\0\0\0\0\10\0\0\0\0\0\0\0"..., 832) = 832
+fstat(3</usr/lib/x86_64-linux-gnu/libdl.so.2>, {st_mode=S_IFREG|0644, st_size=14408, ...}) = 0
+mmap(NULL, 16400, PROT_READ, MAP_PRIVATE|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libdl.so.2>, 0) = 0x7f19abbe9000
+mmap(0x7f19abbea000, 4096, PROT_READ|PROT_EXEC, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libdl.so.2>, 0x1000) = 0x7f19abbea000
+mmap(0x7f19abbeb000, 4096, PROT_READ, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libdl.so.2>, 0x2000) = 0x7f19abbeb000
+mmap(0x7f19abbec000, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libdl.so.2>, 0x2000) = 0x7f19abbec000
+close(3</usr/lib/x86_64-linux-gnu/libdl.so.2>) = 0
+openat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libutil.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libutil.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/lib/x86_64-linux-gnu/libutil.so.1", O_RDONLY|O_CLOEXEC) = 3</usr/lib/x86_64-linux-gnu/libutil.so.1>
+read(3</usr/lib/x86_64-linux-gnu/libutil.so.1>, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0@\0\0\0\0\0\0\0H1\0\0\0\0\0\0\0\0\0\0@\08\0\v\0@\0\34\0\33\0\1\0\0\0\4\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\370\5\0\0\0\0\0\0\370\5\0\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\5\0\0\0\0\20\0\0\0\0\0\0\0\20\0\0\0\0\0\0\0\20\0\0\0\0\0\0\25\1\0\0\0\0\0\0\25\1\0\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0 \0\0\0\0\0\0\0 \0\0\0\0\0\0\0 \0\0\0\0\0\0\230\0\0\0\0\0\0\0\230\0\0\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\6\0\0\0\230-\0\0\0\0\0\0\230=\0\0\0\0\0\0\230=\0\0\0\0\0\0p\2\0\0\0\0\0\0x\2\0\0\0\0\0\0\0\20\0\0\0\0\0\0\2\0\0\0\6\0\0\0\250-\0\0\0\0\0\0\250=\0\0\0\0\0\0\250=\0\0\0\0\0\0 \2\0\0\0\0\0\0 \2\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0\250\2\0\0\0\0\0\0\250\2\0\0\0\0\0\0\250\2\0\0\0\0\0\0000\0\0\0\0\0\0\0000\0\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0\330\2\0\0\0\0\0\0\330\2\0\0\0\0\0\0\330\2\0\0\0\0\0\0D\0\0\0\0\0\0\0D\0\0\0\0\0\0\0\4\0\0\0\0\0\0\0S\345td\4\0\0\0\250\2\0\0\0\0\0\0\250\2\0\0\0\0\0\0\250\2\0\0\0\0\0\0000\0\0\0\0\0\0\0000\0\0\0\0\0\0\0\10\0\0\0\0\0\0\0"..., 832) = 832
+fstat(3</usr/lib/x86_64-linux-gnu/libutil.so.1>, {st_mode=S_IFREG|0644, st_size=14408, ...}) = 0
+mmap(NULL, 16400, PROT_READ, MAP_PRIVATE|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libutil.so.1>, 0) = 0x7f19abbe4000
+mmap(0x7f19abbe5000, 4096, PROT_READ|PROT_EXEC, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libutil.so.1>, 0x1000) = 0x7f19abbe5000
+mmap(0x7f19abbe6000, 4096, PROT_READ, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libutil.so.1>, 0x2000) = 0x7f19abbe6000
+mmap(0x7f19abbe7000, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libutil.so.1>, 0x2000) = 0x7f19abbe7000
+close(3</usr/lib/x86_64-linux-gnu/libutil.so.1>) = 0
+openat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libdw.so.1", O_RDONLY|O_CLOEXEC) = 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libdw.so.1>
+read(3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libdw.so.1>, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0@\0\0\0\0\0\0\0\340\231\n\0\0\0\0\0\0\0\0\0@\08\0\f\0@\0 \0\37\0\1\0\0\0\4\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\210W\1\0\0\0\0\0\210W\1\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\5\0\0\0\0`\1\0\0\0\0\0\0`\1\0\0\0\0\0\0`\1\0\0\0\0\09\244\5\0\0\0\0\09\244\5\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0\20\7\0\0\0\0\0\0\20\7\0\0\0\0\0\0\20\7\0\0\0\0\0\330\356\2\0\0\0\0\0\330\356\2\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\6\0\0\0\0\t\n\0\0\0\0\0\0\t\n\0\0\0\0\0\0\t\n\0\0\0\0\0\216\217\0\0\0\0\0\0000\225\0\0\0\0\0\0\0\20\0\0\0\0\0\0\2\0\0\0\6\0\0\0h\207\n\0\0\0\0\0h\207\n\0\0\0\0\0h\207\n\0\0\0\0\0p\2\0\0\0\0\0\0p\2\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0\340\2\0\0\0\0\0\0\340\2\0\0\0\0\0\0\340\2\0\0\0\0\0\0$\0\0\0\0\0\0\0$\0\0\0\0\0\0\0\4\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0\250\376\t\0\0\0\0\0\250\376\t\0\0\0\0\0\250\376\t\0\0\0\0\0000\0\0\0\0\0\0\0000\0\0\0\0\0\0\0\10\0\0\0\0\0\0\0\7\0\0\0\4\0\0\0\0\t\n\0\0\0\0\0\0\t\n\0\0\0\0\0\0\t\n\0\0\0\0\0\10\0\0\0\0\0\0\0\220\0\0\0\0\0\0\0\10\0\0\0\0\0\0\0"..., 832) = 832
+fstat(3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libdw.so.1>, {st_mode=S_IFREG|0755, st_size=696800, ...}) = 0
+mmap(NULL, 695856, PROT_READ, MAP_PRIVATE|MAP_DENYWRITE, 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libdw.so.1>, 0) = 0x7f19abb3a000
+mmap(0x7f19abb50000, 372736, PROT_READ|PROT_EXEC, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libdw.so.1>, 0x16000) = 0x7f19abb50000
+mmap(0x7f19abbab000, 192512, PROT_READ, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libdw.so.1>, 0x71000) = 0x7f19abbab000
+mmap(0x7f19abbda000, 40960, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libdw.so.1>, 0xa0000) = 0x7f19abbda000
+close(3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libdw.so.1>) = 0
+openat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libcrypto.so.3", O_RDONLY|O_CLOEXEC) = 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libcrypto.so.3>
+read(3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libcrypto.so.3>, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\300\311\16\0\0\0\0\0@\0\0\0\0\0\0\0\0\346n\0\0\0\0\0\0\0\0\0@\08\0\10\0@\0$\0#\0\1\0\0\0\4\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\200\273\16\0\0\0\0\0\200\273\16\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\5\0\0\0\0\300\16\0\0\0\0\0\0\300\16\0\0\0\0\0\0\300\16\0\0\0\0\0\325\2317\0\0\0\0\0\325\2317\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0`F\0\0\0\0\0\0`F\0\0\0\0\0\0`F\0\0\0\0\0`W\23\0\0\0\0\0`W\23\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\6\0\0\0000\303Y\0\0\0\0\0000\323Y\0\0\0\0\0000\323Y\0\0\0\0\0\0\353\7\0\0\0\0\0\260\34\10\0\0\0\0\0\0\20\0\0\0\0\0\0\2\0\0\0\6\0\0\0\240|a\0\0\0\0\0\240\214a\0\0\0\0\0\240\214a\0\0\0\0\0@\2\0\0\0\0\0\0@\2\0\0\0\0\0\0\10\0\0\0\0\0\0\0P\345td\4\0\0\0|\260O\0\0\0\0\0|\260O\0\0\0\0\0|\260O\0\0\0\0\0\264\217\1\0\0\0\0\0\264\217\1\0\0\0\0\0\4\0\0\0\0\0\0\0Q\345td\6\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\20\0\0\0\0\0\0\0R\345td\4\0\0\0000\303Y\0\0\0\0\0000\323Y\0\0\0\0\0000\323Y\0\0\0\0\0\320\274\7\0\0\0\0\0\320\274\7\0\0\0\0\0\1\0\0\0\0\0\0\0"..., 832) = 832
+fstat(3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libcrypto.so.3>, {st_mode=S_IFREG|0755, st_size=7270144, ...}) = 0
+mmap(NULL, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f19abb38000
+mmap(NULL, 6418400, PROT_READ, MAP_PRIVATE|MAP_DENYWRITE, 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libcrypto.so.3>, 0) = 0x7f19ab400000
+mmap(0x7f19ab4ec000, 3645440, PROT_READ|PROT_EXEC, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libcrypto.so.3>, 0xec000) = 0x7f19ab4ec000
+mmap(0x7f19ab866000, 1269760, PROT_READ, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libcrypto.so.3>, 0x466000) = 0x7f19ab866000
+mmap(0x7f19ab99d000, 520192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libcrypto.so.3>, 0x59c000) = 0x7f19ab99d000
+mmap(0x7f19aba1c000, 12256, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_ANONYMOUS, -1, 0) = 0x7f19aba1c000
+close(3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libcrypto.so.3>) = 0
+openat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libssl.so.3", O_RDONLY|O_CLOEXEC) = 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libssl.so.3>
+read(3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libssl.so.3>, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\360c\2\0\0\0\0\0@\0\0\0\0\0\0\0Pi\23\0\0\0\0\0\0\0\0\0@\08\0\10\0@\0\36\0\35\0\1\0\0\0\4\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\3700\2\0\0\0\0\0\3700\2\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\5\0\0\0\0@\2\0\0\0\0\0\0@\2\0\0\0\0\0\0@\2\0\0\0\0\0QH\n\0\0\0\0\0QH\n\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0\220\f\0\0\0\0\0\0\220\f\0\0\0\0\0\0\220\f\0\0\0\0\0<0\3\0\0\0\0\0<0\3\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\6\0\0\0000\311\17\0\0\0\0\0000\331\17\0\0\0\0\0000\331\17\0\0\0\0\0\4\320\0\0\0\0\0\0\30\320\0\0\0\0\0\0\0\20\0\0\0\0\0\0\2\0\0\0\6\0\0\0PM\20\0\0\0\0\0P]\20\0\0\0\0\0P]\20\0\0\0\0\0P\2\0\0\0\0\0\0P\2\0\0\0\0\0\0\10\0\0\0\0\0\0\0P\345td\4\0\0\0\244\266\r\0\0\0\0\0\244\266\r\0\0\0\0\0\244\266\r\0\0\0\0\0LK\0\0\0\0\0\0LK\0\0\0\0\0\0\4\0\0\0\0\0\0\0Q\345td\6\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\20\0\0\0\0\0\0\0R\345td\4\0\0\0000\311\17\0\0\0\0\0000\331\17\0\0\0\0\0000\331\17\0\0\0\0\0\320\206\0\0\0\0\0\0\320\206\0\0\0\0\0\0\1\0\0\0\0\0\0\0"..., 832) = 832
+fstat(3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libssl.so.3>, {st_mode=S_IFREG|0755, st_size=1274064, ...}) = 0
+mmap(NULL, 1091912, PROT_READ, MAP_PRIVATE|MAP_DENYWRITE, 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libssl.so.3>, 0) = 0x7f19aba2d000
+mmap(0x7f19aba51000, 675840, PROT_READ|PROT_EXEC, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libssl.so.3>, 0x24000) = 0x7f19aba51000
+mmap(0x7f19abaf6000, 212992, PROT_READ, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libssl.so.3>, 0xc9000) = 0x7f19abaf6000
+mmap(0x7f19abb2a000, 57344, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libssl.so.3>, 0xfc000) = 0x7f19abb2a000
+close(3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libssl.so.3>) = 0
+openat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libm.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libm.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/lib/x86_64-linux-gnu/libm.so.6", O_RDONLY|O_CLOEXEC) = 3</usr/lib/x86_64-linux-gnu/libm.so.6>
+read(3</usr/lib/x86_64-linux-gnu/libm.so.6>, "\177ELF\2\1\1\3\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0@\0\0\0\0\0\0\0h\201\16\0\0\0\0\0\0\0\0\0@\08\0\v\0@\0\37\0\36\0\1\0\0\0\4\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\350\366\0\0\0\0\0\0\350\366\0\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\5\0\0\0\0\0\1\0\0\0\0\0\0\0\1\0\0\0\0\0\0\0\1\0\0\0\0\0\265\343\7\0\0\0\0\0\265\343\7\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0\360\10\0\0\0\0\0\0\360\10\0\0\0\0\0\0\360\10\0\0\0\0\0P\177\5\0\0\0\0\0P\177\5\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\6\0\0\0\0|\16\0\0\0\0\0\0|\16\0\0\0\0\0\0|\16\0\0\0\0\0\f\4\0\0\0\0\0\0\30\4\0\0\0\0\0\0\0\20\0\0\0\0\0\0\2\0\0\0\6\0\0\0\20|\16\0\0\0\0\0\20|\16\0\0\0\0\0\20|\16\0\0\0\0\0\220\2\0\0\0\0\0\0\220\2\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0\250\2\0\0\0\0\0\0\250\2\0\0\0\0\0\0\250\2\0\0\0\0\0\0000\0\0\0\0\0\0\0000\0\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0\330\2\0\0\0\0\0\0\330\2\0\0\0\0\0\0\330\2\0\0\0\0\0\0D\0\0\0\0\0\0\0D\0\0\0\0\0\0\0\4\0\0\0\0\0\0\0S\345td\4\0\0\0\250\2\0\0\0\0\0\0\250\2\0\0\0\0\0\0\250\2\0\0\0\0\0\0000\0\0\0\0\0\0\0000\0\0\0\0\0\0\0\10\0\0\0\0\0\0\0"..., 832) = 832
+fstat(3</usr/lib/x86_64-linux-gnu/libm.so.6>, {st_mode=S_IFREG|0644, st_size=952616, ...}) = 0
+mmap(NULL, 950296, PROT_READ, MAP_PRIVATE|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libm.so.6>, 0) = 0x7f19ab317000
+mmap(0x7f19ab327000, 520192, PROT_READ|PROT_EXEC, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libm.so.6>, 0x10000) = 0x7f19ab327000
+mmap(0x7f19ab3a6000, 360448, PROT_READ, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libm.so.6>, 0x8f000) = 0x7f19ab3a6000
+mmap(0x7f19ab3fe000, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libm.so.6>, 0xe7000) = 0x7f19ab3fe000
+close(3</usr/lib/x86_64-linux-gnu/libm.so.6>) = 0
+openat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libcap.so.2", O_RDONLY|O_CLOEXEC) = 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libcap.so.2>
+read(3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libcap.so.2>, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0@z\0\0\0\0\0\0@\0\0\0\0\0\0\0\300\243\0\0\0\0\0\0\0\0\0\0@\08\0\r\0@\0\36\0\35\0\6\0\0\0\4\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0\330\2\0\0\0\0\0\0\330\2\0\0\0\0\0\0\10\0\0\0\0\0\0\0\3\0\0\0\4\0\0\0\340\205\0\0\0\0\0\0\340\205\0\0\0\0\0\0\340\205\0\0\0\0\0\0\34\0\0\0\0\0\0\0\34\0\0\0\0\0\0\0\20\0\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\08$\0\0\0\0\0\08$\0\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\5\0\0\0\0000\0\0\0\0\0\0\0000\0\0\0\0\0\0\0000\0\0\0\0\0\0\315M\0\0\0\0\0\0\315M\0\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0\200\0\0\0\0\0\0\0\200\0\0\0\0\0\0\0\200\0\0\0\0\0\0\20\32\0\0\0\0\0\0\20\32\0\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\6\0\0\0\240\234\0\0\0\0\0\0\240\254\0\0\0\0\0\0\240\254\0\0\0\0\0\0\340\5\0\0\0\0\0\0\370\5\0\0\0\0\0\0\0\20\0\0\0\0\0\0\2\0\0\0\6\0\0\0\10\236\0\0\0\0\0\0\10\256\0\0\0\0\0\0\10\256\0\0\0\0\0\0\320\1\0\0\0\0\0\0\320\1\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0\30\3\0\0\0\0\0\0\30\3\0\0\0\0\0\0\30\3\0\0\0\0\0\0 \0\0\0\0\0\0\0 \0\0\0\0\0\0\0\10\0\0\0\0\0\0\0"..., 832) = 832
+fstat(3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libcap.so.2>, {st_mode=S_IFREG|0755, st_size=43840, ...}) = 0
+mmap(NULL, 45720, PROT_READ, MAP_PRIVATE|MAP_DENYWRITE, 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libcap.so.2>, 0) = 0x7f19aba21000
+mmap(0x7f19aba24000, 20480, PROT_READ|PROT_EXEC, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libcap.so.2>, 0x3000) = 0x7f19aba24000
+mmap(0x7f19aba29000, 8192, PROT_READ, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libcap.so.2>, 0x8000) = 0x7f19aba29000
+mmap(0x7f19aba2b000, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libcap.so.2>, 0x9000) = 0x7f19aba2b000
+close(3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libcap.so.2>) = 0
+openat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libbpf.so.1", O_RDONLY|O_CLOEXEC) = 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libbpf.so.1.3.0>
+read(3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libbpf.so.1.3.0>, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0@\0\0\0\0\0\0\0\320J\7\0\0\0\0\0\0\0\0\0@\08\0\v\0@\0\36\0\35\0\1\0\0\0\4\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\10\266\0\0\0\0\0\0\10\266\0\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\5\0\0\0\0\300\0\0\0\0\0\0\0\300\0\0\0\0\0\0\0\300\0\0\0\0\0\0\371\210\4\0\0\0\0\0\371\210\4\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0P\5\0\0\0\0\0\0P\5\0\0\0\0\0\0P\5\0\0\0\0\0H\277\1\0\0\0\0\0H\277\1\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\6\0\0\0p\35\7\0\0\0\0\0p\35\7\0\0\0\0\0p\35\7\0\0\0\0\0\30,\0\0\0\0\0\0\320,\0\0\0\0\0\0\0\20\0\0\0\0\0\0\2\0\0\0\6\0\0\0`=\7\0\0\0\0\0`=\7\0\0\0\0\0`=\7\0\0\0\0\0`\2\0\0\0\0\0\0`\2\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0\250\2\0\0\0\0\0\0\250\2\0\0\0\0\0\0\250\2\0\0\0\0\0\0$\0\0\0\0\0\0\0$\0\0\0\0\0\0\0\4\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0\30\17\7\0\0\0\0\0\30\17\7\0\0\0\0\0\30\17\7\0\0\0\0\0000\0\0\0\0\0\0\0000\0\0\0\0\0\0\0\10\0\0\0\0\0\0\0S\345td\4\0\0\0\30\17\7\0\0\0\0\0\30\17\7\0\0\0\0\0\30\17\7\0\0\0\0\0000\0\0\0\0\0\0\0000\0\0\0\0\0\0\0\10\0\0\0\0\0\0\0"..., 832) = 832
+fstat(3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libbpf.so.1.3.0>, {st_mode=S_IFREG|0755, st_size=479824, ...}) = 0
+mmap(NULL, 477760, PROT_READ, MAP_PRIVATE|MAP_DENYWRITE, 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libbpf.so.1.3.0>, 0) = 0x7f19ab2a2000
+mmap(0x7f19ab2ae000, 299008, PROT_READ|PROT_EXEC, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libbpf.so.1.3.0>, 0xc000) = 0x7f19ab2ae000
+mmap(0x7f19ab2f7000, 114688, PROT_READ, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libbpf.so.1.3.0>, 0x55000) = 0x7f19ab2f7000
+mmap(0x7f19ab313000, 16384, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libbpf.so.1.3.0>, 0x71000) = 0x7f19ab313000
+close(3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libbpf.so.1.3.0>) = 0
+openat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libelf.so.1", O_RDONLY|O_CLOEXEC) = 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libelf.so.1>
+read(3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libelf.so.1>, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0@\0\0\0\0\0\0\0\230\222\2\0\0\0\0\0\0\0\0\0@\08\0\f\0@\0\37\0\36\0\1\0\0\0\4\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\3501\0\0\0\0\0\0\3501\0\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\5\0\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0M\267\1\0\0\0\0\0M\267\1\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0\0\2\0\0\0\0\0\0\0\2\0\0\0\0\0\0\0\2\0\0\0\0\0\330\204\0\0\0\0\0\0\330\204\0\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\6\0\0\0\20\212\2\0\0\0\0\0\20\232\2\0\0\0\0\0\20\232\2\0\0\0\0\0@\7\0\0\0\0\0\0P\7\0\0\0\0\0\0\0\20\0\0\0\0\0\0\2\0\0\0\6\0\0\0P\215\2\0\0\0\0\0P\235\2\0\0\0\0\0P\235\2\0\0\0\0\0`\2\0\0\0\0\0\0`\2\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0\340\2\0\0\0\0\0\0\340\2\0\0\0\0\0\0\340\2\0\0\0\0\0\0$\0\0\0\0\0\0\0$\0\0\0\0\0\0\0\4\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0\250\204\2\0\0\0\0\0\250\204\2\0\0\0\0\0\250\204\2\0\0\0\0\0000\0\0\0\0\0\0\0000\0\0\0\0\0\0\0\10\0\0\0\0\0\0\0\7\0\0\0\4\0\0\0\20\212\2\0\0\0\0\0\20\232\2\0\0\0\0\0\20\232\2\0\0\0\0\0\0\0\0\0\0\0\0\0\4\0\0\0\0\0\0\0\4\0\0\0\0\0\0\0"..., 832) = 832
+fstat(3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libelf.so.1>, {st_mode=S_IFREG|0755, st_size=170584, ...}) = 0
+mmap(NULL, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f19aba1f000
+mmap(NULL, 172384, PROT_READ, MAP_PRIVATE|MAP_DENYWRITE, 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libelf.so.1>, 0) = 0x7f19ab277000
+mmap(0x7f19ab27b000, 114688, PROT_READ|PROT_EXEC, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libelf.so.1>, 0x4000) = 0x7f19ab27b000
+mmap(0x7f19ab297000, 36864, PROT_READ, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libelf.so.1>, 0x20000) = 0x7f19ab297000
+mmap(0x7f19ab2a0000, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libelf.so.1>, 0x28000) = 0x7f19ab2a0000
+close(3</tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libelf.so.1>) = 0
+openat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libgcc_s.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libgcc_s.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/lib/x86_64-linux-gnu/libgcc_s.so.1", O_RDONLY|O_CLOEXEC) = 3</usr/lib/x86_64-linux-gnu/libgcc_s.so.1>
+read(3</usr/lib/x86_64-linux-gnu/libgcc_s.so.1>, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0@\0\0\0\0\0\0\0000\303\2\0\0\0\0\0\0\0\0\0@\08\0\f\0@\0\37\0\36\0\1\0\0\0\4\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\3406\0\0\0\0\0\0\3406\0\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\5\0\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0U7\2\0\0\0\0\0U7\2\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0\200\2\0\0\0\0\0\0\200\2\0\0\0\0\0\0\200\2\0\0\0\0\0\0;\0\0\0\0\0\0\0;\0\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\6\0\0\0\220\275\2\0\0\0\0\0\220\315\2\0\0\0\0\0\220\315\2\0\0\0\0\0@\4\0\0\0\0\0\0\30\6\0\0\0\0\0\0\0\20\0\0\0\0\0\0\2\0\0\0\6\0\0\0\260\275\2\0\0\0\0\0\260\315\2\0\0\0\0\0\260\315\2\0\0\0\0\0\0\2\0\0\0\0\0\0\0\2\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0\340\2\0\0\0\0\0\0\340\2\0\0\0\0\0\0\340\2\0\0\0\0\0\0 \0\0\0\0\0\0\0 \0\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0\0\3\0\0\0\0\0\0\0\3\0\0\0\0\0\0\0\3\0\0\0\0\0\0\234\0\0\0\0\0\0\0\234\0\0\0\0\0\0\0\4\0\0\0\0\0\0\0\7\0\0\0\4\0\0\0\220\275\2\0\0\0\0\0\220\315\2\0\0\0\0\0\220\315\2\0\0\0\0\0\0\0\0\0\0\0\0\0\10\0\0\0\0\0\0\0\10\0\0\0\0\0\0\0"..., 832) = 832
+fstat(3</usr/lib/x86_64-linux-gnu/libgcc_s.so.1>, {st_mode=S_IFREG|0644, st_size=183024, ...}) = 0
+mmap(NULL, 185256, PROT_READ, MAP_PRIVATE|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libgcc_s.so.1>, 0) = 0x7f19ab249000
+mmap(0x7f19ab24d000, 147456, PROT_READ|PROT_EXEC, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libgcc_s.so.1>, 0x4000) = 0x7f19ab24d000
+mmap(0x7f19ab271000, 16384, PROT_READ, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libgcc_s.so.1>, 0x28000) = 0x7f19ab271000
+mmap(0x7f19ab275000, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libgcc_s.so.1>, 0x2b000) = 0x7f19ab275000
+close(3</usr/lib/x86_64-linux-gnu/libgcc_s.so.1>) = 0
+openat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/lib/x86_64-linux-gnu/libc.so.6", O_RDONLY|O_CLOEXEC) = 3</usr/lib/x86_64-linux-gnu/libc.so.6>
+read(3</usr/lib/x86_64-linux-gnu/libc.so.6>, "\177ELF\2\1\1\3\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\220\243\2\0\0\0\0\0@\0\0\0\0\0\0\0\20n \0\0\0\0\0\0\0\0\0@\08\0\16\0@\0@\0?\0\6\0\0\0\4\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0\20\3\0\0\0\0\0\0\20\3\0\0\0\0\0\0\10\0\0\0\0\0\0\0\3\0\0\0\4\0\0\0\340w\35\0\0\0\0\0\340w\35\0\0\0\0\0\340w\35\0\0\0\0\0\34\0\0\0\0\0\0\0\34\0\0\0\0\0\0\0\20\0\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\220s\2\0\0\0\0\0\220s\2\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\5\0\0\0\0\200\2\0\0\0\0\0\0\200\2\0\0\0\0\0\0\200\2\0\0\0\0\09\200\30\0\0\0\0\09\200\30\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0\20\33\0\0\0\0\0\0\20\33\0\0\0\0\0\0\20\33\0\0\0\0\0\342\340\4\0\0\0\0\0\342\340\4\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\6\0\0\0`\374\37\0\0\0\0\0`\f \0\0\0\0\0`\f \0\0\0\0\0hJ\0\0\0\0\0\0000!\1\0\0\0\0\0\0\20\0\0\0\0\0\0\2\0\0\0\6\0\0\0@) \0\0\0\0\0@9 \0\0\0\0\0@9 \0\0\0\0\0@\2\0\0\0\0\0\0@\2\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0P\3\0\0\0\0\0\0P\3\0\0\0\0\0\0P\3\0\0\0\0\0\0000\0\0\0\0\0\0\0000\0\0\0\0\0\0\0\10\0\0\0\0\0\0\0"..., 832) = 832
+pread64(3</usr/lib/x86_64-linux-gnu/libc.so.6>, "\6\0\0\0\4\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0\20\3\0\0\0\0\0\0\20\3\0\0\0\0\0\0\10\0\0\0\0\0\0\0\3\0\0\0\4\0\0\0\340w\35\0\0\0\0\0\340w\35\0\0\0\0\0\340w\35\0\0\0\0\0\34\0\0\0\0\0\0\0\34\0\0\0\0\0\0\0\20\0\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\220s\2\0\0\0\0\0\220s\2\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\5\0\0\0\0\200\2\0\0\0\0\0\0\200\2\0\0\0\0\0\0\200\2\0\0\0\0\09\200\30\0\0\0\0\09\200\30\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0\20\33\0\0\0\0\0\0\20\33\0\0\0\0\0\0\20\33\0\0\0\0\0\342\340\4\0\0\0\0\0\342\340\4\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\6\0\0\0`\374\37\0\0\0\0\0`\f \0\0\0\0\0`\f \0\0\0\0\0hJ\0\0\0\0\0\0000!\1\0\0\0\0\0\0\20\0\0\0\0\0\0\2\0\0\0\6\0\0\0@) \0\0\0\0\0@9 \0\0\0\0\0@9 \0\0\0\0\0@\2\0\0\0\0\0\0@\2\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0P\3\0\0\0\0\0\0P\3\0\0\0\0\0\0P\3\0\0\0\0\0\0000\0\0\0\0\0\0\0000\0\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0\200\3\0\0\0\0\0\0\200\3\0\0\0\0\0\0\200\3\0\0\0\0\0\0D\0\0\0\0\0\0\0D\0\0\0\0\0\0\0\4\0\0\0\0\0\0\0\7\0\0\0\4\0\0\0"..., 784, 64) = 784
+fstat(3</usr/lib/x86_64-linux-gnu/libc.so.6>, {st_mode=S_IFREG|0755, st_size=2129424, ...}) = 0
+pread64(3</usr/lib/x86_64-linux-gnu/libc.so.6>, "\6\0\0\0\4\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0\20\3\0\0\0\0\0\0\20\3\0\0\0\0\0\0\10\0\0\0\0\0\0\0\3\0\0\0\4\0\0\0\340w\35\0\0\0\0\0\340w\35\0\0\0\0\0\340w\35\0\0\0\0\0\34\0\0\0\0\0\0\0\34\0\0\0\0\0\0\0\20\0\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\220s\2\0\0\0\0\0\220s\2\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\5\0\0\0\0\200\2\0\0\0\0\0\0\200\2\0\0\0\0\0\0\200\2\0\0\0\0\09\200\30\0\0\0\0\09\200\30\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0\20\33\0\0\0\0\0\0\20\33\0\0\0\0\0\0\20\33\0\0\0\0\0\342\340\4\0\0\0\0\0\342\340\4\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\6\0\0\0`\374\37\0\0\0\0\0`\f \0\0\0\0\0`\f \0\0\0\0\0hJ\0\0\0\0\0\0000!\1\0\0\0\0\0\0\20\0\0\0\0\0\0\2\0\0\0\6\0\0\0@) \0\0\0\0\0@9 \0\0\0\0\0@9 \0\0\0\0\0@\2\0\0\0\0\0\0@\2\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0P\3\0\0\0\0\0\0P\3\0\0\0\0\0\0P\3\0\0\0\0\0\0000\0\0\0\0\0\0\0000\0\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0\200\3\0\0\0\0\0\0\200\3\0\0\0\0\0\0\200\3\0\0\0\0\0\0D\0\0\0\0\0\0\0D\0\0\0\0\0\0\0\4\0\0\0\0\0\0\0\7\0\0\0\4\0\0\0"..., 784, 64) = 784
+mmap(NULL, 2174352, PROT_READ, MAP_PRIVATE|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libc.so.6>, 0) = 0x7f19ab000000
+mmap(0x7f19ab028000, 1609728, PROT_READ|PROT_EXEC, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libc.so.6>, 0x28000) = 0x7f19ab028000
+mmap(0x7f19ab1b1000, 323584, PROT_READ, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libc.so.6>, 0x1b1000) = 0x7f19ab1b1000
+mmap(0x7f19ab200000, 24576, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libc.so.6>, 0x1ff000) = 0x7f19ab200000
+mmap(0x7f19ab206000, 52624, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_ANONYMOUS, -1, 0) = 0x7f19ab206000
+close(3</usr/lib/x86_64-linux-gnu/libc.so.6>) = 0
+mmap(NULL, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f19ab247000
+mmap(NULL, 28672, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f19ab240000
+openat(AT_FDCWD</>, "/sys/devices/system/cpu/online", O_RDONLY|O_CLOEXEC) = 3</sys/devices/system/cpu/online>
+read(3</sys/devices/system/cpu/online>, "0-3\n", 1024) = 4
+close(3</sys/devices/system/cpu/online>) = 0
+openat(AT_FDCWD</>, "/proc/2798/status", O_RDONLY) = 3</proc/2798/status>
+fstat(3</proc/2798/status>, {st_mode=S_IFREG|0444, st_size=0, ...}) = 0
+read(3</proc/2798/status>, "Name:\tnsys\nUmask:\t0000\nState:\tR (running)\nTgid:\t2798\nNgid:\t0\nPid:\t2798\nPPid:\t2777\nTracerPid:\t2763\nUid:\t0\t0\t0\t0\nGid:\t0\t0\t0\t0\nFDSize:\t64\nGroups:\t0 \nNStgid:\t2798\nNSpid:\t2798\nNSpgid:\t2777\nNSsid:\t2777\nKthread:\t0\nVmPeak:\t  105176 kB\nVmSize:\t  105176 kB\nVmLck:\t       0 kB\nVmPin:\t       0 kB\nVmHWM:\t   11924 kB\nVmRSS:\t   11924 kB\nRssAnon:\t    1736 kB\nRssFile:\t   10188 kB\nRssShmem:\t       0 kB\nVmData:\t   14268 kB\nVmStk:\t     132 kB\nVmExe:\t   54392 kB\nVmLib:\t    7428 kB\nVmPTE:\t     132 kB\nVmSwap:\t       0 kB\nHugetlbPa"..., 1024) = 1024
+close(3</proc/2798/status>)             = 0
+readlink("/proc/self/exe", "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys", 4096) = 85
+openat(AT_FDCWD</>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64//nvlog.config", O_RDONLY) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/root/nvlog.config", O_RDONLY) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/usr/lib/locale/locale-archive", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/locale-archive>
+fstat(3</usr/lib/locale/locale-archive>, {st_mode=S_IFREG|0644, st_size=3055776, ...}) = 0
+mmap(NULL, 3055776, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/locale-archive>, 0) = 0x7f19aac00000
+close(3</usr/lib/locale/locale-archive>) = 0
+openat(AT_FDCWD</>, "/usr/share/locale/locale.alias", O_RDONLY|O_CLOEXEC) = 3</etc/locale.alias>
+fstat(3</etc/locale.alias>, {st_mode=S_IFREG|0644, st_size=2996, ...}) = 0
+read(3</etc/locale.alias>, "# Locale name alias data base.\n# Copyright (C) 1996-2024 Free Software Foundation, Inc.\n#\n# This program is free software; you can redistribute it and/or modify\n# it under the terms of the GNU General Public License as published by\n# the Free Software Foundation; either version 2, or (at your option)\n# any later version.\n#\n# This program is distributed in the hope that it will be useful,\n# but WITHOUT ANY WARRANTY; without even the implied warranty of\n# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  "..., 4096) = 2996
+read(3</etc/locale.alias>, "", 4096)    = 0
+close(3</etc/locale.alias>)             = 0
+openat(AT_FDCWD</>, "/usr/lib/locale/C.UTF-8/LC_IDENTIFICATION", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/usr/lib/locale/C.utf8/LC_IDENTIFICATION", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_IDENTIFICATION>
+fstat(3</usr/lib/locale/C.utf8/LC_IDENTIFICATION>, {st_mode=S_IFREG|0644, st_size=258, ...}) = 0
+mmap(NULL, 258, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/C.utf8/LC_IDENTIFICATION>, 0) = 0x7f19abc01000
+close(3</usr/lib/locale/C.utf8/LC_IDENTIFICATION>) = 0
+openat(AT_FDCWD</>, "/usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache", O_RDONLY|O_CLOEXEC) = 3</usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache>
+fstat(3</usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache>, {st_mode=S_IFREG|0644, st_size=27028, ...}) = 0
+mmap(NULL, 27028, PROT_READ, MAP_SHARED, 3</usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache>, 0) = 0x7f19abbfa000
+close(3</usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache>) = 0
+openat(AT_FDCWD</>, "/usr/lib/locale/C.UTF-8/LC_MEASUREMENT", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/usr/lib/locale/C.utf8/LC_MEASUREMENT", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_MEASUREMENT>
+fstat(3</usr/lib/locale/C.utf8/LC_MEASUREMENT>, {st_mode=S_IFREG|0644, st_size=23, ...}) = 0
+mmap(NULL, 23, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/C.utf8/LC_MEASUREMENT>, 0) = 0x7f19abbf9000
+close(3</usr/lib/locale/C.utf8/LC_MEASUREMENT>) = 0
+openat(AT_FDCWD</>, "/usr/lib/locale/C.UTF-8/LC_TELEPHONE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/usr/lib/locale/C.utf8/LC_TELEPHONE", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_TELEPHONE>
+fstat(3</usr/lib/locale/C.utf8/LC_TELEPHONE>, {st_mode=S_IFREG|0644, st_size=47, ...}) = 0
+mmap(NULL, 47, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/C.utf8/LC_TELEPHONE>, 0) = 0x7f19abbf8000
+close(3</usr/lib/locale/C.utf8/LC_TELEPHONE>) = 0
+openat(AT_FDCWD</>, "/usr/lib/locale/C.UTF-8/LC_ADDRESS", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/usr/lib/locale/C.utf8/LC_ADDRESS", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_ADDRESS>
+fstat(3</usr/lib/locale/C.utf8/LC_ADDRESS>, {st_mode=S_IFREG|0644, st_size=127, ...}) = 0
+mmap(NULL, 127, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/C.utf8/LC_ADDRESS>, 0) = 0x7f19ab23f000
+close(3</usr/lib/locale/C.utf8/LC_ADDRESS>) = 0
+openat(AT_FDCWD</>, "/usr/lib/locale/C.UTF-8/LC_NAME", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/usr/lib/locale/C.utf8/LC_NAME", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_NAME>
+fstat(3</usr/lib/locale/C.utf8/LC_NAME>, {st_mode=S_IFREG|0644, st_size=62, ...}) = 0
+mmap(NULL, 62, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/C.utf8/LC_NAME>, 0) = 0x7f19ab23e000
+close(3</usr/lib/locale/C.utf8/LC_NAME>) = 0
+openat(AT_FDCWD</>, "/usr/lib/locale/C.UTF-8/LC_PAPER", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/usr/lib/locale/C.utf8/LC_PAPER", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_PAPER>
+fstat(3</usr/lib/locale/C.utf8/LC_PAPER>, {st_mode=S_IFREG|0644, st_size=34, ...}) = 0
+mmap(NULL, 34, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/C.utf8/LC_PAPER>, 0) = 0x7f19ab23d000
+close(3</usr/lib/locale/C.utf8/LC_PAPER>) = 0
+openat(AT_FDCWD</>, "/usr/lib/locale/C.UTF-8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/usr/lib/locale/C.utf8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_MESSAGES>
+fstat(3</usr/lib/locale/C.utf8/LC_MESSAGES>, {st_mode=S_IFDIR|0755, st_size=4096, ...}) = 0
+close(3</usr/lib/locale/C.utf8/LC_MESSAGES>) = 0
+openat(AT_FDCWD</>, "/usr/lib/locale/C.utf8/LC_MESSAGES/SYS_LC_MESSAGES", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_MESSAGES/SYS_LC_MESSAGES>
+fstat(3</usr/lib/locale/C.utf8/LC_MESSAGES/SYS_LC_MESSAGES>, {st_mode=S_IFREG|0644, st_size=48, ...}) = 0
+mmap(NULL, 48, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/C.utf8/LC_MESSAGES/SYS_LC_MESSAGES>, 0) = 0x7f19ab23c000
+close(3</usr/lib/locale/C.utf8/LC_MESSAGES/SYS_LC_MESSAGES>) = 0
+openat(AT_FDCWD</>, "/usr/lib/locale/C.UTF-8/LC_MONETARY", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/usr/lib/locale/C.utf8/LC_MONETARY", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_MONETARY>
+fstat(3</usr/lib/locale/C.utf8/LC_MONETARY>, {st_mode=S_IFREG|0644, st_size=270, ...}) = 0
+mmap(NULL, 270, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/C.utf8/LC_MONETARY>, 0) = 0x7f19ab23b000
+close(3</usr/lib/locale/C.utf8/LC_MONETARY>) = 0
+openat(AT_FDCWD</>, "/usr/lib/locale/C.UTF-8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/usr/lib/locale/C.utf8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_COLLATE>
+fstat(3</usr/lib/locale/C.utf8/LC_COLLATE>, {st_mode=S_IFREG|0644, st_size=1406, ...}) = 0
+mmap(NULL, 1406, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/C.utf8/LC_COLLATE>, 0) = 0x7f19ab23a000
+close(3</usr/lib/locale/C.utf8/LC_COLLATE>) = 0
+openat(AT_FDCWD</>, "/usr/lib/locale/C.UTF-8/LC_TIME", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/usr/lib/locale/C.utf8/LC_TIME", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_TIME>
+fstat(3</usr/lib/locale/C.utf8/LC_TIME>, {st_mode=S_IFREG|0644, st_size=3360, ...}) = 0
+mmap(NULL, 3360, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/C.utf8/LC_TIME>, 0) = 0x7f19ab239000
+close(3</usr/lib/locale/C.utf8/LC_TIME>) = 0
+openat(AT_FDCWD</>, "/usr/lib/locale/C.UTF-8/LC_NUMERIC", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/usr/lib/locale/C.utf8/LC_NUMERIC", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_NUMERIC>
+fstat(3</usr/lib/locale/C.utf8/LC_NUMERIC>, {st_mode=S_IFREG|0644, st_size=50, ...}) = 0
+mmap(NULL, 50, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/C.utf8/LC_NUMERIC>, 0) = 0x7f19ab238000
+close(3</usr/lib/locale/C.utf8/LC_NUMERIC>) = 0
+openat(AT_FDCWD</>, "/usr/lib/locale/C.UTF-8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</>, "/usr/lib/locale/C.utf8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_CTYPE>
+fstat(3</usr/lib/locale/C.utf8/LC_CTYPE>, {st_mode=S_IFREG|0644, st_size=360460, ...}) = 0
+mmap(NULL, 360460, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/C.utf8/LC_CTYPE>, 0) = 0x7f19aafa7000
+close(3</usr/lib/locale/C.utf8/LC_CTYPE>) = 0
+mmap(NULL, 8392704, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_STACK, -1, 0) = 0x7f19aa3ff000
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f19aabff990, parent_tid=0x7f19aabff990, exit_signal=0, stack=0x7f19aa3ff000, stack_size=0x7fbe40, tls=0x7f19aabff6c0} => {parent_tid=[2799]}, 88) = 2799
+mmap(NULL, 8392704, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_STACK, -1, 0) = 0x7f19a9bfe000
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f19aa3fe990, parent_tid=0x7f19aa3fe990, exit_signal=0, stack=0x7f19a9bfe000, stack_size=0x7fbe40, tls=0x7f19aa3fe6c0} => {parent_tid=[2800]}, 88) = 2800
+mmap(NULL, 8392704, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_STACK, -1, 0) = 0x7f19a93fd000
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f19a9bfd990, parent_tid=0x7f19a9bfd990, exit_signal=0, stack=0x7f19a93fd000, stack_size=0x7fbe40, tls=0x7f19a9bfd6c0} => {parent_tid=[2801]}, 88) = 2801
+mmap(NULL, 8392704, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_STACK, -1, 0) = 0x7f19a8bfc000
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f19a93fc990, parent_tid=0x7f19a93fc990, exit_signal=0, stack=0x7f19a8bfc000, stack_size=0x7fbe40, tls=0x7f19a93fc6c0} => {parent_tid=[2802]}, 88) = 2802
+mmap(NULL, 8392704, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_STACK, -1, 0) = 0x7f19a83fb000
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f19a8bfb990, parent_tid=0x7f19a8bfb990, exit_signal=0, stack=0x7f19a83fb000, stack_size=0x7fbe40, tls=0x7f19a8bfb6c0} => {parent_tid=[2803]}, 88) = 2803
+mmap(NULL, 8392704, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_STACK, -1, 0) = 0x7f19a7bfa000
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f19a83fa990, parent_tid=0x7f19a83fa990, exit_signal=0, stack=0x7f19a7bfa000, stack_size=0x7fbe40, tls=0x7f19a83fa6c0} => {parent_tid=[2804]}, 88) = 2804
+mmap(NULL, 8392704, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_STACK, -1, 0) = 0x7f19a73f9000
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f19a7bf9990, parent_tid=0x7f19a7bf9990, exit_signal=0, stack=0x7f19a73f9000, stack_size=0x7fbe40, tls=0x7f19a7bf96c0} => {parent_tid=[2805]}, 88) = 2805
+mmap(NULL, 8392704, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_STACK, -1, 0) = 0x7f19a6bf8000
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f19a73f8990, parent_tid=0x7f19a73f8990, exit_signal=0, stack=0x7f19a6bf8000, stack_size=0x7fbe40, tls=0x7f19a73f86c0} => {parent_tid=[2806]}, 88) = 2806
+mmap(NULL, 8392704, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_STACK, -1, 0) = 0x7f19a63f7000
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f19a6bf7990, parent_tid=0x7f19a6bf7990, exit_signal=0, stack=0x7f19a63f7000, stack_size=0x7fbe40, tls=0x7f19a6bf76c0} => {parent_tid=[2807]}, 88) = 2807
+mmap(NULL, 8392704, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_STACK, -1, 0) = 0x7f19a5bf6000
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f19a63f6990, parent_tid=0x7f19a63f6990, exit_signal=0, stack=0x7f19a5bf6000, stack_size=0x7fbe40, tls=0x7f19a63f66c0} => {parent_tid=[2808]}, 88) = 2808
+mmap(NULL, 8392704, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_STACK, -1, 0) = 0x7f19a53f5000
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f19a5bf5990, parent_tid=0x7f19a5bf5990, exit_signal=0, stack=0x7f19a53f5000, stack_size=0x7fbe40, tls=0x7f19a5bf56c0} => {parent_tid=[2809]}, 88) = 2809
+eventfd2(0, EFD_CLOEXEC|EFD_NONBLOCK)   = 3<anon_inode:[eventfd]>
+epoll_create1(EPOLL_CLOEXEC)            = 4<anon_inode:[eventpoll]>
+timerfd_create(CLOCK_MONOTONIC, TFD_CLOEXEC) = 5<anon_inode:[timerfd]>
+epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_ADD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=878607096, u64=878607096}}) = 0
+write(3<anon_inode:[eventfd]>, "\1\0\0\0\0\0\0\0", 8) = 8
+epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_ADD, 5<anon_inode:[timerfd]>, {events=EPOLLIN|EPOLLERR, data={u32=878607108, u64=878607108}}) = 0
+epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_ADD, 6<TCP:[21550]>, {events=EPOLLIN|EPOLLPRI|EPOLLERR|EPOLLHUP|EPOLLET, data={u32=879654784, u64=879654784}}) = 0
+fcntl(6<TCP:[0.0.0.0:42323]>, F_SETFD, FD_CLOEXEC) = 0
+ioctl(6<TCP:[0.0.0.0:42323]>, FIONBIO, [1]) = 0
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+openat(AT_FDCWD</>, "config.ini", O_RDONLY) = -1 ENOENT (No such file or directory)
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia/nsight_systems", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+openat(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/NSys-agent-import-server-479ead68-7843-4230-bbba-4a4935244fa2-4026531836-2026.6.1", O_RDWR) = 7</tmp/nvidia/nsight_systems/NSys-agent-import-server-479ead68-7843-4230-bbba-4a4935244fa2-4026531836-2026.6.1>
+fstat(7</tmp/nvidia/nsight_systems/NSys-agent-import-server-479ead68-7843-4230-bbba-4a4935244fa2-4026531836-2026.6.1>, {st_mode=S_IFREG|0600, st_size=4096, ...}) = 0
+fstat(7</tmp/nvidia/nsight_systems/NSys-agent-import-server-479ead68-7843-4230-bbba-4a4935244fa2-4026531836-2026.6.1>, {st_mode=S_IFREG|0600, st_size=4096, ...}) = 0
+mmap(NULL, 4096, PROT_READ|PROT_WRITE, MAP_SHARED, 7</tmp/nvidia/nsight_systems/NSys-agent-import-server-479ead68-7843-4230-bbba-4a4935244fa2-4026531836-2026.6.1>, 0) = 0x7f19ab237000
+close(7</tmp/nvidia/nsight_systems/NSys-agent-import-server-479ead68-7843-4230-bbba-4a4935244fa2-4026531836-2026.6.1>) = 0
+epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=878607096, u64=878607096}}) = 0
+close(4<anon_inode:[eventpoll]>)        = 0
+close(5<anon_inode:[timerfd]>)          = 0
+close(3<anon_inode:[eventfd]>)          = 0
+exit_group(0)                           = ?
 +++ exited with 0 +++

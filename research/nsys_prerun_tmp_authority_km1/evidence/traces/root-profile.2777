@@ -1,0 +1,248 @@
+close(3<UNIX-STREAM:[17332->17333]>)    = 0
+chdir("/")                              = 0
+close(0</dev/null<char 1:3>>)           = 0
+close(1</dev/null<char 1:3>>)           = 0
+close(2<pipe:[17331]>)                  = 0
+openat(AT_FDCWD</>, "/dev/null", O_RDONLY|O_NOCTTY) = 0</dev/null<char 1:3>>
+openat(AT_FDCWD</>, "/dev/null", O_WRONLY|O_NOCTTY) = 1</dev/null<char 1:3>>
+openat(AT_FDCWD</>, "/dev/null", O_WRONLY|O_NOCTTY) = 2</dev/null<char 1:3>>
+mmap(NULL, 8392704, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_STACK, -1, 0) = 0x7f984c1ff000
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f984c9ff990, parent_tid=0x7f984c9ff990, exit_signal=0, stack=0x7f984c1ff000, stack_size=0x7fbe40, tls=0x7f984c9ff6c0} => {parent_tid=[2778]}, 88) = 2778
+mmap(NULL, 8392704, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_STACK, -1, 0) = 0x7f984b9fe000
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f984c1fe990, parent_tid=0x7f984c1fe990, exit_signal=0, stack=0x7f984b9fe000, stack_size=0x7fbe40, tls=0x7f984c1fe6c0} => {parent_tid=[2779]}, 88) = 2779
+mmap(NULL, 8392704, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_STACK, -1, 0) = 0x7f984b1fd000
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f984b9fd990, parent_tid=0x7f984b9fd990, exit_signal=0, stack=0x7f984b1fd000, stack_size=0x7fbe40, tls=0x7f984b9fd6c0} => {parent_tid=[2780]}, 88) = 2780
+mmap(NULL, 8392704, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_STACK, -1, 0) = 0x7f984a9fc000
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f984b1fc990, parent_tid=0x7f984b1fc990, exit_signal=0, stack=0x7f984a9fc000, stack_size=0x7fbe40, tls=0x7f984b1fc6c0} => {parent_tid=[2781]}, 88) = 2781
+mmap(NULL, 8392704, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_STACK, -1, 0) = 0x7f984a1fb000
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f984a9fb990, parent_tid=0x7f984a9fb990, exit_signal=0, stack=0x7f984a1fb000, stack_size=0x7fbe40, tls=0x7f984a9fb6c0} => {parent_tid=[2782]}, 88) = 2782
+mmap(NULL, 8392704, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_STACK, -1, 0) = 0x7f98499fa000
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f984a1fa990, parent_tid=0x7f984a1fa990, exit_signal=0, stack=0x7f98499fa000, stack_size=0x7fbe40, tls=0x7f984a1fa6c0} => {parent_tid=[2783]}, 88) = 2783
+readlink("/proc/self/ns/pid", "pid:[4026531836]", 4096) = 16
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia/nsight_systems", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+readlink("/proc/self/ns/pid", "pid:[4026531836]", 4096) = 16
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia/nsight_systems", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia/nsight_systems", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+openat(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1", O_RDWR|O_CREAT|O_EXCL|O_NOFOLLOW, 0666) = 3</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>
+fchmod(3</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>, 0666) = 0
+fcntl(3</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>, F_SETLKW, {l_type=F_WRLCK, l_whence=SEEK_SET, l_start=0, l_len=0}) = 0
+close(5<UNIX-STREAM:[21265]>)           = 0
+close(5<UNIX-STREAM:[21266]>)           = 0
+newfstatat(AT_FDCWD</>, "/etc/nsswitch.conf", {st_mode=S_IFREG|0644, st_size=526, ...}, 0) = 0
+newfstatat(AT_FDCWD</>, "/", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0
+openat(AT_FDCWD</>, "/etc/nsswitch.conf", O_RDONLY|O_CLOEXEC) = 5</etc/nsswitch.conf>
+fstat(5</etc/nsswitch.conf>, {st_mode=S_IFREG|0644, st_size=526, ...}) = 0
+read(5</etc/nsswitch.conf>, "# /etc/nsswitch.conf\n#\n# Example configuration of GNU Name Service Switch functionality.\n# If you have the `glibc-doc-reference' and `info' packages installed, try:\n# `info libc \"Name Service Switch\"' for information about this file.\n\npasswd:         files systemd\ngroup:          files systemd\nshadow:         files systemd\ngshadow:        files systemd\n\nhosts:          files dns\nnetworks:       files\n\nprotocols:      db files\nservices:       db files\nethers:         db files\nrpc:            db files\n\nnetgro"..., 4096) = 526
+read(5</etc/nsswitch.conf>, "", 4096)   = 0
+fstat(5</etc/nsswitch.conf>, {st_mode=S_IFREG|0644, st_size=526, ...}) = 0
+close(5</etc/nsswitch.conf>)            = 0
+openat(AT_FDCWD</>, "/etc/passwd", O_RDONLY|O_CLOEXEC) = 5</etc/passwd>
+fstat(5</etc/passwd>, {st_mode=S_IFREG|0644, st_size=2177, ...}) = 0
+lseek(5</etc/passwd>, 0, SEEK_SET)      = 0
+read(5</etc/passwd>, "root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\nbin:x:2:2:bin:/bin:/usr/sbin/nologin\nsys:x:3:3:sys:/dev:/usr/sbin/nologin\nsync:x:4:65534:sync:/bin:/bin/sync\ngames:x:5:60:games:/usr/games:/usr/sbin/nologin\nman:x:6:12:man:/var/cache/man:/usr/sbin/nologin\nlp:x:7:7:lp:/var/spool/lpd:/usr/sbin/nologin\nmail:x:8:8:mail:/var/mail:/usr/sbin/nologin\nnews:x:9:9:news:/var/spool/news:/usr/sbin/nologin\nuucp:x:10:10:uucp:/var/spool/uucp:/usr/sbin/nologin\nproxy:x:13:13:proxy:/bin:/usr/sbin/n"..., 4096) = 2177
+close(5</etc/passwd>)                   = 0
+openat(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1", O_RDWR|O_CREAT|O_EXCL, 0666) = 5</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>
+fchmod(5</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>, 0666) = 0
+ftruncate(5</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>, 1048576) = 0
+fstat(5</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>, {st_mode=S_IFREG|0666, st_size=1048576, ...}) = 0
+mmap(NULL, 1048576, PROT_READ|PROT_WRITE, MAP_SHARED, 5</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>, 0) = 0x7f984d0a3000
+close(5</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>) = 0
+openat(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1", O_RDWR) = 5</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>
+fstat(5</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>, {st_mode=S_IFREG|0666, st_size=1048576, ...}) = 0
+fstat(5</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>, {st_mode=S_IFREG|0666, st_size=1048576, ...}) = 0
+mmap(NULL, 1048576, PROT_READ|PROT_WRITE, MAP_SHARED, 5</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>, 0) = 0x7f984d0a3000
+close(5</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>) = 0
+openat(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1", O_RDWR|O_CREAT|O_EXCL, 0644) = -1 EEXIST (File exists)
+openat(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1", O_RDWR) = 5</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>
+ftruncate(5</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>, 187664) = 0
+close(5</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>) = 0
+openat(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1", O_RDWR) = 5</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>
+fstat(5</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>, {st_mode=S_IFREG|0666, st_size=187664, ...}) = 0
+fstat(5</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>, {st_mode=S_IFREG|0666, st_size=187664, ...}) = 0
+mmap(NULL, 187664, PROT_READ|PROT_WRITE, MAP_SHARED, 5</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>, 0) = 0x7f984d175000
+close(5</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>) = 0
+fcntl(3</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>, F_SETLK, {l_type=F_UNLCK, l_whence=SEEK_SET, l_start=0, l_len=0}) = 0
+fcntl(3</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>, F_SETLKW, {l_type=F_WRLCK, l_whence=SEEK_SET, l_start=0, l_len=0}) = 0
+fcntl(3</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>, F_SETLK, {l_type=F_UNLCK, l_whence=SEEK_SET, l_start=0, l_len=0}) = 0
+fcntl(3</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>, F_SETLKW, {l_type=F_WRLCK, l_whence=SEEK_SET, l_start=0, l_len=0}) = 0
+wait4(2777, NULL, WNOHANG, NULL)        = -1 ECHILD (No child processes)
+kill(2777, 0)                           = 0
+fcntl(3</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>, F_SETLK, {l_type=F_UNLCK, l_whence=SEEK_SET, l_start=0, l_len=0}) = 0
+fcntl(3</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>, F_SETLKW, {l_type=F_WRLCK, l_whence=SEEK_SET, l_start=0, l_len=0}) = 0
+wait4(2777, NULL, WNOHANG, NULL)        = -1 ECHILD (No child processes)
+kill(2777, 0)                           = 0
+fcntl(3</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>, F_SETLK, {l_type=F_UNLCK, l_whence=SEEK_SET, l_start=0, l_len=0}) = 0
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia/nsight_systems", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+openat(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/quadd_session_102777", O_RDONLY|O_NOFOLLOW|O_CLOEXEC|O_DIRECTORY) = -1 ENOENT (No such file or directory)
+eventfd2(0, EFD_CLOEXEC|EFD_NONBLOCK)   = 5<anon_inode:[eventfd]>
+epoll_create1(EPOLL_CLOEXEC)            = 8<anon_inode:[eventpoll]>
+timerfd_create(CLOCK_MONOTONIC, TFD_CLOEXEC) = 9<anon_inode:[timerfd]>
+epoll_ctl(8<anon_inode:[eventpoll]>, EPOLL_CTL_ADD, 5<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=957838808, u64=957838808}}) = 0
+write(5<anon_inode:[eventfd]>, "\1\0\0\0\0\0\0\0", 8) = 8
+epoll_ctl(8<anon_inode:[eventpoll]>, EPOLL_CTL_ADD, 9<anon_inode:[timerfd]>, {events=EPOLLIN|EPOLLERR, data={u32=957838820, u64=957838820}}) = 0
+epoll_ctl(8<anon_inode:[eventpoll]>, EPOLL_CTL_ADD, 10<TCP:[21267]>, {events=EPOLLIN|EPOLLPRI|EPOLLERR|EPOLLHUP|EPOLLET, data={u32=957824912, u64=957824912}}) = 0
+fcntl(10<TCP:[0.0.0.0:38779]>, F_SETFD, FD_CLOEXEC) = 0
+ioctl(10<TCP:[0.0.0.0:38779]>, FIONBIO, [1]) = 0
+readlink("/proc/self/ns/pid", "pid:[4026531836]", 4096) = 16
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia/nsight_systems", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia/nsight_systems", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+openat(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/NSys-agent-instance-2777-4026531836-2026.6.1", O_RDWR|O_CREAT|O_EXCL, 0600) = 11</tmp/nvidia/nsight_systems/NSys-agent-instance-2777-4026531836-2026.6.1>
+fchmod(11</tmp/nvidia/nsight_systems/NSys-agent-instance-2777-4026531836-2026.6.1>, 0600) = 0
+ftruncate(11</tmp/nvidia/nsight_systems/NSys-agent-instance-2777-4026531836-2026.6.1>, 4096) = 0
+fstat(11</tmp/nvidia/nsight_systems/NSys-agent-instance-2777-4026531836-2026.6.1>, {st_mode=S_IFREG|0600, st_size=4096, ...}) = 0
+mmap(NULL, 4096, PROT_READ|PROT_WRITE, MAP_SHARED, 11</tmp/nvidia/nsight_systems/NSys-agent-instance-2777-4026531836-2026.6.1>, 0) = 0x7f984d174000
+close(11</tmp/nvidia/nsight_systems/NSys-agent-instance-2777-4026531836-2026.6.1>) = 0
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia/nsight_systems", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+openat(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/NSys-create-agent-da57b6dc-7eef-462d-8b1d-9795653e5440-4026531836-2026.6.1", O_RDWR) = 11</tmp/nvidia/nsight_systems/NSys-create-agent-da57b6dc-7eef-462d-8b1d-9795653e5440-4026531836-2026.6.1>
+fstat(11</tmp/nvidia/nsight_systems/NSys-create-agent-da57b6dc-7eef-462d-8b1d-9795653e5440-4026531836-2026.6.1>, {st_mode=S_IFREG|0600, st_size=4096, ...}) = 0
+fstat(11</tmp/nvidia/nsight_systems/NSys-create-agent-da57b6dc-7eef-462d-8b1d-9795653e5440-4026531836-2026.6.1>, {st_mode=S_IFREG|0600, st_size=4096, ...}) = 0
+mmap(NULL, 4096, PROT_READ|PROT_WRITE, MAP_SHARED, 11</tmp/nvidia/nsight_systems/NSys-create-agent-da57b6dc-7eef-462d-8b1d-9795653e5440-4026531836-2026.6.1>, 0) = 0x7f984d173000
+close(11</tmp/nvidia/nsight_systems/NSys-create-agent-da57b6dc-7eef-462d-8b1d-9795653e5440-4026531836-2026.6.1>) = 0
+poll([{fd=4<UNIX-STREAM:[17333->17332]>, events=POLLOUT}], 1, 50) = 1 ([{fd=4, revents=POLLOUT}])
+write(4<UNIX-STREAM:[17333->17332]>, "\0", 1) = 1
+poll([{fd=4<UNIX-STREAM:[17333->17332]>, events=POLLOUT}], 1, 50) = 1 ([{fd=4, revents=POLLOUT}])
+write(4<UNIX-STREAM:[17333->17332]>, "\331\n\0\0", 4) = 4
+close(4<UNIX-STREAM:[17333->17332]>)    = 0
+close(4)                                = -1 EBADF (Bad file descriptor)
+pipe2([4<pipe:[17334]>, 11<pipe:[17334]>], 0) = 0
+fcntl(4<pipe:[17334]>, F_SETFL, O_RDONLY|O_NONBLOCK) = 0
+fcntl(11<pipe:[17334]>, F_SETFL, O_RDONLY|O_NONBLOCK) = 0
+fcntl(4<pipe:[17334]>, F_SETFD, FD_CLOEXEC) = 0
+fcntl(11<pipe:[17334]>, F_SETFD, FD_CLOEXEC) = 0
+epoll_ctl(8<anon_inode:[eventpoll]>, EPOLL_CTL_ADD, 4<pipe:[17334]>, {events=EPOLLIN|EPOLLPRI|EPOLLERR|EPOLLHUP|EPOLLET, data={u32=957030672, u64=957030672}}) = 0
+unlink("/tmp/nvidia/nsight_systems/NSys-agent-instance-2777-4026531836-2026.6.1") = 0
+close(10<TCP:[0.0.0.0:38779]>)          = 0
+fcntl(3</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>, F_SETLKW, {l_type=F_WRLCK, l_whence=SEEK_SET, l_start=0, l_len=0}) = 0
+wait4(2777, NULL, WNOHANG, NULL)        = -1 ECHILD (No child processes)
+kill(2777, 0)                           = 0
+fcntl(3</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>, F_SETLK, {l_type=F_UNLCK, l_whence=SEEK_SET, l_start=0, l_len=0}) = 0
+fcntl(3</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>, F_SETLKW, {l_type=F_WRLCK, l_whence=SEEK_SET, l_start=0, l_len=0}) = 0
+fcntl(3</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>, F_SETLK, {l_type=F_UNLCK, l_whence=SEEK_SET, l_start=0, l_len=0}) = 0
+close(3</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>) = 0
+readlink("/proc/self/ns/pid", "pid:[4026531836]", 4096) = 16
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia/nsight_systems", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+readlink("/proc/self/ns/pid", "pid:[4026531836]", 4096) = 16
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia/nsight_systems", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+openat(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1", O_RDWR|O_NOFOLLOW) = 3</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>
+fcntl(3</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>, F_SETLKW, {l_type=F_WRLCK, l_whence=SEEK_SET, l_start=0, l_len=0}) = 0
+newfstatat(AT_FDCWD</>, "/etc/nsswitch.conf", {st_mode=S_IFREG|0644, st_size=526, ...}, 0) = 0
+openat(AT_FDCWD</>, "/etc/passwd", O_RDONLY|O_CLOEXEC) = 10</etc/passwd>
+fstat(10</etc/passwd>, {st_mode=S_IFREG|0644, st_size=2177, ...}) = 0
+lseek(10</etc/passwd>, 0, SEEK_SET)     = 0
+read(10</etc/passwd>, "root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\nbin:x:2:2:bin:/bin:/usr/sbin/nologin\nsys:x:3:3:sys:/dev:/usr/sbin/nologin\nsync:x:4:65534:sync:/bin:/bin/sync\ngames:x:5:60:games:/usr/games:/usr/sbin/nologin\nman:x:6:12:man:/var/cache/man:/usr/sbin/nologin\nlp:x:7:7:lp:/var/spool/lpd:/usr/sbin/nologin\nmail:x:8:8:mail:/var/mail:/usr/sbin/nologin\nnews:x:9:9:news:/var/spool/news:/usr/sbin/nologin\nuucp:x:10:10:uucp:/var/spool/uucp:/usr/sbin/nologin\nproxy:x:13:13:proxy:/bin:/usr/sbin/n"..., 4096) = 2177
+close(10</etc/passwd>)                  = 0
+openat(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1", O_RDWR) = 10</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>
+fstat(10</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>, {st_mode=S_IFREG|0666, st_size=187664, ...}) = 0
+fstat(10</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>, {st_mode=S_IFREG|0666, st_size=187664, ...}) = 0
+mmap(NULL, 187664, PROT_READ|PROT_WRITE, MAP_SHARED, 10</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>, 0) = 0x7f984d175000
+close(10</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>) = 0
+unlink("/tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1") = 0
+fcntl(3</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>, F_SETLK, {l_type=F_UNLCK, l_whence=SEEK_SET, l_start=0, l_len=0}) = 0
+close(3</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>) = 0
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia/nsight_systems", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+openat(AT_FDCWD</>, "/tmp/nvidia/nsight_systems", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3</tmp/nvidia/nsight_systems>
+fstat(3</tmp/nvidia/nsight_systems>, {st_mode=S_IFDIR|0777, st_size=4096, ...}) = 0
+fcntl(3</tmp/nvidia/nsight_systems>, F_GETFL) = 0x18800 (flags O_RDONLY|O_NONBLOCK|O_LARGEFILE|O_DIRECTORY)
+fcntl(3</tmp/nvidia/nsight_systems>, F_SETFD, FD_CLOEXEC) = 0
+getdents64(3</tmp/nvidia/nsight_systems>, 0x391b3c80 /* 5 entries */, 32768) = 184
+statx(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/telemetry-0", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0733, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFREG|0666, stx_size=0, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/quadd_session_102777", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0733, stx_size=4096, ...}) = 0
+getdents64(3</tmp/nvidia/nsight_systems>, 0x391b3c80 /* 0 entries */, 32768) = 0
+close(3</tmp/nvidia/nsight_systems>)    = 0
+readlink("/proc/self/ns/pid", "pid:[4026531836]", 4096) = 16
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia/nsight_systems", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+readlink("/proc/self/ns/pid", "pid:[4026531836]", 4096) = 16
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia/nsight_systems", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+openat(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1", O_RDWR|O_NOFOLLOW) = 3</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>
+fcntl(3</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>, F_SETLKW, {l_type=F_WRLCK, l_whence=SEEK_SET, l_start=0, l_len=0}) = 0
+newfstatat(AT_FDCWD</>, "/etc/nsswitch.conf", {st_mode=S_IFREG|0644, st_size=526, ...}, 0) = 0
+openat(AT_FDCWD</>, "/etc/passwd", O_RDONLY|O_CLOEXEC) = 10</etc/passwd>
+fstat(10</etc/passwd>, {st_mode=S_IFREG|0644, st_size=2177, ...}) = 0
+lseek(10</etc/passwd>, 0, SEEK_SET)     = 0
+read(10</etc/passwd>, "root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\nbin:x:2:2:bin:/bin:/usr/sbin/nologin\nsys:x:3:3:sys:/dev:/usr/sbin/nologin\nsync:x:4:65534:sync:/bin:/bin/sync\ngames:x:5:60:games:/usr/games:/usr/sbin/nologin\nman:x:6:12:man:/var/cache/man:/usr/sbin/nologin\nlp:x:7:7:lp:/var/spool/lpd:/usr/sbin/nologin\nmail:x:8:8:mail:/var/mail:/usr/sbin/nologin\nnews:x:9:9:news:/var/spool/news:/usr/sbin/nologin\nuucp:x:10:10:uucp:/var/spool/uucp:/usr/sbin/nologin\nproxy:x:13:13:proxy:/bin:/usr/sbin/n"..., 4096) = 2177
+close(10</etc/passwd>)                  = 0
+openat(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1", O_RDWR) = -1 ENOENT (No such file or directory)
+fcntl(3</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>, F_SETLK, {l_type=F_UNLCK, l_whence=SEEK_SET, l_start=0, l_len=0}) = 0
+close(3</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>) = 0
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia/nsight_systems", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
+statx(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/quadd_session_102777", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0733, stx_size=4096, ...}) = 0
+openat(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/quadd_session_102777", O_RDONLY|O_NONBLOCK|O_NOFOLLOW|O_CLOEXEC|O_DIRECTORY) = 3</tmp/nvidia/nsight_systems/quadd_session_102777>
+fstat(3</tmp/nvidia/nsight_systems/quadd_session_102777>, {st_mode=S_IFDIR|S_ISVTX|0733, st_size=4096, ...}) = 0
+fcntl(3</tmp/nvidia/nsight_systems/quadd_session_102777>, F_GETFL) = 0x38800 (flags O_RDONLY|O_NONBLOCK|O_LARGEFILE|O_NOFOLLOW|O_DIRECTORY)
+fcntl(3</tmp/nvidia/nsight_systems/quadd_session_102777>, F_SETFD, FD_CLOEXEC) = 0
+getdents64(3</tmp/nvidia/nsight_systems/quadd_session_102777>, 0x391b3c80 /* 5 entries */, 32768) = 168
+statx(3</tmp/nvidia/nsight_systems/quadd_session_102777>, "profiled_process_pids.txt", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFREG|0644, stx_size=5, ...}) = 0
+unlinkat(3</tmp/nvidia/nsight_systems/quadd_session_102777>, "profiled_process_pids.txt", 0) = 0
+statx(3</tmp/nvidia/nsight_systems/quadd_session_102777>, "injection_files", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0733, stx_size=4096, ...}) = 0
+openat(3</tmp/nvidia/nsight_systems/quadd_session_102777>, "injection_files", O_RDONLY|O_NONBLOCK|O_NOFOLLOW|O_CLOEXEC|O_DIRECTORY) = 10</tmp/nvidia/nsight_systems/quadd_session_102777/injection_files>
+fstat(10</tmp/nvidia/nsight_systems/quadd_session_102777/injection_files>, {st_mode=S_IFDIR|S_ISVTX|0733, st_size=4096, ...}) = 0
+fcntl(10</tmp/nvidia/nsight_systems/quadd_session_102777/injection_files>, F_GETFL) = 0x38800 (flags O_RDONLY|O_NONBLOCK|O_LARGEFILE|O_NOFOLLOW|O_DIRECTORY)
+fcntl(10</tmp/nvidia/nsight_systems/quadd_session_102777/injection_files>, F_SETFD, FD_CLOEXEC) = 0
+getdents64(10</tmp/nvidia/nsight_systems/quadd_session_102777/injection_files>, 0x391bbcc0 /* 2 entries */, 32768) = 48
+getdents64(10</tmp/nvidia/nsight_systems/quadd_session_102777/injection_files>, 0x391bbcc0 /* 0 entries */, 32768) = 0
+close(10</tmp/nvidia/nsight_systems/quadd_session_102777/injection_files>) = 0
+unlinkat(3</tmp/nvidia/nsight_systems/quadd_session_102777>, "injection_files", AT_REMOVEDIR) = 0
+statx(3</tmp/nvidia/nsight_systems/quadd_session_102777>, "streams", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0733, stx_size=4096, ...}) = 0
+openat(3</tmp/nvidia/nsight_systems/quadd_session_102777>, "streams", O_RDONLY|O_NONBLOCK|O_NOFOLLOW|O_CLOEXEC|O_DIRECTORY) = 10</tmp/nvidia/nsight_systems/quadd_session_102777/streams>
+fstat(10</tmp/nvidia/nsight_systems/quadd_session_102777/streams>, {st_mode=S_IFDIR|S_ISVTX|0733, st_size=4096, ...}) = 0
+fcntl(10</tmp/nvidia/nsight_systems/quadd_session_102777/streams>, F_GETFL) = 0x38800 (flags O_RDONLY|O_NONBLOCK|O_LARGEFILE|O_NOFOLLOW|O_DIRECTORY)
+fcntl(10</tmp/nvidia/nsight_systems/quadd_session_102777/streams>, F_SETFD, FD_CLOEXEC) = 0
+getdents64(10</tmp/nvidia/nsight_systems/quadd_session_102777/streams>, 0x391bbcc0 /* 4 entries */, 32768) = 128
+statx(10</tmp/nvidia/nsight_systems/quadd_session_102777/streams>, "pid_2788_stderr.log", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFREG|0600, stx_size=0, ...}) = 0
+unlinkat(10</tmp/nvidia/nsight_systems/quadd_session_102777/streams>, "pid_2788_stderr.log", 0) = 0
+statx(10</tmp/nvidia/nsight_systems/quadd_session_102777/streams>, "pid_2788_stdout.log", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFREG|0600, stx_size=0, ...}) = 0
+unlinkat(10</tmp/nvidia/nsight_systems/quadd_session_102777/streams>, "pid_2788_stdout.log", 0) = 0
+getdents64(10</tmp/nvidia/nsight_systems/quadd_session_102777/streams>, 0x391bbcc0 /* 0 entries */, 32768) = 0
+close(10</tmp/nvidia/nsight_systems/quadd_session_102777/streams>) = 0
+unlinkat(3</tmp/nvidia/nsight_systems/quadd_session_102777>, "streams", AT_REMOVEDIR) = 0
+getdents64(3</tmp/nvidia/nsight_systems/quadd_session_102777>, 0x391b3c80 /* 0 entries */, 32768) = 0
+close(3</tmp/nvidia/nsight_systems/quadd_session_102777>) = 0
+unlinkat(AT_FDCWD</>, "/tmp/nvidia/nsight_systems/quadd_session_102777", AT_REMOVEDIR) = 0
+epoll_ctl(8<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 5<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=957838808, u64=957838808}}) = 0
+epoll_ctl(16<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 15<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=1140960600, u64=140291952717144}}) = 0
+epoll_ctl(8<anon_inode:[eventpoll]>, EPOLL_CTL_DEL, 4<pipe:[17334]>, 0x7ffdf5cb3214) = 0
+epoll_ctl(16<anon_inode:[eventpoll]>, EPOLL_CTL_DEL, 4<pipe:[17334]>, 0x7ffdf5cb3214) = 0
+close(4<pipe:[17334]>)                  = 0
+close(11<pipe:[17334]>)                 = 0
+close(8<anon_inode:[eventpoll]>)        = 0
+close(9<anon_inode:[timerfd]>)          = 0
+close(5<anon_inode:[eventfd]>)          = 0
+close(16<anon_inode:[eventpoll]>)       = 0
+close(17<anon_inode:[timerfd]>)         = 0
+close(15<anon_inode:[eventfd]>)         = 0
+exit_group(0)                           = ?
++++ exited with 0 +++

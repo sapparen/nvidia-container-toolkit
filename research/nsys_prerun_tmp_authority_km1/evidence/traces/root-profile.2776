@@ -1,0 +1,15 @@
+clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f984d207b50) = 2777
+close(4<UNIX-STREAM:[17333->17332]>)    = 0
+poll([{fd=3<UNIX-STREAM:[17332->17333]>, events=POLLIN}], 1, 75000) = 1 ([{fd=3, revents=POLLIN}])
+read(3<UNIX-STREAM:[17332->17333]>, "\0", 1) = 1
+poll([{fd=3<UNIX-STREAM:[17332->17333]>, events=POLLIN}], 1, 75000) = 1 ([{fd=3, revents=POLLIN}])
+read(3<UNIX-STREAM:[17332->17333]>, "\331\n\0\0", 4) = 4
+poll([{fd=3<UNIX-STREAM:[17332->17333]>, events=POLLIN}], 1, 50) = 1 ([{fd=3, revents=POLLIN|POLLHUP}])
+fcntl(3<UNIX-STREAM:[17332->17333]>, F_GETFL) = 0x2 (flags O_RDWR)
+fcntl(3<UNIX-STREAM:[17332->17333]>, F_SETFL, O_RDWR|O_NONBLOCK) = 0
+poll([{fd=3<UNIX-STREAM:[17332->17333]>, events=POLLIN}], 1, 50) = 1 ([{fd=3, revents=POLLIN|POLLHUP}])
+read(3<UNIX-STREAM:[17332->17333]>, "", 512) = 0
+fcntl(3<UNIX-STREAM:[17332->17333]>, F_GETFL) = 0x802 (flags O_RDWR|O_NONBLOCK)
+fcntl(3<UNIX-STREAM:[17332->17333]>, F_SETFL, O_RDWR) = 0
+exit_group(0)                           = ?
++++ exited with 0 +++

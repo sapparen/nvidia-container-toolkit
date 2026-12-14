@@ -1,0 +1,125 @@
+execve("/usr/bin/df", ["df", "-k", "-P", "/tmp"], 0x562cd44c6048 /* 62 vars */) = 0
+mmap(NULL, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f7aeda4a000
+access("/etc/ld.so.preload", R_OK)      = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/glibc-hwcaps/x86-64-v4/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+newfstatat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/glibc-hwcaps/x86-64-v4/", 0x7ffe4794bae0, 0) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/glibc-hwcaps/x86-64-v3/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+newfstatat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/glibc-hwcaps/x86-64-v3/", 0x7ffe4794bae0, 0) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/glibc-hwcaps/x86-64-v2/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+newfstatat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/glibc-hwcaps/x86-64-v2/", 0x7ffe4794bae0, 0) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+newfstatat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC) = 3</etc/ld.so.cache>
+fstat(3</etc/ld.so.cache>, {st_mode=S_IFREG|0644, st_size=38464, ...}) = 0
+mmap(NULL, 38464, PROT_READ, MAP_PRIVATE, 3</etc/ld.so.cache>, 0) = 0x7f7aeda40000
+close(3</etc/ld.so.cache>)              = 0
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/lib/x86_64-linux-gnu/libc.so.6", O_RDONLY|O_CLOEXEC) = 3</usr/lib/x86_64-linux-gnu/libc.so.6>
+read(3</usr/lib/x86_64-linux-gnu/libc.so.6>, "\177ELF\2\1\1\3\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\220\243\2\0\0\0\0\0@\0\0\0\0\0\0\0\20n \0\0\0\0\0\0\0\0\0@\08\0\16\0@\0@\0?\0\6\0\0\0\4\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0\20\3\0\0\0\0\0\0\20\3\0\0\0\0\0\0\10\0\0\0\0\0\0\0\3\0\0\0\4\0\0\0\340w\35\0\0\0\0\0\340w\35\0\0\0\0\0\340w\35\0\0\0\0\0\34\0\0\0\0\0\0\0\34\0\0\0\0\0\0\0\20\0\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\220s\2\0\0\0\0\0\220s\2\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\5\0\0\0\0\200\2\0\0\0\0\0\0\200\2\0\0\0\0\0\0\200\2\0\0\0\0\09\200\30\0\0\0\0\09\200\30\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0\20\33\0\0\0\0\0\0\20\33\0\0\0\0\0\0\20\33\0\0\0\0\0\342\340\4\0\0\0\0\0\342\340\4\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\6\0\0\0`\374\37\0\0\0\0\0`\f \0\0\0\0\0`\f \0\0\0\0\0hJ\0\0\0\0\0\0000!\1\0\0\0\0\0\0\20\0\0\0\0\0\0\2\0\0\0\6\0\0\0@) \0\0\0\0\0@9 \0\0\0\0\0@9 \0\0\0\0\0@\2\0\0\0\0\0\0@\2\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0P\3\0\0\0\0\0\0P\3\0\0\0\0\0\0P\3\0\0\0\0\0\0000\0\0\0\0\0\0\0000\0\0\0\0\0\0\0\10\0\0\0\0\0\0\0"..., 832) = 832
+pread64(3</usr/lib/x86_64-linux-gnu/libc.so.6>, "\6\0\0\0\4\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0\20\3\0\0\0\0\0\0\20\3\0\0\0\0\0\0\10\0\0\0\0\0\0\0\3\0\0\0\4\0\0\0\340w\35\0\0\0\0\0\340w\35\0\0\0\0\0\340w\35\0\0\0\0\0\34\0\0\0\0\0\0\0\34\0\0\0\0\0\0\0\20\0\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\220s\2\0\0\0\0\0\220s\2\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\5\0\0\0\0\200\2\0\0\0\0\0\0\200\2\0\0\0\0\0\0\200\2\0\0\0\0\09\200\30\0\0\0\0\09\200\30\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0\20\33\0\0\0\0\0\0\20\33\0\0\0\0\0\0\20\33\0\0\0\0\0\342\340\4\0\0\0\0\0\342\340\4\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\6\0\0\0`\374\37\0\0\0\0\0`\f \0\0\0\0\0`\f \0\0\0\0\0hJ\0\0\0\0\0\0000!\1\0\0\0\0\0\0\20\0\0\0\0\0\0\2\0\0\0\6\0\0\0@) \0\0\0\0\0@9 \0\0\0\0\0@9 \0\0\0\0\0@\2\0\0\0\0\0\0@\2\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0P\3\0\0\0\0\0\0P\3\0\0\0\0\0\0P\3\0\0\0\0\0\0000\0\0\0\0\0\0\0000\0\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0\200\3\0\0\0\0\0\0\200\3\0\0\0\0\0\0\200\3\0\0\0\0\0\0D\0\0\0\0\0\0\0D\0\0\0\0\0\0\0\4\0\0\0\0\0\0\0\7\0\0\0\4\0\0\0"..., 784, 64) = 784
+fstat(3</usr/lib/x86_64-linux-gnu/libc.so.6>, {st_mode=S_IFREG|0755, st_size=2129424, ...}) = 0
+pread64(3</usr/lib/x86_64-linux-gnu/libc.so.6>, "\6\0\0\0\4\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0@\0\0\0\0\0\0\0\20\3\0\0\0\0\0\0\20\3\0\0\0\0\0\0\10\0\0\0\0\0\0\0\3\0\0\0\4\0\0\0\340w\35\0\0\0\0\0\340w\35\0\0\0\0\0\340w\35\0\0\0\0\0\34\0\0\0\0\0\0\0\34\0\0\0\0\0\0\0\20\0\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\220s\2\0\0\0\0\0\220s\2\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\5\0\0\0\0\200\2\0\0\0\0\0\0\200\2\0\0\0\0\0\0\200\2\0\0\0\0\09\200\30\0\0\0\0\09\200\30\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\4\0\0\0\0\20\33\0\0\0\0\0\0\20\33\0\0\0\0\0\0\20\33\0\0\0\0\0\342\340\4\0\0\0\0\0\342\340\4\0\0\0\0\0\0\20\0\0\0\0\0\0\1\0\0\0\6\0\0\0`\374\37\0\0\0\0\0`\f \0\0\0\0\0`\f \0\0\0\0\0hJ\0\0\0\0\0\0000!\1\0\0\0\0\0\0\20\0\0\0\0\0\0\2\0\0\0\6\0\0\0@) \0\0\0\0\0@9 \0\0\0\0\0@9 \0\0\0\0\0@\2\0\0\0\0\0\0@\2\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0P\3\0\0\0\0\0\0P\3\0\0\0\0\0\0P\3\0\0\0\0\0\0000\0\0\0\0\0\0\0000\0\0\0\0\0\0\0\10\0\0\0\0\0\0\0\4\0\0\0\4\0\0\0\200\3\0\0\0\0\0\0\200\3\0\0\0\0\0\0\200\3\0\0\0\0\0\0D\0\0\0\0\0\0\0D\0\0\0\0\0\0\0\4\0\0\0\0\0\0\0\7\0\0\0\4\0\0\0"..., 784, 64) = 784
+mmap(NULL, 2174352, PROT_READ, MAP_PRIVATE|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libc.so.6>, 0) = 0x7f7aed800000
+mmap(0x7f7aed828000, 1609728, PROT_READ|PROT_EXEC, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libc.so.6>, 0x28000) = 0x7f7aed828000
+mmap(0x7f7aed9b1000, 323584, PROT_READ, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libc.so.6>, 0x1b1000) = 0x7f7aed9b1000
+mmap(0x7f7aeda00000, 24576, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_DENYWRITE, 3</usr/lib/x86_64-linux-gnu/libc.so.6>, 0x1ff000) = 0x7f7aeda00000
+mmap(0x7f7aeda06000, 52624, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_ANONYMOUS, -1, 0) = 0x7f7aeda06000
+close(3</usr/lib/x86_64-linux-gnu/libc.so.6>) = 0
+mmap(NULL, 12288, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f7aeda3d000
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/locale-archive", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/locale-archive>
+fstat(3</usr/lib/locale/locale-archive>, {st_mode=S_IFREG|0644, st_size=3055776, ...}) = 0
+mmap(NULL, 3055776, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/locale-archive>, 0) = 0x7f7aed400000
+close(3</usr/lib/locale/locale-archive>) = 0
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/share/locale/locale.alias", O_RDONLY|O_CLOEXEC) = 3</etc/locale.alias>
+fstat(3</etc/locale.alias>, {st_mode=S_IFREG|0644, st_size=2996, ...}) = 0
+read(3</etc/locale.alias>, "# Locale name alias data base.\n# Copyright (C) 1996-2024 Free Software Foundation, Inc.\n#\n# This program is free software; you can redistribute it and/or modify\n# it under the terms of the GNU General Public License as published by\n# the Free Software Foundation; either version 2, or (at your option)\n# any later version.\n#\n# This program is distributed in the hope that it will be useful,\n# but WITHOUT ANY WARRANTY; without even the implied warranty of\n# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  "..., 4096) = 2996
+read(3</etc/locale.alias>, "", 4096)    = 0
+close(3</etc/locale.alias>)             = 0
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.UTF-8/LC_IDENTIFICATION", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.utf8/LC_IDENTIFICATION", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_IDENTIFICATION>
+fstat(3</usr/lib/locale/C.utf8/LC_IDENTIFICATION>, {st_mode=S_IFREG|0644, st_size=258, ...}) = 0
+mmap(NULL, 258, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/C.utf8/LC_IDENTIFICATION>, 0) = 0x7f7aeda49000
+close(3</usr/lib/locale/C.utf8/LC_IDENTIFICATION>) = 0
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache", O_RDONLY|O_CLOEXEC) = 3</usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache>
+fstat(3</usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache>, {st_mode=S_IFREG|0644, st_size=27028, ...}) = 0
+mmap(NULL, 27028, PROT_READ, MAP_SHARED, 3</usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache>, 0) = 0x7f7aeda42000
+close(3</usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache>) = 0
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.UTF-8/LC_MEASUREMENT", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.utf8/LC_MEASUREMENT", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_MEASUREMENT>
+fstat(3</usr/lib/locale/C.utf8/LC_MEASUREMENT>, {st_mode=S_IFREG|0644, st_size=23, ...}) = 0
+mmap(NULL, 23, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/C.utf8/LC_MEASUREMENT>, 0) = 0x7f7aeda41000
+close(3</usr/lib/locale/C.utf8/LC_MEASUREMENT>) = 0
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.UTF-8/LC_TELEPHONE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.utf8/LC_TELEPHONE", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_TELEPHONE>
+fstat(3</usr/lib/locale/C.utf8/LC_TELEPHONE>, {st_mode=S_IFREG|0644, st_size=47, ...}) = 0
+mmap(NULL, 47, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/C.utf8/LC_TELEPHONE>, 0) = 0x7f7aeda40000
+close(3</usr/lib/locale/C.utf8/LC_TELEPHONE>) = 0
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.UTF-8/LC_ADDRESS", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.utf8/LC_ADDRESS", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_ADDRESS>
+fstat(3</usr/lib/locale/C.utf8/LC_ADDRESS>, {st_mode=S_IFREG|0644, st_size=127, ...}) = 0
+mmap(NULL, 127, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/C.utf8/LC_ADDRESS>, 0) = 0x7f7aeda3c000
+close(3</usr/lib/locale/C.utf8/LC_ADDRESS>) = 0
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.UTF-8/LC_NAME", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.utf8/LC_NAME", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_NAME>
+fstat(3</usr/lib/locale/C.utf8/LC_NAME>, {st_mode=S_IFREG|0644, st_size=62, ...}) = 0
+mmap(NULL, 62, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/C.utf8/LC_NAME>, 0) = 0x7f7aeda3b000
+close(3</usr/lib/locale/C.utf8/LC_NAME>) = 0
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.UTF-8/LC_PAPER", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.utf8/LC_PAPER", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_PAPER>
+fstat(3</usr/lib/locale/C.utf8/LC_PAPER>, {st_mode=S_IFREG|0644, st_size=34, ...}) = 0
+mmap(NULL, 34, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/C.utf8/LC_PAPER>, 0) = 0x7f7aeda3a000
+close(3</usr/lib/locale/C.utf8/LC_PAPER>) = 0
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.UTF-8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.utf8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_MESSAGES>
+fstat(3</usr/lib/locale/C.utf8/LC_MESSAGES>, {st_mode=S_IFDIR|0755, st_size=4096, ...}) = 0
+close(3</usr/lib/locale/C.utf8/LC_MESSAGES>) = 0
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.utf8/LC_MESSAGES/SYS_LC_MESSAGES", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_MESSAGES/SYS_LC_MESSAGES>
+fstat(3</usr/lib/locale/C.utf8/LC_MESSAGES/SYS_LC_MESSAGES>, {st_mode=S_IFREG|0644, st_size=48, ...}) = 0
+mmap(NULL, 48, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/C.utf8/LC_MESSAGES/SYS_LC_MESSAGES>, 0) = 0x7f7aeda39000
+close(3</usr/lib/locale/C.utf8/LC_MESSAGES/SYS_LC_MESSAGES>) = 0
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.UTF-8/LC_MONETARY", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.utf8/LC_MONETARY", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_MONETARY>
+fstat(3</usr/lib/locale/C.utf8/LC_MONETARY>, {st_mode=S_IFREG|0644, st_size=270, ...}) = 0
+mmap(NULL, 270, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/C.utf8/LC_MONETARY>, 0) = 0x7f7aeda38000
+close(3</usr/lib/locale/C.utf8/LC_MONETARY>) = 0
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.UTF-8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.utf8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_COLLATE>
+fstat(3</usr/lib/locale/C.utf8/LC_COLLATE>, {st_mode=S_IFREG|0644, st_size=1406, ...}) = 0
+mmap(NULL, 1406, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/C.utf8/LC_COLLATE>, 0) = 0x7f7aeda37000
+close(3</usr/lib/locale/C.utf8/LC_COLLATE>) = 0
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.UTF-8/LC_TIME", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.utf8/LC_TIME", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_TIME>
+fstat(3</usr/lib/locale/C.utf8/LC_TIME>, {st_mode=S_IFREG|0644, st_size=3360, ...}) = 0
+mmap(NULL, 3360, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/C.utf8/LC_TIME>, 0) = 0x7f7aeda36000
+close(3</usr/lib/locale/C.utf8/LC_TIME>) = 0
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.UTF-8/LC_NUMERIC", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.utf8/LC_NUMERIC", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_NUMERIC>
+fstat(3</usr/lib/locale/C.utf8/LC_NUMERIC>, {st_mode=S_IFREG|0644, st_size=50, ...}) = 0
+mmap(NULL, 50, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/C.utf8/LC_NUMERIC>, 0) = 0x7f7aeda35000
+close(3</usr/lib/locale/C.utf8/LC_NUMERIC>) = 0
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.UTF-8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/usr/lib/locale/C.utf8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = 3</usr/lib/locale/C.utf8/LC_CTYPE>
+fstat(3</usr/lib/locale/C.utf8/LC_CTYPE>, {st_mode=S_IFREG|0644, st_size=360460, ...}) = 0
+mmap(NULL, 360460, PROT_READ, MAP_PRIVATE, 3</usr/lib/locale/C.utf8/LC_CTYPE>, 0) = 0x7f7aed7a7000
+close(3</usr/lib/locale/C.utf8/LC_CTYPE>) = 0
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp", O_RDONLY|O_NOCTTY|O_NONBLOCK) = 3</tmp>
+fstat(3</tmp>, {st_mode=S_IFDIR|S_ISVTX|0777, st_size=4096, ...}) = 0
+close(3</tmp>)                          = 0
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/proc/self/mountinfo", O_RDONLY|O_CLOEXEC) = 3</proc/2768/mountinfo>
+fcntl(3</proc/2768/mountinfo>, F_GETFL) = 0x8000 (flags O_RDONLY|O_LARGEFILE)
+fstat(3</proc/2768/mountinfo>, {st_mode=S_IFREG|0444, st_size=0, ...}) = 0
+read(3</proc/2768/mountinfo>, "28 1 259:1 / / rw,relatime shared:1 - ext4 /dev/root rw,discard,journal_async_commit,nobarrier,errors=remount-ro,commit=30,data=writeback\n29 28 0:7 / /dev rw,nosuid,noexec,relatime shared:2 - devtmpfs devtmpfs rw,size=7431504k,nr_inodes=1857876,mode=755,inode64\n30 28 0:25 / /proc rw,nosuid,nodev,noexec,relatime shared:5 - proc proc rw\n31 28 0:26 / /sys rw,nosuid,nodev,noexec,relatime shared:6 - sysfs sysfs rw\n32 31 0:8 / /sys/kernel/security rw,nosuid,nodev,noexec,relatime shared:7 - securityfs securityfs r"..., 1024) = 1024
+read(3</proc/2768/mountinfo>, " 31 0:32 / /sys/fs/pstore rw,nosuid,nodev,noexec,relatime shared:9 - pstore none rw\n39 31 0:33 / /sys/firmware/efi/efivars rw,nosuid,nodev,noexec,relatime shared:10 - efivarfs efivarfs rw\n40 31 0:34 / /sys/fs/bpf rw,nosuid,nodev,noexec,relatime shared:11 - bpf bpf rw,mode=700\n41 30 0:35 / /proc/sys/fs/binfmt_misc rw,relatime shared:14 - autofs systemd-1 rw,fd=32,pgrp=1,timeout=0,minproto=5,maxproto=5,direct,pipe_ino=303\n42 29 0:36 / /dev/hugepages rw,nosuid,nodev,relatime shared:15 - hugetlbfs hugetlbfs rw,"..., 1024) = 1024
+read(3</proc/2768/mountinfo>, "time shared:44 - ext4 /dev/nvme0n1p16 rw,discard\n52 50 259:3 / /boot/efi rw,relatime shared:46 - vfat /dev/nvme0n1p15 rw,fmask=0077,dmask=0077,codepage=437,iocharset=iso8859-1,shortname=mixed,errors=remount-ro\n54 41 0:39 / /proc/sys/fs/binfmt_misc rw,nosuid,nodev,noexec,relatime shared:48 - binfmt_misc binfmt_misc rw\n425 35 0:52 / /run/user/1001 rw,nosuid,nodev,relatime shared:308 - tmpfs tmpfs rw,size=1636748k,nr_inodes=409187,mode=700,uid=1001,gid=1001,inode64\n", 1024) = 467
+read(3</proc/2768/mountinfo>, "", 1024) = 0
+lseek(3</proc/2768/mountinfo>, 0, SEEK_CUR) = 2515
+close(3</proc/2768/mountinfo>)          = 0
+ioctl(1</memfd:nsys-RunShellCommand>(deleted), TCGETS, 0x7ffe4794c3d0) = -1 ENOTTY (Inappropriate ioctl for device)
+readlink("/tmp", 0x7ffe4794c320, 1023)  = -1 EINVAL (Invalid argument)
+newfstatat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0
+statfs("/tmp", {f_type=EXT2_SUPER_MAGIC, f_bsize=4096, f_blocks=37815964, f_bfree=21788060, f_bavail=21783964, f_files=19529728, f_ffree=18401686, f_fsid={val=[0x6e4e8c0, 0xbaf4d92c]}, f_namelen=255, f_frsize=4096, f_flags=ST_VALID|ST_RELATIME}) = 0
+fstat(1</memfd:nsys-RunShellCommand>(deleted), {st_mode=S_IFREG|0777, st_size=0, ...}) = 0
+write(1</memfd:nsys-RunShellCommand>(deleted), "Filesystem     1024-blocks     Used Available Capacity Mounted on\n/dev/root        151263856 64111616  87135856      43% /\n", 123) = 123
+close(1</memfd:nsys-RunShellCommand>(deleted)) = 0
+close(2</dev/null<char 1:3>>)           = 0
+exit_group(0)                           = ?
++++ exited with 0 +++

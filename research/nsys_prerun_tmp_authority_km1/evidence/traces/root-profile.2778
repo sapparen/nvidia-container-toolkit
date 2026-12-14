@@ -1,0 +1,96 @@
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLHUP, data={u32=957824912, u64=957824912}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=1073744752, u64=140291885501296}}], 128, -1) = 1
+mmap(NULL, 134217728, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f9834000000
+epoll_ctl(8<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 5<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=957838808, u64=957838808}}) = 0
+epoll_ctl(8<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 5<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=957838808, u64=957838808}}) = 0
+timerfd_settime(9<anon_inode:[timerfd]>, 0, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=2, tv_nsec=999999000}}, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=2, tv_nsec=999270757}}) = 0
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=1073744752, u64=140291885501296}}], 128, -1) = 1
+epoll_ctl(8<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 5<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=957838808, u64=957838808}}) = 0
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=1073744752, u64=140291885501296}}], 128, -1) = 1
+epoll_ctl(8<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 5<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=957838808, u64=957838808}}) = 0
+epoll_ctl(8<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 5<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=957838808, u64=957838808}}) = 0
+epoll_wait(8<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=1073744752, u64=140291885501296}}], 128, -1) = 1
+epoll_ctl(8<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 5<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=957838808, u64=957838808}}) = 0
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=1073744752, u64=140291885501296}}], 128, -1) = 1
+epoll_ctl(8<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 5<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=957838808, u64=957838808}}) = 0
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957824912, u64=957824912}}], 128, -1) = 1
+epoll_ctl(8<anon_inode:[eventpoll]>, EPOLL_CTL_ADD, 19<TCP:[127.0.0.1:38779->127.0.0.1:60444]>, {events=EPOLLIN|EPOLLPRI|EPOLLERR|EPOLLHUP|EPOLLET, data={u32=872425440, u64=140291684181984}}) = 0
+timerfd_settime(9<anon_inode:[timerfd]>, 0, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=2, tv_nsec=999998000}}, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=2, tv_nsec=62964261}}) = 0
+fcntl(19<TCP:[127.0.0.1:38779->127.0.0.1:60444]>, F_GETFL) = 0x2 (flags O_RDWR)
+fcntl(19<TCP:[127.0.0.1:38779->127.0.0.1:60444]>, F_SETFL, O_RDWR|O_NONBLOCK) = 0
+epoll_ctl(8<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 5<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=957838808, u64=957838808}}) = 0
+epoll_wait(8<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=872425440, u64=140291684181984}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=872425440, u64=140291684181984}}], 128, -1) = 1
+epoll_ctl(8<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 5<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=957838808, u64=957838808}}) = 0
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=872425440, u64=140291684181984}}], 128, -1) = 1
+epoll_ctl(8<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 5<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=957838808, u64=957838808}}) = 0
+epoll_ctl(8<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 5<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=957838808, u64=957838808}}) = 0
+epoll_wait(8<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(8<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(8<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=872425440, u64=140291684181984}}], 128, -1) = 1
+epoll_ctl(8<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 5<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=957838808, u64=957838808}}) = 0
+epoll_ctl(8<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 5<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=957838808, u64=957838808}}) = 0
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=872425440, u64=140291684181984}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838820, u64=957838820}}], 128, -1) = 1
+timerfd_settime(9<anon_inode:[timerfd]>, 0, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=300, tv_nsec=0}}, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=0, tv_nsec=0}}) = 0
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957030672, u64=957030672}}], 128, -1) = 1
+read(4<pipe:[17334]>, "\21\0\0\0", 4)   = 4
+read(4<pipe:[17334]>, 0x7f984c9faaf0, 4) = -1 EAGAIN (Resource temporarily unavailable)
+epoll_ctl(8<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 5<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=957838808, u64=957838808}}) = 0
+epoll_wait(8<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=1073744752, u64=140291885501296}}], 128, -1) = 1
+epoll_ctl(8<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 5<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=957838808, u64=957838808}}) = 0
+epoll_ctl(8<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 5<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=957838808, u64=957838808}}) = 0
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+epoll_wait(8<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=957838808, u64=957838808}}], 128, -1) = 1
+exit(0)                                 = ?
++++ exited with 0 +++

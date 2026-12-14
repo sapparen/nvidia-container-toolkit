@@ -1,220 +1,88 @@
-mmap(NULL, 134217728, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f7209800000
+mmap(NULL, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_NORESERVE, -1, 0) = 0x7f51527e8000
+mmap(0x38713800000, 8388608, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_NORESERVE, -1, 0) = 0x38713800000
 readlink("/proc/self/ns/pid", "pid:[4026531836]", 4096) = 16
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nvidia", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, 0x7f72138d6f50) = -1 ENOENT (No such file or directory)
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nvidia/nsight_systems", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, 0x7f72138d6f50) = -1 ENOENT (No such file or directory)
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nvidia/nsight_systems", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, 0x7f72138d6fc0) = -1 ENOENT (No such file or directory)
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nvidia", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, 0x7f72138d6fc0) = -1 ENOENT (No such file or directory)
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nvidia", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, 0x7f72138d6d40) = -1 ENOENT (No such file or directory)
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
-mkdir("/tmp/nvidia", 0777)              = 0
-chmod("/tmp/nvidia", 0777)              = 0
-mkdir("/tmp/nvidia/nsight_systems", 0777) = 0
-chmod("/tmp/nvidia/nsight_systems", 0777) = 0
-openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nvidia/nsight_systems/NSys-create-agent-a06c7dc6-6f8a-4010-bd4d-70da4fa6ebde-4026531836-2026.6.1", O_RDWR|O_CREAT|O_EXCL, 0600) = 3</tmp/nvidia/nsight_systems/NSys-create-agent-a06c7dc6-6f8a-4010-bd4d-70da4fa6ebde-4026531836-2026.6.1>
-fchmod(3</tmp/nvidia/nsight_systems/NSys-create-agent-a06c7dc6-6f8a-4010-bd4d-70da4fa6ebde-4026531836-2026.6.1>, 0600) = 0
-ftruncate(3</tmp/nvidia/nsight_systems/NSys-create-agent-a06c7dc6-6f8a-4010-bd4d-70da4fa6ebde-4026531836-2026.6.1>, 4096) = 0
-fstat(3</tmp/nvidia/nsight_systems/NSys-create-agent-a06c7dc6-6f8a-4010-bd4d-70da4fa6ebde-4026531836-2026.6.1>, {st_mode=S_IFREG|0600, st_size=4096, ...}) = 0
-mmap(NULL, 4096, PROT_READ|PROT_WRITE, MAP_SHARED, 3</tmp/nvidia/nsight_systems/NSys-create-agent-a06c7dc6-6f8a-4010-bd4d-70da4fa6ebde-4026531836-2026.6.1>, 0) = 0x7f7214413000
-close(3</tmp/nvidia/nsight_systems/NSys-create-agent-a06c7dc6-6f8a-4010-bd4d-70da4fa6ebde-4026531836-2026.6.1>) = 0
-getcwd("/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit", 1024) = 68
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/proc/2790/exe", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFREG|0755, stx_size=93865152, ...}) = 0
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/proc", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_BASIC_STATS|STATX_MNT_ID, stx_attributes=STATX_ATTR_MOUNT_ROOT, stx_mode=S_IFDIR|0555, stx_size=0, ...}) = 0
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/proc/2790", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_BASIC_STATS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0555, stx_size=0, ...}) = 0
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/proc/2790/exe", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_BASIC_STATS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFLNK|0777, stx_size=0, ...}) = 0
-readlink("/proc/2790/exe", "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys", 1024) = 85
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nsys-prerun-extract", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0755, stx_size=4096, ...}) = 0
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nsys-prerun-extract/opt", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0755, stx_size=4096, ...}) = 0
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nsys-prerun-extract/opt/nvidia", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0755, stx_size=4096, ...}) = 0
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0755, stx_size=4096, ...}) = 0
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0755, stx_size=4096, ...}) = 0
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0755, stx_size=4096, ...}) = 0
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFREG|0755, stx_size=93865152, ...}) = 0
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFREG|0755, stx_size=93865152, ...}) = 0
-eventfd2(0, EFD_CLOEXEC|EFD_NONBLOCK)   = 3<anon_inode:[eventfd]>
-epoll_create1(EPOLL_CLOEXEC)            = 4<anon_inode:[eventpoll]>
-timerfd_create(CLOCK_MONOTONIC, TFD_CLOEXEC) = 5<anon_inode:[timerfd]>
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_ADD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
-write(3<anon_inode:[eventfd]>, "\1\0\0\0\0\0\0\0", 8) = 8
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_ADD, 5<anon_inode:[timerfd]>, {events=EPOLLIN|EPOLLERR, data={u32=201339572, u64=140127804338868}}) = 0
-timerfd_settime(5<anon_inode:[timerfd]>, 0, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=74, tv_nsec=999994000}}, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=0, tv_nsec=0}}) = 0
-openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/dev/null", O_WRONLY|O_CREAT, 0660) = 6</dev/null<char 1:3>>
-openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/dev/null", O_RDONLY) = 7</dev/null<char 1:3>>
-pipe2([8<pipe:[21798]>, 9<pipe:[21798]>], 0) = 0
-fcntl(8<pipe:[21798]>, F_SETFL, O_RDONLY|O_NONBLOCK) = 0
-fcntl(9<pipe:[21798]>, F_SETFL, O_RDONLY|O_NONBLOCK) = 0
-fcntl(8<pipe:[21798]>, F_SETFD, FD_CLOEXEC) = 0
-fcntl(9<pipe:[21798]>, F_SETFD, FD_CLOEXEC) = 0
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_ADD, 8<pipe:[21798]>, {events=EPOLLIN|EPOLLPRI|EPOLLERR|EPOLLHUP|EPOLLET, data={u32=201350672, u64=140127804349968}}) = 0
-pipe2([10<pipe:[21799]>, 11<pipe:[21799]>], 0) = 0
-fcntl(11<pipe:[21799]>, F_SETFD, FD_CLOEXEC) = 0
-pipe2([12<pipe:[21800]>, 13<pipe:[21800]>], 0) = 0
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_ADD, 12<pipe:[21800]>, {events=EPOLLIN|EPOLLPRI|EPOLLERR|EPOLLHUP|EPOLLET, data={u32=201351312, u64=140127804350608}}) = 0
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_ADD, 13<pipe:[21800]>, {events=EPOLLIN|EPOLLPRI|EPOLLERR|EPOLLHUP|EPOLLET, data={u32=201351504, u64=140127804350800}}) = 0
-clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x7f72138dc990) = 2799
-close(11<pipe:[21799]>)                 = 0
-read(10<pipe:[21799]>, "", 8)           = 0
-close(10<pipe:[21799]>)                 = 0
-wait4(2799, 0x7f72138d6c34, WNOHANG, NULL) = 0
-fcntl(12<pipe:[21800]>, F_GETFL)        = 0 (flags O_RDONLY)
-fcntl(12<pipe:[21800]>, F_SETFL, O_RDONLY|O_NONBLOCK) = 0
-read(12<pipe:[21800]>, 0x7f720c000b70, 512) = -1 EAGAIN (Resource temporarily unavailable)
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_DEL, 13<pipe:[21800]>, 0x7f72138d6c00) = 0
-close(13<pipe:[21800]>)                 = 0
-close(7</dev/null<char 1:3>>)           = 0
-close(6</dev/null<char 1:3>>)           = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLHUP, data={u32=201351312, u64=140127804350608}}], 128, -1) = 1
---- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2799, si_uid=0, si_status=0, si_utime=0, si_stime=0} ---
-write(9<pipe:[21798]>, "\21\0\0\0", 4)  = 4
-read(12<pipe:[21800]>, "", 512)         = 0
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_DEL, 12<pipe:[21800]>, 0x7f72138d6db0) = 0
-close(12<pipe:[21800]>)                 = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201350672, u64=140127804349968}}], 128, -1) = 1
-read(8<pipe:[21798]>, "\21\0\0\0", 4)   = 4
-read(8<pipe:[21798]>, 0x7f72138d6fa0, 4) = -1 EAGAIN (Resource temporarily unavailable)
-epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
-wait4(2799, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 2799
-epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
-kill(-2799, SIGKILL)                    = -1 ESRCH (No such process)
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_DEL, 8<pipe:[21798]>, 0x7f72138d7104) = 0
-close(8<pipe:[21798]>)                  = 0
-close(9<pipe:[21798]>)                  = 0
-close(4<anon_inode:[eventpoll]>)        = 0
-close(5<anon_inode:[timerfd]>)          = 0
-close(3<anon_inode:[eventfd]>)          = 0
-unlink("/tmp/nvidia/nsight_systems/NSys-create-agent-a06c7dc6-6f8a-4010-bd4d-70da4fa6ebde-4026531836-2026.6.1") = 0
-eventfd2(0, EFD_CLOEXEC|EFD_NONBLOCK)   = 3<anon_inode:[eventfd]>
-epoll_create1(EPOLL_CLOEXEC)            = 4<anon_inode:[eventpoll]>
-timerfd_create(CLOCK_MONOTONIC, TFD_CLOEXEC) = 5<anon_inode:[timerfd]>
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_ADD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
-write(3<anon_inode:[eventfd]>, "\1\0\0\0\0\0\0\0", 8) = 8
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_ADD, 5<anon_inode:[timerfd]>, {events=EPOLLIN|EPOLLERR, data={u32=201339572, u64=140127804338868}}) = 0
-timerfd_settime(5<anon_inode:[timerfd]>, 0, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=59, tv_nsec=999985000}}, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=0, tv_nsec=0}}) = 0
-mmap(NULL, 8392704, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_STACK, -1, 0) = 0x7f72110d8000
-clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f72118d8990, parent_tid=0x7f72118d8990, exit_signal=0, stack=0x7f72110d8000, stack_size=0x7fbe40, tls=0x7f72118d86c0} => {parent_tid=[2810]}, 88) = 2810
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_ADD, 6<TCP:[21811]>, {events=EPOLLIN|EPOLLPRI|EPOLLERR|EPOLLHUP|EPOLLET, data={u32=201351312, u64=140127804350608}}) = 0
-ioctl(6<TCP:[21811]>, FIONBIO, [1])     = 0
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 6<TCP:[127.0.0.1:48132->127.0.0.1:42603]>, {events=EPOLLIN|EPOLLPRI|EPOLLOUT|EPOLLERR|EPOLLHUP|EPOLLET, data={u32=201351312, u64=140127804350608}}) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT, data={u32=201351312, u64=140127804350608}}], 128, -1) = 1
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT, data={u32=201351312, u64=140127804350608}}], 128, -1) = 1
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
-readlink("/proc/self/ns/pid", "pid:[4026531836]", 4096) = 16
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
 statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
 statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nvidia", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
 statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nvidia/nsight_systems", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
-readlink("/proc/self/ns/pid", "pid:[4026531836]", 4096) = 16
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|S_ISVTX|0777, stx_size=4096, ...}) = 0
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nvidia", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
-statx(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nvidia/nsight_systems", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, {stx_mask=STATX_TYPE|STATX_MODE|STATX_NLINK|STATX_UID|STATX_GID|STATX_ATIME|STATX_INO|STATX_SIZE|STATX_BLOCKS|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0777, stx_size=4096, ...}) = 0
-openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1", O_RDWR|O_NOFOLLOW) = 7</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>
-fcntl(7</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>, F_SETLKW, {l_type=F_WRLCK, l_whence=SEEK_SET, l_start=0, l_len=0}) = 0
-newfstatat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/etc/nsswitch.conf", {st_mode=S_IFREG|0644, st_size=526, ...}, 0) = 0
-openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/etc/passwd", O_RDONLY|O_CLOEXEC) = 8</etc/passwd>
-fstat(8</etc/passwd>, {st_mode=S_IFREG|0644, st_size=2177, ...}) = 0
-lseek(8</etc/passwd>, 0, SEEK_SET)      = 0
-read(8</etc/passwd>, "root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\nbin:x:2:2:bin:/bin:/usr/sbin/nologin\nsys:x:3:3:sys:/dev:/usr/sbin/nologin\nsync:x:4:65534:sync:/bin:/bin/sync\ngames:x:5:60:games:/usr/games:/usr/sbin/nologin\nman:x:6:12:man:/var/cache/man:/usr/sbin/nologin\nlp:x:7:7:lp:/var/spool/lpd:/usr/sbin/nologin\nmail:x:8:8:mail:/var/mail:/usr/sbin/nologin\nnews:x:9:9:news:/var/spool/news:/usr/sbin/nologin\nuucp:x:10:10:uucp:/var/spool/uucp:/usr/sbin/nologin\nproxy:x:13:13:proxy:/bin:/usr/sbin/n"..., 4096) = 2177
-close(8</etc/passwd>)                   = 0
-openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1", O_RDWR) = 8</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>
-fstat(8</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>, {st_mode=S_IFREG|0666, st_size=187664, ...}) = 0
-fstat(8</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>, {st_mode=S_IFREG|0666, st_size=187664, ...}) = 0
-mmap(NULL, 187664, PROT_READ|PROT_WRITE, MAP_SHARED, 8</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>, 0) = 0x7f72110aa000
-close(8</tmp/nvidia/nsight_systems/NSys-SessionManager-4026531836-2026.6.1>) = 0
-wait4(2801, NULL, WNOHANG, NULL)        = -1 ECHILD (No child processes)
-kill(2801, 0)                           = 0
-wait4(2801, NULL, WNOHANG, NULL)        = -1 ECHILD (No child processes)
-kill(2801, 0)                           = 0
-fcntl(7</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>, F_SETLK, {l_type=F_UNLCK, l_whence=SEEK_SET, l_start=0, l_len=0}) = 0
-close(7</tmp/nvidia/nsight_systems/NSys-SessionManager.lock-4026531836-2026.6.1>) = 0
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
-timerfd_settime(5<anon_inode:[timerfd]>, 0, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=29, tv_nsec=999998000}}, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=2, tv_nsec=997531572}}) = 0
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
+openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, "/tmp/nvidia/nsight_systems/NSys-agent-instance-2777-4026531836-2026.6.1", O_RDWR) = 3</tmp/nvidia/nsight_systems/NSys-agent-instance-2777-4026531836-2026.6.1>
+fstat(3</tmp/nvidia/nsight_systems/NSys-agent-instance-2777-4026531836-2026.6.1>, {st_mode=S_IFREG|0600, st_size=4096, ...}) = 0
+fstat(3</tmp/nvidia/nsight_systems/NSys-agent-instance-2777-4026531836-2026.6.1>, {st_mode=S_IFREG|0600, st_size=4096, ...}) = 0
+mmap(NULL, 4096, PROT_READ|PROT_WRITE, MAP_SHARED, 3</tmp/nvidia/nsight_systems/NSys-agent-instance-2777-4026531836-2026.6.1>, 0) = 0x7f51527e7000
+close(3</tmp/nvidia/nsight_systems/NSys-agent-instance-2777-4026531836-2026.6.1>) = 0
+eventfd2(0, EFD_CLOEXEC|EFD_NONBLOCK)   = 3<anon_inode:[eventfd]>
+epoll_create1(EPOLL_CLOEXEC)            = 4<anon_inode:[eventpoll]>
+timerfd_create(CLOCK_MONOTONIC, TFD_CLOEXEC) = 5<anon_inode:[timerfd]>
+epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_ADD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=328007800, u64=3878683476088}}) = 0
+write(3<anon_inode:[eventfd]>, "\1\0\0\0\0\0\0\0", 8) = 8
+epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_ADD, 5<anon_inode:[timerfd]>, {events=EPOLLIN|EPOLLERR, data={u32=328007812, u64=3878683476100}}) = 0
+timerfd_settime(5<anon_inode:[timerfd]>, 0, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=59, tv_nsec=999968000}}, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=0, tv_nsec=0}}) = 0
+mmap(NULL, 8392704, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_STACK, -1, 0) = 0x7f514f7fd000
+mmap(NULL, 134217728, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f5147600000
+clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7f514fffd990, parent_tid=0x7f514fffd990, exit_signal=0, stack=0x7f514f7fd000, stack_size=0x7fff80, tls=0x7f514fffd6c0} => {parent_tid=[2796]}, 88) = 2796
+epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=328007800, u64=3878683476088}}], 128, -1) = 1
+epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=328007800, u64=3878683476088}}], 128, -1) = 1
+epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_ADD, 7<TCP:[21511]>, {events=EPOLLIN|EPOLLPRI|EPOLLERR|EPOLLHUP|EPOLLET, data={u32=328073408, u64=3878683541696}}) = 0
+ioctl(7<TCP:[21511]>, FIONBIO, [1])     = 0
+epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 7<TCP:[127.0.0.1:60444->127.0.0.1:38779]>, {events=EPOLLIN|EPOLLPRI|EPOLLOUT|EPOLLERR|EPOLLHUP|EPOLLET, data={u32=328073408, u64=3878683541696}}) = 0
+epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLOUT, data={u32=328073408, u64=3878683541696}}], 128, -1) = 1
+poll([{fd=7<TCP:[127.0.0.1:60444->127.0.0.1:38779]>, events=POLLOUT}], 1, 0) = 1 ([{fd=7, revents=POLLOUT}])
 epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
-timerfd_settime(5<anon_inode:[timerfd]>, 0, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=29, tv_nsec=999999000}}, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=29, tv_nsec=999346503}}) = 0
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT, data={u32=201351312, u64=140127804350608}}], 128, -1) = 1
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
+timerfd_settime(5<anon_inode:[timerfd]>, 0, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=2, tv_nsec=999999000}}, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=59, tv_nsec=984661566}}) = 0
+epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT, data={u32=328073408, u64=3878683541696}}], 128, -1) = 1
+epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
+timerfd_settime(5<anon_inode:[timerfd]>, 0, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=2, tv_nsec=999999000}}, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=2, tv_nsec=999374639}}) = 0
+epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT, data={u32=328073408, u64=3878683541696}}], 128, -1) = 1
 epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
 epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT, data={u32=201351312, u64=140127804350608}}], 128, 0) = 1
-epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT, data={u32=201351312, u64=140127804350608}}], 128, -1) = 1
-epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT, data={u32=201351312, u64=140127804350608}}], 128, 0) = 1
+epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=328007800, u64=3878683476088}}], 128, -1) = 1
+timerfd_settime(5<anon_inode:[timerfd]>, 0, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=29, tv_nsec=999999000}}, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=2, tv_nsec=996221473}}) = 0
 epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
 epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
+epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT, data={u32=328073408, u64=3878683541696}}], 128, -1) = 1
 epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT, data={u32=201351312, u64=140127804350608}}], 128, -1) = 1
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT, data={u32=201351312, u64=140127804350608}}], 128, 0) = 1
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT, data={u32=201351312, u64=140127804350608}}], 128, 0) = 1
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT, data={u32=201351312, u64=140127804350608}}], 128, -1) = 1
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
 epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT, data={u32=201351312, u64=140127804350608}}], 128, -1) = 1
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
 epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT, data={u32=201351312, u64=140127804350608}}], 128, -1) = 1
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT, data={u32=201351312, u64=140127804350608}}], 128, -1) = 1
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
+epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=328007800, u64=3878683476088}}], 128, -1) = 1
 epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
 epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT, data={u32=201351312, u64=140127804350608}}], 128, -1) = 1
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
+timerfd_settime(5<anon_inode:[timerfd]>, 0, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=29, tv_nsec=999999000}}, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=29, tv_nsec=998560112}}) = 0
 epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT, data={u32=201351312, u64=140127804350608}}], 128, -1) = 1
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
 epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
+epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT, data={u32=328073408, u64=3878683541696}}], 128, -1) = 1
 epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT, data={u32=201351312, u64=140127804350608}}], 128, -1) = 1
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}, {events=EPOLLIN|EPOLLOUT, data={u32=201351312, u64=140127804350608}}], 128, -1) = 2
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
 epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=201339560, u64=140127804338856}}) = 0
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
-epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=201339560, u64=140127804338856}}], 128, -1) = 1
+epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT, data={u32=328073408, u64=3878683541696}}], 128, -1) = 1
+epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT, data={u32=328073408, u64=3878683541696}}], 128, 0) = 1
+epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT, data={u32=328073408, u64=3878683541696}}], 128, 0) = 1
+epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=328007800, u64=3878683476088}}], 128, -1) = 1
+mmap(NULL, 540680, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f5152271000
+mmap(0x38719800000, 41943040, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_NORESERVE, -1, 0) = 0x38719800000
+epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=328007800, u64=3878683476088}}], 128, -1) = 1
+epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=328007800, u64=3878683476088}}], 128, -1) = 1
+timerfd_settime(5<anon_inode:[timerfd]>, 0, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=29, tv_nsec=999998000}}, {it_interval={tv_sec=0, tv_nsec=0}, it_value={tv_sec=29, tv_nsec=979939290}}) = 0
+epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT, data={u32=328073408, u64=3878683541696}}], 128, -1) = 1
+epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=328007800, u64=3878683476088}}], 128, -1) = 1
+epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN|EPOLLOUT|EPOLLHUP, data={u32=328073408, u64=3878683541696}}], 128, 0) = 1
+close(7<TCP:[127.0.0.1:60444->127.0.0.1:38779]>) = 0
+epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(4<anon_inode:[eventpoll]>, [], 128, 0) = 0
+epoll_wait(4<anon_inode:[eventpoll]>, [{events=EPOLLIN, data={u32=328007800, u64=3878683476088}}], 128, -1) = 1
+mmap(NULL, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_NORESERVE, -1, 0) = 0x7f51527e8000
 exit(0)                                 = ?
 +++ exited with 0 +++

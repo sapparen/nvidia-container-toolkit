@@ -1,3 +1,11 @@
-mmap(NULL, 134217728, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f973c000000
+mmap(0x7f197c000000, 67108864, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f197c000000
+lseek(8</tmp/nsys-root/nsys-report-6b9a.qdstrm>, 3070438, SEEK_SET) = 3070438
+lseek(8</tmp/nsys-root/nsys-report-6b9a.qdstrm>, 3070438, SEEK_SET) = 3070438
+lseek(8</tmp/nsys-root/nsys-report-6b9a.qdstrm>, 0, SEEK_CUR) = 3070438
+lseek(8</tmp/nsys-root/nsys-report-6b9a.qdstrm>, 0, SEEK_CUR) = 3070438
+read(8</tmp/nsys-root/nsys-report-6b9a.qdstrm>, "\265\1\n\262\1\256\0\0\0&_\353f\31\0\0\0\344\n\0\0\0\0\1\0\1\0\27\0\227\0?Process was launched by the profiler, see /tmp/nvidia/nsight_systems/quadd_session_102777/streams/pid_2788_stdout.log and stderr.log for program outputO\nMI\0\0\0\225\212\376i\31\0\0\0\344\n\0\0\0\0\0\0\1\0\27\0002\0?Common injection library initialized successfully.U\nSO\0\0\0\275\271\323j\31\0\0\0\344\n\0\0\0\0\0\0\1\0\27\08\0?OS runtime libraries injection initialized successfully.\n\355\3\10\214\367\351\216\223\3\222\3\342\3\n\207\1\"3:\0b\2\10\1r\22\10\350\7\20\200\361\4\30\1(\20000\18\1@\0\322\1\2\10\1\252\2\2\10\2\262\2\2\10\17\362\2\2\10\1\222\4\2\10\0010\28\3@\2J\vLocal (CLI)R\rrunnervmdxvd2\242\1$225b749d-1a64-4408-a9c2-71b560a98533\252\1\006102777R\317\1/tmp/nsy"..., 4096) = 4096
+lseek(8</tmp/nsys-root/nsys-report-6b9a.qdstrm>, 0, SEEK_CUR) = 3074534
+lseek(8</tmp/nsys-root/nsys-report-6b9a.qdstrm>, 0, SEEK_CUR) = 3074534
+epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=878607096, u64=878607096}}) = 0
 exit(0)                                 = ?
 +++ exited with 0 +++
