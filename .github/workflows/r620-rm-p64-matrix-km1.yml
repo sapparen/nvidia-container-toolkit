@@ -1,0 +1,64 @@
+name: R620 RM NvP64 matrix KM1
+
+on:
+  push:
+    branches:
+      - research/nvidia-r620-ioctl-km1-20261214
+    paths:
+      - .github/workflows/r620-rm-p64-matrix-km1.yml
+      - research/r620_rm_p64_matrix.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout harness carrier
+        uses: actions/checkout@v4
+
+      - name: Checkout exact NVIDIA GA source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none --no-checkout https://github.com/NVIDIA/open-gpu-kernel-modules.git upstream
+          git -C upstream fetch --depth=1 origin refs/tags/620.85.02:refs/tags/620.85.02
+          git -C upstream checkout --detach 620.85.02
+          commit="$(git -C upstream rev-parse HEAD)"
+          tree="$(git -C upstream rev-parse 'HEAD^{tree}')"
+          printf 'commit=%s\ntree=%s\n' "$commit" "$tree" | tee source-identity.txt
+          test "$commit" = "f6913565e860631c94879f463d0f3e0a7e7da9e2"
+          test "$tree" = "41bde4f89e3a91b4c6a177fccd262e871cce4f09"
+
+      - name: Build command to pointer matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/r620_rm_p64_matrix.py upstream --top 220 | tee rm-p64-summary.txt
+          grep -q '^MATRIX_COMPLETE$' rm-p64-summary.txt
+          python3 - <<'PY'
+          import json
+          p=json.load(open('rm-p64-matrix.json'))
+          assert p['commit']=='f6913565e860631c94879f463d0f3e0a7e7da9e2'
+          assert p['tree']=='41bde4f89e3a91b4c6a177fccd262e871cce4f09'
+          assert p['records'], 'no pointer-bearing control records parsed'
+          print('validated_records='+str(len(p['records'])))
+          PY
+          sha256sum source-identity.txt rm-p64-summary.txt rm-p64-matrix.json rm-p64-matrix.tsv rm-p64-details.txt | tee SHA256SUMS
+
+      - name: Upload evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: r620-rm-p64-matrix-km1-evidence
+          path: |
+            source-identity.txt
+            rm-p64-summary.txt
+            rm-p64-matrix.json
+            rm-p64-matrix.tsv
+            rm-p64-details.txt
+            SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
