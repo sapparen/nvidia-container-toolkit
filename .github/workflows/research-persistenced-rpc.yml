@@ -1,0 +1,248 @@
+name: Research nvidia-persistenced RPC boundary
+
+on:
+  push:
+    branches:
+      - research/v1202-ipc-mps-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  validate-rpc-boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout research branch
+        uses: actions/checkout@v6
+
+      - name: Install isolated build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git jq libtirpc-dev m4 pkg-config rpcsvc-proto uidmap util-linux
+
+      - name: Build released daemon and execute namespace controls
+        run: |
+          set -euo pipefail
+
+          NVPD_COMMIT=7f37246c503fb460f7b8f90b2c7e9c73a4d0e88d
+          NVPD_VERSION=620.85.02
+          SRC=/tmp/nvidia-persistenced
+          STUB_DIR=/tmp/nvpd-stub
+          STUB_LOG=/tmp/nvpd-stub.log
+
+          git clone --quiet https://github.com/NVIDIA/nvidia-persistenced.git "$SRC"
+          git -C "$SRC" checkout --quiet "$NVPD_COMMIT"
+          test "$(git -C "$SRC" rev-parse HEAD)" = "$NVPD_COMMIT"
+          grep -q "NVIDIA_VERSION = ${NVPD_VERSION}" "$SRC/version.mk"
+
+          make -C "$SRC" -j2
+          NVPD_BIN=$(find "$SRC/_out" -type f -name nvidia-persistenced -perm -111 | head -n1)
+          test -x "$NVPD_BIN"
+
+          mkdir -p "$STUB_DIR"
+          cat > /tmp/stub_nvidia_cfg.c <<'EOF'
+          #define _GNU_SOURCE
+          #include <fcntl.h>
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <unistd.h>
+          #include "nvidia-cfg.h"
+
+          static void record_event(const char *event, int domain, int bus, int device, int function) {
+              int fd = open("/tmp/nvpd-stub.log", O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0644);
+              if (fd >= 0) {
+                  dprintf(fd, "%s domain=%d bus=%d device=%d function=%d euid=%ld\n",
+                          event, domain, bus, device, function, (long)geteuid());
+                  close(fd);
+              }
+          }
+
+          NvCfgBool nvCfgGetPciDevices(int *n, NvCfgPciDevice **devs) {
+              NvCfgPciDevice *device = calloc(1, sizeof(*device));
+              if (device == NULL) return NVCFG_FALSE;
+              device->domain = 0;
+              device->bus = 1;
+              device->slot = 0;
+              device->function = 0;
+              *n = 1;
+              *devs = device;
+              record_event("ENUM", 0, 1, 0, 0);
+              return NVCFG_TRUE;
+          }
+
+          NvCfgBool nvCfgOpenPciDevice(int domain, int bus, int device, int function,
+                                       NvCfgDeviceHandle *handle) {
+              *handle = (NvCfgDeviceHandle)0x1;
+              record_event("OPEN", domain, bus, device, function);
+              return NVCFG_TRUE;
+          }
+
+          NvCfgBool nvCfgCloseDevice(NvCfgDeviceHandle handle) {
+              (void)handle;
+              record_event("CLOSE", 0, 1, 0, 0);
+              return NVCFG_TRUE;
+          }
+
+          unsigned int nvCfgEnableUVMPersistence(NvCfgDeviceHandle handle) {
+              (void)handle;
+              record_event("UVM_ENABLE", 0, 1, 0, 0);
+              return 0;
+          }
+
+          unsigned int nvCfgDisableUVMPersistence(NvCfgDeviceHandle handle) {
+              (void)handle;
+              record_event("UVM_DISABLE", 0, 1, 0, 0);
+              return 0;
+          }
+          EOF
+
+          gcc -shared -fPIC -Wall -Wextra -Werror \
+              -I"$SRC" \
+              -Wl,-soname,libnvidia-cfg.so.1 \
+              -o "$STUB_DIR/libnvidia-cfg.so.1" /tmp/stub_nvidia_cfg.c
+
+          cat > /tmp/nvpd_rpc_client.c <<'EOF'
+          #define _GNU_SOURCE
+          #include <errno.h>
+          #include <rpc/rpc.h>
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <string.h>
+          #include <sys/socket.h>
+          #include <sys/types.h>
+          #include <sys/un.h>
+          #include <unistd.h>
+          #include "nvpd_rpc.h"
+
+          int main(int argc, char **argv) {
+              struct sockaddr_un address;
+              SetPersistenceModeArgs args;
+              CLIENT *client;
+              NvPdStatus *status;
+              FILE *map;
+              unsigned long inside = 0, outside = 0, length = 0;
+              int sock = RPC_ANYSOCK;
+              int enable;
+
+              if (argc != 3) {
+                  fprintf(stderr, "usage: %s SOCKET 0|1\n", argv[0]);
+                  return 64;
+              }
+              enable = atoi(argv[2]) != 0;
+              if (strlen(argv[1]) >= sizeof(address.sun_path)) return 65;
+
+              memset(&address, 0, sizeof(address));
+              address.sun_family = AF_UNIX;
+              strcpy(address.sun_path, argv[1]);
+              client = clntunix_create(&address, NVPD_PROG, VersionTwo, &sock, 0, 0);
+              if (client == NULL) {
+                  clnt_pcreateerror("clntunix_create");
+                  return 66;
+              }
+
+              memset(&args, 0, sizeof(args));
+              args.device.domain = 0;
+              args.device.bus = 1;
+              args.device.slot = 0;
+              args.device.function = 0;
+              args.mode = enable ? NV_PERSISTENCE_MODE_ENABLED : NV_PERSISTENCE_MODE_DISABLED;
+
+              status = nvpdsetpersistencemodeonly_2(&args, client);
+              if (status == NULL) {
+                  clnt_perror(client, "nvpdsetpersistencemodeonly_2");
+                  clnt_destroy(client);
+                  return 67;
+              }
+
+              map = fopen("/proc/self/uid_map", "r");
+              if (map != NULL) {
+                  (void)fscanf(map, "%lu %lu %lu", &inside, &outside, &length);
+                  fclose(map);
+              }
+
+              printf("{\"euid\":%ld,\"uid_map_inside\":%lu,\"uid_map_outside\":%lu,"
+                     "\"uid_map_length\":%lu,\"requested_mode\":%d,\"rpc_status\":%d}\n",
+                     (long)geteuid(), inside, outside, length, enable, (int)*status);
+              clnt_destroy(client);
+              return 0;
+          }
+          EOF
+
+          gcc -Wall -Wextra -Werror \
+              -I"$SRC" -I/usr/include/tirpc \
+              -o /tmp/nvpd-rpc-client \
+              /tmp/nvpd_rpc_client.c "$SRC/nvpd_rpc_clnt.c" "$SRC/nvpd_rpc_xdr.c" \
+              -ltirpc
+
+          sudo rm -rf /run/nvidia-persistenced /var/run/nvidia-persistenced
+          sudo rm -f "$STUB_LOG"
+          sudo "$NVPD_BIN" --user root --nvidia-cfg-path "$STUB_DIR" --verbose
+
+          SOCKET=/var/run/nvidia-persistenced/socket
+          for _ in $(seq 1 50); do
+              test -S "$SOCKET" && break
+              sleep 0.1
+          done
+          test -S "$SOCKET"
+
+          SOCKET_MODE=$(stat -c '%a' "$SOCKET")
+          SOCKET_UID=$(stat -c '%u' "$SOCKET")
+          SOCKET_GID=$(stat -c '%g' "$SOCKET")
+
+          sudo unshare --mount --pid --ipc --uts --fork \
+              /tmp/nvpd-rpc-client "$SOCKET" 1 > /tmp/rootful.json
+          jq -e '.euid == 0 and .uid_map_outside == 0 and .rpc_status == 0' /tmp/rootful.json
+          grep -q '^OPEN ' "$STUB_LOG"
+
+          BEFORE_NEGATIVE=$(sha256sum "$STUB_LOG" | awk '{print $1}')
+          sudo setpriv --reuid=65534 --regid=65534 --clear-groups \
+              unshare --user --map-root-user --mount --pid --ipc --uts --fork \
+              /tmp/nvpd-rpc-client "$SOCKET" 0 > /tmp/remapped.json
+          jq -e '.euid == 0 and .uid_map_outside == 65534 and .uid_map_length == 1 and .rpc_status == 7' /tmp/remapped.json
+          AFTER_NEGATIVE=$(sha256sum "$STUB_LOG" | awk '{print $1}')
+          test "$BEFORE_NEGATIVE" = "$AFTER_NEGATIVE"
+
+          sudo unshare --mount --pid --ipc --uts --fork \
+              /tmp/nvpd-rpc-client "$SOCKET" 0 > /tmp/rootful-cleanup.json
+          jq -e '.rpc_status == 0' /tmp/rootful-cleanup.json
+          grep -q '^CLOSE ' "$STUB_LOG"
+
+          jq -n \
+              --arg toolkit_tag "v1.20.2" \
+              --arg toolkit_commit "adbd28c39b60f8eb7e03115b5ac61e58703f0ce7" \
+              --arg daemon_version "$NVPD_VERSION" \
+              --arg daemon_commit "$NVPD_COMMIT" \
+              --arg socket "$SOCKET" \
+              --arg socket_mode "$SOCKET_MODE" \
+              --argjson socket_uid "$SOCKET_UID" \
+              --argjson socket_gid "$SOCKET_GID" \
+              --arg before_negative "$BEFORE_NEGATIVE" \
+              --arg after_negative "$AFTER_NEGATIVE" \
+              --slurpfile rootful /tmp/rootful.json \
+              --slurpfile remapped /tmp/remapped.json \
+              --slurpfile cleanup /tmp/rootful-cleanup.json \
+              --rawfile backend_log "$STUB_LOG" \
+              '{
+                toolkit_tag: $toolkit_tag,
+                toolkit_commit: $toolkit_commit,
+                daemon_version: $daemon_version,
+                daemon_commit: $daemon_commit,
+                socket: {path: $socket, mode: $socket_mode, uid: $socket_uid, gid: $socket_gid},
+                rootful_container_model: $rootful[0],
+                remapped_root_negative_control: $remapped[0],
+                cleanup_control: $cleanup[0],
+                backend_log_unchanged_by_negative_control: ($before_negative == $after_negative),
+                backend_log: $backend_log,
+                real_gpu_accessed: false,
+                test_backend: "stubbed libnvidia-cfg.so.1"
+              }' > nvidia-persistenced-rpc-result.json
+
+          echo '--- BEGIN NVIDIA-PERSISTENCED RPC RESULT ---'
+          cat nvidia-persistenced-rpc-result.json
+          echo '--- END NVIDIA-PERSISTENCED RPC RESULT ---'
+          sha256sum nvidia-persistenced-rpc-result.json
+
+          if test -f /var/run/nvidia-persistenced/nvidia-persistenced.pid; then
+              sudo kill "$(cat /var/run/nvidia-persistenced/nvidia-persistenced.pid)" || true
+          fi
