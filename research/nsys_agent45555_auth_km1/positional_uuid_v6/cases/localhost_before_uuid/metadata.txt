@@ -1,0 +1,5 @@
+name=localhost_before_uuid
+argv=/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys --daemon --lock_file /tmp/km1-agent-v6-local-before.lock --use_localhost 12345678-1234-4abc-8def-1234567890ab 
+launcher_pid=3336
+launcher_alive=false
+launcher_exit=1

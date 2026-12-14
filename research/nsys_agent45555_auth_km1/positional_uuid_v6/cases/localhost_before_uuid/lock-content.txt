@@ -1,0 +1,8 @@
+  File: /tmp/km1-agent-v6-local-before.lock
+  Size: 0         	Blocks: 0          IO Block: 4096   regular empty file
+Device: 259,1	Inode: 1805        Links: 1
+Access: (0666/-rw-rw-rw-)  Uid: ( 1002/nsysowner)   Gid: ( 1002/nsysowner)
+Access: 2026-12-14 19:36:09.080169754 +0000
+Modify: 2026-12-14 19:36:09.080169754 +0000
+Change: 2026-12-14 19:36:09.080169754 +0000
+ Birth: 2026-12-14 19:36:09.080169754 +0000

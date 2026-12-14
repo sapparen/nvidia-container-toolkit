@@ -1,0 +1,7 @@
+url=https://developer.nvidia.com/downloads/assets/tools/secure/nsight-systems/2026_6/nsightsystems-linux-cli-public-2026.6.1.251-39333969.deb
+sha256=3455b6832266542fcf3b5a4c60a3abcdd1340444c7307c9ad20731efbeb0686a
+size=232894230
+package=nsight-systems-cli-2026.6.1
+version=2026.6.1.251-266139333969v0
+architecture=amd64
+proc_options=rw,nosuid,nodev,noexec,relatime

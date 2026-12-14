@@ -1,0 +1,5 @@
+name=compact_uuid
+argv=/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys --daemon --lock_file /tmp/km1-agent-v6-compact.lock 1234567812344abc8def1234567890ab 
+launcher_pid=3374
+launcher_alive=false
+launcher_exit=1

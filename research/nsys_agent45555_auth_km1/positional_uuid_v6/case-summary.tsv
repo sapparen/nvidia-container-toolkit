@@ -1,0 +1,6 @@
+case	agent_pid	listener_45555	observer_read_uuid	observer_connect_ok	good_raw_timeout	wrong_raw_timeout	stderr_first
+braced_uuid	no	no	no	no	no	no	Agent secret is expected.
+canonical_uuid	no	no	no	no	no	no	Agent secret is expected.
+canonical_uuid_localhost_after	no	no	no	no	no	no	Agent secret is expected.
+compact_uuid	no	no	no	no	no	no	Agent secret is expected.
+localhost_before_uuid	no	no	no	no	no	no	Agent secret is expected.
