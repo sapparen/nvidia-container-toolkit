@@ -1,0 +1,38 @@
+name: KM1 source snapshot v1.20.2
+
+on:
+  push:
+    branches:
+      - research/km1-chmod-symlink-v1.20.2-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout research branch
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Verify released ancestry and stage source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor adbd28c39b60f8eb7e03115b5ac61e58703f0ce7 HEAD
+          mkdir -p "$RUNNER_TEMP/source"
+          git archive --format=tar --prefix=nvidia-container-toolkit/ adbd28c39b60f8eb7e03115b5ac61e58703f0ce7 \
+            | tar -xf - -C "$RUNNER_TEMP/source"
+          printf '%s\n' 'adbd28c39b60f8eb7e03115b5ac61e58703f0ce7' \
+            > "$RUNNER_TEMP/source/nvidia-container-toolkit/BASELINE_COMMIT"
+
+      - name: Upload exact source snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvidia-container-toolkit-v1.20.2-source
+          path: ${{ runner.temp }}/source/nvidia-container-toolkit
+          if-no-files-found: error
+          retention-days: 1
