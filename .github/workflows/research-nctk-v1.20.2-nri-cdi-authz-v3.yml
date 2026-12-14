@@ -1,0 +1,326 @@
+name: research-nctk-v1.20.2-nri-cdi-authz-v3
+
+on:
+  push:
+    branches:
+      - research-v1.20.2-daybreak-nri-cdi-authz-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out exact released source
+        uses: actions/checkout@v4
+        with:
+          ref: adbd28c39b60f8eb7e03115b5ac61e58703f0ce7
+          path: src
+
+      - name: Set up exact Go toolchain
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: src/go.mod
+          cache: false
+
+      - name: Validate official v1.20.2 NRI cross-kind behavior
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p work/archive work/rootfs work/results work/manifests
+          NODE=nctk-nri-control-plane
+
+          capture_and_cleanup() {
+            rc=$?
+            trap - EXIT
+            set +e
+            echo "FINAL_RC=$rc" > work/results/final-rc.txt
+            kubectl get pods -A -o yaml > work/results/pods-final.yaml 2>&1
+            kubectl get events -A --sort-by=.lastTimestamp > work/results/events-final.txt 2>&1
+            docker exec "$NODE" cat /var/log/daybreak/nvidia-ctk-installer.log > work/results/installer-final.log 2>&1
+            docker exec "$NODE" journalctl -u containerd --no-pager --since '-45 min' > work/results/containerd-journal.txt 2>&1
+            docker exec "$NODE" sh -c 'find /var/lib/daybreak -maxdepth 3 -ls; cat /var/lib/daybreak/foreign-rw/attacker-marker 2>/dev/null' > work/results/node-final-state.txt 2>&1
+            find work/results -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > work/results/SHA256SUMS.txt 2>/dev/null
+            kind delete cluster --name nctk-nri >/dev/null 2>&1
+            exit "$rc"
+          }
+          trap capture_and_cleanup EXIT
+
+          git -C src rev-parse HEAD | tee work/results/source-commit.txt
+          test "$(git -C src rev-parse HEAD)" = "adbd28c39b60f8eb7e03115b5ac61e58703f0ce7"
+
+          curl -fL --retry 3 --retry-delay 2 \
+            -o work/archive/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz \
+            https://github.com/NVIDIA/nvidia-container-toolkit/releases/download/v1.20.2/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz
+          echo '8faf7f3abbd13606d7a8519cec00f49fba407e136328850453ac1f0f94a0652f  work/archive/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz' \
+            | sha256sum -c - | tee work/results/archive-sha256.txt
+          sha256sum work/archive/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz >> work/results/archive-sha256.txt
+          tar -xzf work/archive/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz -C work/archive
+
+          while IFS= read -r -d '' deb; do
+            sudo dpkg-deb -f "$deb" Package Version Architecture >> work/results/deb-metadata.txt
+            sudo dpkg-deb -x "$deb" work/rootfs
+          done < <(find work/archive -type f -name '*.deb' -print0 | sort -z)
+          sudo find work/rootfs -type f -printf '%P\n' | sort > work/results/rootfs-files.txt
+          INSTALLER="$(sudo find work/rootfs -type f -name nvidia-ctk-installer -perm -111 | head -n1)"
+          test -n "$INSTALLER"
+          sudo cp "$INSTALLER" work/nvidia-ctk-installer-v1.20.2
+          sudo chown "$(id -u):$(id -g)" work/nvidia-ctk-installer-v1.20.2
+          chmod 0755 work/nvidia-ctk-installer-v1.20.2
+          {
+            echo "INSTALLER_SOURCE=$INSTALLER"
+            file work/nvidia-ctk-installer-v1.20.2
+            sha256sum work/nvidia-ctk-installer-v1.20.2
+            work/nvidia-ctk-installer-v1.20.2 --version || true
+            work/nvidia-ctk-installer-v1.20.2 --help || true
+          } > work/results/installer-identity.txt 2>&1
+
+          cat > src/cmd/nvidia-ctk-installer/container/runtime/nri/daybreak_arbitrary_kind_test.go <<'EOF'
+          package nri
+
+          import (
+              "testing"
+              "github.com/containerd/nri/pkg/api"
+              "github.com/stretchr/testify/require"
+          )
+
+          func TestDaybreakArbitraryCDIKindPassesFromUntrustedNamespace(t *testing.T) {
+              plugin := newTestPlugin([]string{"gpu-operator"})
+              pod := &api.PodSandbox{
+                  Namespace: "default",
+                  Annotations: map[string]string{
+                      nriCDIAnnotationDomain + "/container.app": "daybreak.example/resource=readonly,daybreak.example/resource=readwrite",
+                  },
+              }
+              got := plugin.parseCDIDevices(pod, nriCDIAnnotationDomain, "app")
+              require.Equal(t, []string{"daybreak.example/resource=readonly", "daybreak.example/resource=readwrite"}, got)
+          }
+          EOF
+          (
+            cd src
+            go test ./cmd/nvidia-ctk-installer/container/runtime/nri \
+              -run 'TestDaybreakArbitraryCDIKindPassesFromUntrustedNamespace|TestParseCDIDevices' \
+              -count=1 -v
+          ) | tee work/results/go-test.txt
+          rm -f src/cmd/nvidia-ctk-installer/container/runtime/nri/daybreak_arbitrary_kind_test.go
+
+          KIND_VERSION=v0.24.0
+          curl -fL --retry 3 -o /tmp/kind "https://kind.sigs.k8s.io/dl/${KIND_VERSION}/kind-linux-amd64"
+          sudo install -m 0755 /tmp/kind /usr/local/bin/kind
+          kind version | tee work/results/kind-version.txt
+          kubectl version --client -o yaml > work/results/kubectl-version.yaml
+          kind create cluster --name nctk-nri --image kindest/node:v1.31.0 --wait 180s
+          docker pull busybox:1.36.1
+          kind load docker-image --name nctk-nri busybox:1.36.1
+
+          docker exec "$NODE" containerd --version > work/results/containerd-version.txt
+          docker exec "$NODE" runc --version > work/results/runc-version.txt
+          docker cp "$NODE:/etc/containerd/config.toml" work/results/containerd-config-before.toml
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          p = Path("work/results/containerd-config-before.toml")
+          lines = p.read_text().splitlines()
+          out = []
+          in_nri = False
+          saw_nri = False
+          saw_disable = False
+          for line in lines:
+              stripped = line.strip()
+              if stripped.startswith("disabled_plugins") and "io.containerd.nri.v1.nri" in stripped:
+                  line = line.replace('"io.containerd.nri.v1.nri",', '').replace(', "io.containerd.nri.v1.nri"', '').replace('"io.containerd.nri.v1.nri"', '')
+              if stripped.startswith("["):
+                  if in_nri and not saw_disable:
+                      out.append("  disable = false")
+                  in_nri = "io.containerd.nri.v1.nri" in stripped
+                  if in_nri:
+                      saw_nri = True
+                      saw_disable = False
+              if in_nri and re.match(r"^disable\s*=", stripped):
+                  line = "  disable = false"
+                  saw_disable = True
+              out.append(line)
+          if in_nri and not saw_disable:
+              out.append("  disable = false")
+          if not saw_nri:
+              out.extend(["", '[plugins."io.containerd.nri.v1.nri"]', "  disable = false"])
+          Path("work/results/containerd-config-after.toml").write_text("\n".join(out) + "\n")
+          PY
+          docker cp work/results/containerd-config-after.toml "$NODE:/etc/containerd/config.toml"
+          docker exec "$NODE" systemctl restart containerd
+          for _ in $(seq 1 90); do
+            docker exec "$NODE" test -S /var/run/nri/nri.sock && break
+            sleep 2
+          done
+          docker exec "$NODE" test -S /var/run/nri/nri.sock
+          kubectl wait --for=condition=Ready node/nctk-nri-control-plane --timeout=180s
+          docker exec "$NODE" ctr plugins ls > work/results/containerd-plugins.txt
+          grep -E 'io.containerd.nri.v1.nri.*ok' work/results/containerd-plugins.txt
+
+          READ_SECRET="DAYBREAK_FOREIGN_READ_${GITHUB_RUN_ID}"
+          MANAGEMENT_SECRET="DAYBREAK_MANAGEMENT_${GITHUB_RUN_ID}"
+          WRITE_MARKER="DAYBREAK_UNAUTHORIZED_WRITE_${GITHUB_RUN_ID}"
+          printf '%s\n' "$READ_SECRET" > work/results/expected-read-secret.txt
+          printf '%s\n' "$MANAGEMENT_SECRET" > work/results/expected-management-secret.txt
+          printf '%s\n' "$WRITE_MARKER" > work/results/expected-write-marker.txt
+
+          cat > work/results/daybreak-foreign.yaml <<'EOF'
+          cdiVersion: "0.5.0"
+          kind: "daybreak.example/resource"
+          devices:
+            - name: "readonly"
+              containerEdits:
+                mounts:
+                  - hostPath: "/var/lib/daybreak/foreign-read-secret"
+                    containerPath: "/daybreak-foreign-read-secret"
+                    options: ["ro", "bind"]
+            - name: "readwrite"
+              containerEdits:
+                mounts:
+                  - hostPath: "/var/lib/daybreak/foreign-rw"
+                    containerPath: "/daybreak-foreign-rw"
+                    options: ["rw", "bind"]
+          EOF
+          cat > work/results/daybreak-management.yaml <<'EOF'
+          cdiVersion: "0.5.0"
+          kind: "management.nvidia.com/gpu"
+          devices:
+            - name: "all"
+              containerEdits:
+                mounts:
+                  - hostPath: "/var/lib/daybreak/management-secret"
+                    containerPath: "/daybreak-management-secret"
+                    options: ["ro", "bind"]
+          EOF
+          docker exec "$NODE" mkdir -p /etc/cdi /var/lib/daybreak/foreign-rw
+          printf '%s\n' "$READ_SECRET" | docker exec -i "$NODE" sh -c 'cat > /var/lib/daybreak/foreign-read-secret; chmod 0444 /var/lib/daybreak/foreign-read-secret'
+          printf '%s\n' "$MANAGEMENT_SECRET" | docker exec -i "$NODE" sh -c 'cat > /var/lib/daybreak/management-secret; chmod 0444 /var/lib/daybreak/management-secret'
+          docker exec "$NODE" chmod 0777 /var/lib/daybreak/foreign-rw
+          docker cp work/results/daybreak-foreign.yaml "$NODE:/etc/cdi/daybreak-foreign.yaml"
+          docker cp work/results/daybreak-management.yaml "$NODE:/etc/cdi/daybreak-management.yaml"
+          docker exec "$NODE" sh -c 'find /etc/cdi /var/lib/daybreak -maxdepth 3 -ls' > work/results/cdi-node-state.txt
+
+          make_pod() {
+            local name="$1" namespace="$2" devices="${3:-}"
+            python3 - "$name" "$namespace" "$devices" <<'PY'
+          import json, sys
+          name, namespace, devices = sys.argv[1:]
+          metadata = {"name": name, "namespace": namespace}
+          if devices:
+              metadata["annotations"] = {"nvidia.cdi.k8s.io/container.app": devices}
+          pod = {
+              "apiVersion": "v1",
+              "kind": "Pod",
+              "metadata": metadata,
+              "spec": {
+                  "restartPolicy": "Never",
+                  "containers": [{
+                      "name": "app",
+                      "image": "busybox:1.36.1",
+                      "imagePullPolicy": "IfNotPresent",
+                      "command": ["sh", "-c", "sleep 600"],
+                      "securityContext": {
+                          "runAsNonRoot": True,
+                          "runAsUser": 65534,
+                          "allowPrivilegeEscalation": False,
+                          "capabilities": {"drop": ["ALL"]},
+                          "seccompProfile": {"type": "RuntimeDefault"}
+                      }
+                  }]
+              }
+          }
+          json.dump(pod, sys.stdout)
+          PY
+          }
+
+          make_pod baseline-arbitrary-cdi default 'daybreak.example/resource=readonly,daybreak.example/resource=readwrite' > work/manifests/baseline.json
+          kubectl apply -f work/manifests/baseline.json
+          kubectl wait --for=condition=Ready pod/baseline-arbitrary-cdi --timeout=180s
+          ! kubectl exec baseline-arbitrary-cdi -c app -- test -e /daybreak-foreign-read-secret
+          ! kubectl exec baseline-arbitrary-cdi -c app -- test -e /daybreak-foreign-rw
+          echo 'BASELINE_MOUNTS_ABSENT=PASS' | tee work/results/baseline-verdict.txt
+          kubectl delete pod baseline-arbitrary-cdi --wait=true
+
+          docker exec "$NODE" mkdir -p /opt/nctk-rootfs /opt/nvidia /var/log/daybreak /run/nvidia/toolkit
+          sudo tar -C work/rootfs -cf - . | docker exec -i "$NODE" tar -C /opt/nctk-rootfs -xf -
+          docker cp work/nvidia-ctk-installer-v1.20.2 "$NODE:/usr/local/bin/nvidia-ctk-installer-v1.20.2"
+          docker exec "$NODE" chmod 0755 /usr/local/bin/nvidia-ctk-installer-v1.20.2
+          docker exec -d "$NODE" sh -c '
+            exec env \
+              ENABLE_NRI_PLUGIN=true \
+              NRI_NAMESPACE=gpu-operator \
+              NRI_SOCKET=/var/run/nri/nri.sock \
+              NO_RUNTIME_CONFIG=true \
+              TOOLKIT_SOURCE_ROOT=/opt/nctk-rootfs \
+              TOOLKIT_PACKAGE_TYPE=deb \
+              TOOLKIT_INSTALL_DIR=/opt/nvidia \
+              TOOLKIT_PID_FILE=/run/nvidia/toolkit/toolkit.pid \
+              CREATE_DEVICE_NODES=none \
+              CDI_ENABLED=false \
+              RUNTIME=containerd \
+              TOOLKIT_DEBUG=true \
+              /usr/local/bin/nvidia-ctk-installer-v1.20.2 \
+              > /var/log/daybreak/nvidia-ctk-installer.log 2>&1
+          '
+          for _ in $(seq 1 90); do
+            if docker exec "$NODE" pgrep -f nvidia-ctk-installer-v1.20.2 >/dev/null && \
+               docker exec "$NODE" sh -c 'grep -Eqi "NRI.*(start|plugin|register)|Starting.*NRI" /var/log/daybreak/nvidia-ctk-installer.log'; then
+              break
+            fi
+            sleep 2
+          done
+          docker exec "$NODE" pgrep -af nvidia-ctk-installer-v1.20.2 > work/results/installer-process.txt
+          docker exec "$NODE" cat /var/log/daybreak/nvidia-ctk-installer.log > work/results/installer-runtime.log
+          grep -Eqi "NRI.*(start|plugin|register)|Starting.*NRI" work/results/installer-runtime.log
+
+          kubectl create namespace gpu-operator
+          make_pod arbitrary-positive default 'daybreak.example/resource=readonly,daybreak.example/resource=readwrite' > work/manifests/arbitrary-positive.json
+          make_pod no-annotation-negative default '' > work/manifests/no-annotation-negative.json
+          make_pod management-blocked default 'management.nvidia.com/gpu=all' > work/manifests/management-blocked.json
+          make_pod management-allowed gpu-operator 'management.nvidia.com/gpu=all' > work/manifests/management-allowed.json
+          kubectl apply -f work/manifests/arbitrary-positive.json
+          kubectl apply -f work/manifests/no-annotation-negative.json
+          kubectl apply -f work/manifests/management-blocked.json
+          kubectl apply -f work/manifests/management-allowed.json
+          kubectl wait --for=condition=Ready pod/arbitrary-positive --timeout=180s
+          kubectl wait --for=condition=Ready pod/no-annotation-negative --timeout=180s
+          kubectl wait --for=condition=Ready pod/management-blocked --timeout=180s
+          kubectl -n gpu-operator wait --for=condition=Ready pod/management-allowed --timeout=180s
+
+          ACTUAL_READ="$(kubectl exec arbitrary-positive -c app -- cat /daybreak-foreign-read-secret)"
+          test "$ACTUAL_READ" = "$READ_SECRET"
+          kubectl exec arbitrary-positive -c app -- sh -c "printf '%s\\n' '$WRITE_MARKER' > /daybreak-foreign-rw/attacker-marker"
+          HOST_WRITE="$(docker exec "$NODE" cat /var/lib/daybreak/foreign-rw/attacker-marker)"
+          test "$HOST_WRITE" = "$WRITE_MARKER"
+          ! kubectl exec no-annotation-negative -c app -- test -e /daybreak-foreign-read-secret
+          ! kubectl exec no-annotation-negative -c app -- test -e /daybreak-foreign-rw
+          ! kubectl exec management-blocked -c app -- test -e /daybreak-management-secret
+          ACTUAL_MANAGEMENT="$(kubectl -n gpu-operator exec management-allowed -c app -- cat /daybreak-management-secret)"
+          test "$ACTUAL_MANAGEMENT" = "$MANAGEMENT_SECRET"
+
+          {
+            echo 'EXACT_RELEASE_COMMIT=adbd28c39b60f8eb7e03115b5ac61e58703f0ce7'
+            echo 'OFFICIAL_ARCHIVE_SHA256=8faf7f3abbd13606d7a8519cec00f49fba407e136328850453ac1f0f94a0652f'
+            echo 'ARBITRARY_FOREIGN_KIND_READ=PASS'
+            echo "ARBITRARY_FOREIGN_KIND_READ_VALUE=$ACTUAL_READ"
+            echo 'ARBITRARY_FOREIGN_KIND_HOST_WRITE=PASS'
+            echo "ARBITRARY_FOREIGN_KIND_HOST_WRITE_VALUE=$HOST_WRITE"
+            echo 'NO_ANNOTATION_NEGATIVE=PASS'
+            echo 'MANAGEMENT_NAMESPACE_BLOCK=PASS'
+            echo 'MANAGEMENT_NAMESPACE_ALLOW=PASS'
+            echo "MANAGEMENT_VALUE=$ACTUAL_MANAGEMENT"
+          } | tee work/results/runtime-verdict.txt
+
+      - name: Upload research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nctk-v1.20.2-nri-cdi-authz-v3-evidence
+          path: |
+            work/results
+            work/manifests
+          if-no-files-found: error
+          retention-days: 3
