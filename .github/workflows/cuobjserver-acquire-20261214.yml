@@ -1,0 +1,61 @@
+name: cuobjserver-acquire-20261214
+
+on:
+  push:
+    branches:
+      - research/cuobjserver-2.1.0.101-acquire-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  acquire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Download exact public packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/packages evidence/runtime evidence/dev evidence/meta
+          base='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64'
+          curl --fail --location --retry 5 --retry-all-errors \
+            "$base/libcuobjserver_2.1.0.101-1_amd64.deb" \
+            -o evidence/packages/libcuobjserver_2.1.0.101-1_amd64.deb
+          curl --fail --location --retry 5 --retry-all-errors \
+            "$base/libcuobjserver-dev_2.1.0.101-1_amd64.deb" \
+            -o evidence/packages/libcuobjserver-dev_2.1.0.101-1_amd64.deb
+          sha256sum evidence/packages/*.deb | tee evidence/meta/SHA256SUMS.packages
+          dpkg-deb --info evidence/packages/libcuobjserver_2.1.0.101-1_amd64.deb > evidence/meta/runtime-info.txt
+          dpkg-deb --info evidence/packages/libcuobjserver-dev_2.1.0.101-1_amd64.deb > evidence/meta/dev-info.txt
+          dpkg-deb --contents evidence/packages/libcuobjserver_2.1.0.101-1_amd64.deb > evidence/meta/runtime-contents.txt
+          dpkg-deb --contents evidence/packages/libcuobjserver-dev_2.1.0.101-1_amd64.deb > evidence/meta/dev-contents.txt
+          dpkg-deb --extract evidence/packages/libcuobjserver_2.1.0.101-1_amd64.deb evidence/runtime
+          dpkg-deb --extract evidence/packages/libcuobjserver-dev_2.1.0.101-1_amd64.deb evidence/dev
+          lib="$(find evidence/runtime -type f -name 'libcuobjserver.so*' | head -n1)"
+          test -n "$lib"
+          sha256sum "$lib" | tee evidence/meta/SHA256SUMS.elf
+          file "$lib" > evidence/meta/elf-file.txt
+          readelf -nW "$lib" > evidence/meta/readelf-notes.txt
+          readelf -dW "$lib" > evidence/meta/readelf-dynamic.txt
+          nm -D -C "$lib" > evidence/meta/nm-dynamic-demangled.txt
+          strings -a -t x "$lib" > evidence/meta/strings-offsets.txt
+          find evidence/dev -type f -print0 | sort -z | xargs -0 sha256sum > evidence/meta/SHA256SUMS.dev
+          find evidence/dev -type f \( -name '*.h' -o -name '*.hpp' \) -print0 \
+            | xargs -0 -r -n1 sh -c 'echo "===== $0 ====="; cat "$0"' \
+            > evidence/meta/public-headers.txt
+          find evidence -type f -print0 | sort -z | xargs -0 sha256sum > evidence/SHA256SUMS.all
+          tar --sort=name --mtime='UTC 2026-12-14' --owner=0 --group=0 --numeric-owner \
+            -czf cuobjserver-2.1.0.101-evidence.tar.gz evidence
+          sha256sum cuobjserver-2.1.0.101-evidence.tar.gz > cuobjserver-2.1.0.101-evidence.tar.gz.sha256
+
+      - name: Upload exact evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: cuobjserver-2.1.0.101-evidence
+          path: |
+            cuobjserver-2.1.0.101-evidence.tar.gz
+            cuobjserver-2.1.0.101-evidence.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 7
