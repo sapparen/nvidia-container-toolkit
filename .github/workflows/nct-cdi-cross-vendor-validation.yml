@@ -37,13 +37,14 @@ jobs:
             exit 1
           fi
           for deb in "${DEBS[@]}"; do
-            dpkg-deb -x "$deb" rootfs
+            sudo dpkg-deb -x "$deb" rootfs
           done
+          sudo chmod -R a+rX rootfs
 
           RUNTIME="$WORK/rootfs/usr/bin/nvidia-container-runtime"
           if [[ ! -x "$RUNTIME" ]]; then
             echo 'nvidia-container-runtime not found after extracting official packages' >&2
-            find rootfs -maxdepth 5 -type f -o -type l >&2
+            sudo find rootfs -maxdepth 5 \( -type f -o -type l \) -print >&2
             exit 1
           fi
 
