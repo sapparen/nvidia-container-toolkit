@@ -1,0 +1,38 @@
+name: KM1 chmod symlink boundary v1.20.2
+
+on:
+  push:
+    branches:
+      - research/km1-chmod-symlink-v1.20.2-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact research branch
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Resolve repository Go version
+        run: |
+          GOLANG_VERSION=$(./hack/golang-version.sh)
+          echo "GOLANG_VERSION=${GOLANG_VERSION##GOLANG_VERSION := }" >> "$GITHUB_ENV"
+
+      - name: Install Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: ${{ env.GOLANG_VERSION }}
+
+      - name: Record released baseline
+        run: |
+          git rev-parse HEAD
+          git describe --tags --always --dirty
+          git merge-base --is-ancestor adbd28c39b60f8eb7e03115b5ac61e58703f0ce7 HEAD
+
+      - name: Run focused released-code validation
+        run: |
+          go test ./cmd/nvidia-cdi-hook/chmod \
+            -run '^TestKM1ChmodHookFollowsRootfsSymlinkOutsideRoot$' \
+            -count=1 -v
