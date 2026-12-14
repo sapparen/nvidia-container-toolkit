@@ -1,0 +1,251 @@
+name: cuEST 0.3.0.1 shared-cache gate
+
+on:
+  push:
+    branches:
+      - research/cuest-0301-shared-cache-first-writer-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      NVIDIA_REPO: https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64
+      CUEST_VERSION: 0.3.0.1-1
+    steps:
+      - name: Prepare analysis tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ca-certificates curl gzip jq binutils file gcc g++ make strace python3
+          mkdir -p evidence/packages evidence/extracted evidence/static evidence/runtime
+          uname -a | tee evidence/runner-uname.txt
+          cat /etc/os-release | tee evidence/runner-os-release.txt
+
+      - name: Resolve and verify exact NVIDIA packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors "$NVIDIA_REPO/Packages.gz" -o evidence/packages/Packages.gz
+          gzip -dc evidence/packages/Packages.gz > evidence/packages/Packages
+          python3 - <<'PY'
+          import json, os, pathlib
+          text = pathlib.Path('evidence/packages/Packages').read_text(errors='replace')
+          wanted = {
+              ('libcuest0-cuda-13', os.environ['CUEST_VERSION']),
+              ('libcuest0-dev-cuda-13', os.environ['CUEST_VERSION']),
+          }
+          found = {}
+          for stanza in text.split('\n\n'):
+              fields = {}
+              for line in stanza.splitlines():
+                  if ': ' in line:
+                      k, v = line.split(': ', 1)
+                      fields[k] = v
+              key = (fields.get('Package'), fields.get('Version'))
+              if key in wanted:
+                  found[key[0]] = fields
+          missing = [p for p, v in wanted if p not in found]
+          if missing:
+              raise SystemExit(f'missing exact package metadata: {missing}')
+          pathlib.Path('evidence/packages/metadata.json').write_text(json.dumps(found, indent=2, sort_keys=True))
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              for package, fields in found.items():
+                  prefix = 'RUNTIME' if package == 'libcuest0-cuda-13' else 'DEV'
+                  env.write(f"{prefix}_FILENAME={fields['Filename'].lstrip('./')}\n")
+                  env.write(f"{prefix}_SHA256={fields['SHA256']}\n")
+          PY
+          cat evidence/packages/metadata.json
+
+          for prefix in RUNTIME DEV; do
+            eval filename=\"\$${prefix}_FILENAME\"
+            eval expected=\"\$${prefix}_SHA256\"
+            out="evidence/packages/$(basename "$filename")"
+            curl -fsSL --retry 5 --retry-all-errors "$NVIDIA_REPO/$(basename "$filename")" -o "$out"
+            actual="$(sha256sum "$out" | awk '{print $1}')"
+            printf '%s  %s\n' "$actual" "$(basename "$out")" | tee -a evidence/packages/SHA256SUMS.txt
+            test "$actual" = "$expected"
+          done
+
+          runtime_deb="evidence/packages/$(basename "$RUNTIME_FILENAME")"
+          dev_deb="evidence/packages/$(basename "$DEV_FILENAME")"
+          dpkg-deb -I "$runtime_deb" > evidence/packages/runtime-control.txt
+          dpkg-deb -I "$dev_deb" > evidence/packages/dev-control.txt
+          dpkg-deb -x "$runtime_deb" evidence/extracted/runtime
+          dpkg-deb -x "$dev_deb" evidence/extracted/dev
+          find evidence/extracted -type f -o -type l | sort > evidence/extracted/file-list.txt
+
+      - name: Static cache and loader analysis
+        shell: bash
+        run: |
+          set -euo pipefail
+          lib="$(find evidence/extracted/runtime -type f -name 'libcuest.so*' | sort | tail -n1)"
+          test -n "$lib"
+          printf '%s\n' "$lib" | tee evidence/static/library-path.txt
+          sha256sum "$lib" | tee evidence/static/library-sha256.txt
+          file "$lib" | tee evidence/static/file.txt
+          readelf -h -d -n "$lib" > evidence/static/readelf-core.txt
+          readelf -Ws "$lib" > evidence/static/readelf-symbols.txt
+          objdump -T "$lib" > evidence/static/objdump-dynamic.txt
+          objdump -R "$lib" > evidence/static/objdump-relocations.txt
+          strings -a -tx "$lib" > evidence/static/strings-offsets.txt
+          ldd "$lib" > evidence/static/ldd.txt 2>&1 || true
+
+          grep -Eai -C 3 \
+            'cuest_cache|jit[_ -]?cache|cache dir|world.writable|sticky|symlink|cubin|nvrtc|nvjitlink|atomic|rename|content.address|unsafe|trusted|permission|owner|uid|gid' \
+            evidence/static/strings-offsets.txt > evidence/static/cache-relevant-strings.txt || true
+          grep -Eai \
+            'UND.*(open|openat|fopen|creat|mkdir|mkdirat|rename|renameat|unlink|link|symlink|readlink|stat|lstat|fstat|fstatat|chmod|fchmod|chown|fchown|getuid|geteuid|getgid|getegid|access|realpath|mkstemp|dlopen|cuModuleLoad|cuModuleLoadData|cuLibraryLoad)' \
+            evidence/static/readelf-symbols.txt > evidence/static/security-relevant-imports.txt || true
+
+          python3 - <<'PY'
+          import json, pathlib, re
+          symbols = pathlib.Path('evidence/static/readelf-symbols.txt').read_text(errors='replace')
+          strings = pathlib.Path('evidence/static/cache-relevant-strings.txt').read_text(errors='replace')
+          names = ['open','openat','fopen','mkdir','mkdirat','rename','renameat','renameat2','unlink','link','symlink','readlink','stat','lstat','fstat','fstatat','chmod','fchmod','chown','fchown','getuid','geteuid','getgid','getegid','access','realpath','mkstemp','dlopen','cuModuleLoad','cuModuleLoadData','cuLibraryLoad']
+          summary = {
+              'product': 'NVIDIA cuEST',
+              'version': '0.3.0.1-1',
+              'analysis_kind': 'released-binary static analysis; not GPU runtime validation',
+              'dynamic_import_presence': {n: bool(re.search(r'\b'+re.escape(n)+r'(?:@|\b)', symbols)) for n in names},
+              'cache_string_excerpt_lines': strings.splitlines()[:400],
+          }
+          pathlib.Path('evidence/static/static-summary.json').write_text(json.dumps(summary, indent=2, sort_keys=True))
+          PY
+          cat evidence/static/static-summary.json
+
+      - name: Install exact package and run bounded pre-GPU validation controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors "$NVIDIA_REPO/cuda-keyring_1.1-1_all.deb" -o /tmp/cuda-keyring.deb
+          sudo dpkg -i /tmp/cuda-keyring.deb
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            "libcuest0-cuda-13=$CUEST_VERSION" \
+            "libcuest0-dev-cuda-13=$CUEST_VERSION" \
+            cuda-driver-dev-13-0 || true
+
+          header="$(find /usr evidence/extracted/dev -type f -name cuest.h 2>/dev/null | head -n1 || true)"
+          lib="$(find evidence/extracted/runtime -type f -name 'libcuest.so*' | sort | tail -n1)"
+          printf 'header=%s\nlibrary=%s\n' "$header" "$lib" | tee evidence/runtime/discovery.txt
+
+          cat > evidence/runtime/cache_gate_probe.cpp <<'CPP'
+          #include <cuest.h>
+          #include <cstdio>
+          #include <cstdlib>
+          int main(int argc, char **argv) {
+              if (argc != 2) return 64;
+              const char *path = argv[1];
+              cuestHandleParameters_t params{};
+              cuestHandle_t handle{};
+              auto s1 = cuestParametersCreate(CUEST_HANDLE_PARAMETERS, &params);
+              std::printf("parameters_create=%d\n", (int)s1);
+              if (s1 != CUEST_STATUS_SUCCESS) return 0;
+              auto s2 = cuestParametersConfigure(
+                  CUEST_HANDLE_PARAMETERS, params,
+                  CUEST_HANDLE_PARAMETERS_JIT_CACHE_DIR,
+                  &path, sizeof(path));
+              std::printf("parameters_configure=%d\n", (int)s2);
+              if (s2 == CUEST_STATUS_SUCCESS) {
+                  auto s3 = cuestCreate(params, &handle);
+                  std::printf("cuest_create=%d\n", (int)s3);
+                  if (s3 == CUEST_STATUS_SUCCESS) cuestDestroy(handle);
+              }
+              cuestParametersDestroy(CUEST_HANDLE_PARAMETERS, params);
+              return 0;
+          }
+          CPP
+
+          mkdir -p evidence/runtime/include evidence/runtime/lib evidence/runtime/stubs
+          cp "$header" evidence/runtime/include/ 2>/dev/null || true
+          cp "$lib" evidence/runtime/lib/libcuest.so 2>/dev/null || true
+          find /usr/local -path '*/lib/stubs/libcuda.so' -exec cp '{}' evidence/runtime/stubs/libcuda.so.1 \; 2>/dev/null || true
+
+          set +e
+          g++ -std=c++17 evidence/runtime/cache_gate_probe.cpp \
+            -I"$(dirname "$header")" -L"$(dirname "$lib")" \
+            -Wl,-rpath,"$(dirname "$lib")" -lcuest \
+            -o evidence/runtime/cache_gate_probe \
+            > evidence/runtime/compile.stdout 2> evidence/runtime/compile.stderr
+          compile_rc=$?
+          set -e
+          echo "$compile_rc" > evidence/runtime/compile.rc
+
+          if [ "$compile_rc" -eq 0 ]; then
+            root="$RUNNER_TEMP/cuest-cache-gate"
+            rm -rf "$root"
+            mkdir -p "$root/private" "$root/world-no-sticky" "$root/world-sticky" "$root/target"
+            chmod 0700 "$root/private" "$root/target"
+            chmod 0777 "$root/world-no-sticky"
+            chmod 1777 "$root/world-sticky"
+            ln -s "$root/target" "$root/symlink-dir"
+            mkdir -p "$root/private/parent"
+            ln -s "$root/target" "$root/private/parent/child-link"
+
+            : > evidence/runtime/probe-results.txt
+            for label in private world-no-sticky world-sticky symlink-dir private/parent/child-link; do
+              echo "=== $label ===" | tee -a evidence/runtime/probe-results.txt
+              set +e
+              env -i PATH="$PATH" HOME="$RUNNER_TEMP/home" \
+                LD_LIBRARY_PATH="evidence/runtime/stubs:$(dirname "$lib"):/usr/local/cuda/lib64:/usr/local/cuda-13.0/lib64" \
+                timeout 15s strace -ff -o "evidence/runtime/strace-${label//\//_}" \
+                evidence/runtime/cache_gate_probe "$root/$label" \
+                >> evidence/runtime/probe-results.txt 2>&1
+              rc=$?
+              set -e
+              echo "process_rc=$rc" | tee -a evidence/runtime/probe-results.txt
+            done
+          fi
+
+          python3 - <<'PY'
+          import json, pathlib
+          out = {
+              'classification': 'bounded pre-GPU control only',
+              'authentic_gpu_runtime': False,
+              'compile_rc': pathlib.Path('evidence/runtime/compile.rc').read_text().strip(),
+              'probe_results': pathlib.Path('evidence/runtime/probe-results.txt').read_text(errors='replace') if pathlib.Path('evidence/runtime/probe-results.txt').exists() else None,
+              'limitations': [
+                  'No NVIDIA GPU or kernel driver is present on the GitHub-hosted runner.',
+                  'A CUDA stub, if available, is used only to observe validation ordering.',
+                  'No cache CUBIN generation, victim loading, or protected effect is claimed.',
+              ],
+          }
+          pathlib.Path('evidence/runtime/runtime-summary.json').write_text(json.dumps(out, indent=2, sort_keys=True))
+          PY
+          cat evidence/runtime/runtime-summary.json
+
+      - name: Final manifest
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          find evidence -type f -print0 | sort -z | xargs -0 sha256sum > evidence/SHA256SUMS.txt
+          python3 - <<'PY'
+          import json, os, pathlib
+          manifest = {
+              'instruction_version': 'v2.0-KM1',
+              'candidate': 'cuEST-0.3.0.1-shared-sticky-cache-first-writer',
+              'repository': os.environ.get('GITHUB_REPOSITORY'),
+              'commit': os.environ.get('GITHUB_SHA'),
+              'run_id': os.environ.get('GITHUB_RUN_ID'),
+              'status': 'STATIC_OR_PRE_GPU_ONLY_NOT_A_VALIDATED_VULNERABILITY',
+          }
+          pathlib.Path('evidence/MANIFEST.json').write_text(json.dumps(manifest, indent=2, sort_keys=True))
+          PY
+          cat evidence/MANIFEST.json
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cuest-0301-shared-cache-gate-evidence
+          path: evidence
+          if-no-files-found: error
+          retention-days: 7
