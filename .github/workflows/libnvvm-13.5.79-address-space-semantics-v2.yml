@@ -1,0 +1,103 @@
+name: libnvvm-13.5.79-address-space-semantics-v2
+
+on:
+  push:
+    branches:
+      - research/libnvvm-13.5.79-address-space-semantics-v2-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  corrected-exact-release-matrix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract and correct the first-run harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/libnvvm-address-space-v2"
+          mkdir -p "$ROOT"
+          python3 - "$ROOT/probe.py" <<'PY'
+          import re
+          import sys
+          import textwrap
+          from pathlib import Path
+
+          source = Path(".github/workflows/libnvvm-13.5.79-address-space-semantics.yml").read_text()
+          start_marker = '          cat > "$ROOT/probe.py" <<\'PY\'\n'
+          end_marker = "\n          PY\n"
+          start = source.index(start_marker) + len(start_marker)
+          end = source.index(end_marker, start)
+          script = textwrap.dedent(source[start:end])
+
+          legacy_layout = (
+              'target datalayout = "e-p:64:64:64-p1:64:64:64-p3:64:64:64-'
+              'p4:64:64:64-p5:64:64:64-i1:8:8-i8:8:8-i16:16:16-'
+              'i32:32:32-i64:64:64-i128:128:128-f32:32:32-f64:64:64-'
+              'v16:16:16-v32:32:32-v64:64:64-v128:128-n16:32:64"\n'
+          )
+          latest_layout = (
+              'target datalayout = "e-p:64:64:64-p6:32:32:32-i1:8:8-i8:8:8-'
+              'i16:16:16-i32:32:32-i64:64:64-i128:128:128-f32:32:32-'
+              'f64:64:64-f128:128:128-v16:16:16-v32:32:32-v64:64:64-'
+              'v128:128:128-n16:32:64-a:8:8"\n'
+          )
+          replacement = (
+              f"DL_LEGACY = {legacy_layout!r}\n"
+              f"DL_LATEST = {latest_layout!r}"
+          )
+          script, count = re.subn(r"^DL = .*$", replacement, script, count=1, flags=re.MULTILINE)
+          if count != 1:
+              raise SystemExit("failed to replace legacy-only DataLayout")
+          script = script.replace(
+              "def module(dialect, case):",
+              "def module(dialect, case, mode):",
+              1,
+          )
+          script = script.replace(
+              "prefix = DL + TRIPLE",
+              'prefix = (DL_LATEST if mode == "latest" else DL_LEGACY) + TRIPLE',
+              1,
+          )
+          script = script.replace(
+              "ir = module(dialect, case).decode()",
+              "ir = module(dialect, case, mode).decode()",
+              1,
+          )
+          compile(script, "<corrected-libnvvm-probe>", "exec")
+          Path(sys.argv[1]).write_text(script)
+          PY
+
+      - name: Run corrected exact released libNVVM matrix
+        id: probe
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          ROOT="$RUNNER_TEMP/libnvvm-address-space-v2"
+          ROOT="$ROOT" python3 "$ROOT/probe.py" 2>&1 | tee "$ROOT/console.log"
+
+      - name: Compact and hash evidence
+        if: always()
+        shell: bash
+        run: |
+          ROOT="$RUNNER_TEMP/libnvvm-address-space-v2"
+          if [ -d "$ROOT" ]; then
+            rm -rf "$ROOT/pkg" "$ROOT/Packages.gz" "$ROOT"/*.deb "$ROOT"/payload-*.json
+            find "$ROOT" -maxdepth 1 -type f -print0 | sort -z | xargs -0 sha256sum > "$ROOT/SHA256SUMS.txt" || true
+            cat "$ROOT/verdict.json" 2>/dev/null || true
+          fi
+
+      - name: Upload corrected evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-13.5.79-address-space-semantics-v2
+          path: ${{ runner.temp }}/libnvvm-address-space-v2
+          if-no-files-found: error
+          retention-days: 14
