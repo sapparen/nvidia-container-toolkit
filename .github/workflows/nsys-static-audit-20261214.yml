@@ -1,0 +1,199 @@
+name: Nsight Systems 2026.5.2 static security audit
+
+on:
+  push:
+    branches:
+      - research/nsys-2026.5.2-audit-20261214T162100Z
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Download and verify official NVIDIA package
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64'
+          DEB='nsight-systems-2026.5.2_2026.5.2.448-1_amd64.deb'
+          mkdir -p audit root
+          curl --fail --location --retry 5 --retry-all-errors -o Packages.gz "$BASE/Packages.gz"
+          curl --fail --location --retry 5 --retry-all-errors -o "$DEB" "$BASE/$DEB"
+          python3 - <<'PY'
+          import gzip, hashlib, json, pathlib
+          deb = pathlib.Path('nsight-systems-2026.5.2_2026.5.2.448-1_amd64.deb')
+          stanzas = gzip.open('Packages.gz', 'rt', encoding='utf-8').read().split('\n\n')
+          selected = []
+          for stanza in stanzas:
+              fields = {}
+              for line in stanza.splitlines():
+                  if ': ' in line:
+                      k, v = line.split(': ', 1)
+                      fields[k] = v
+              filename = fields.get('Filename', '')
+              if filename == deb.name or filename.endswith('/' + deb.name):
+                  selected.append((fields, stanza))
+          if len(selected) != 1:
+              raise SystemExit(f'Expected one metadata stanza for {deb.name}; got {len(selected)}')
+          fields, stanza = selected[0]
+          actual = hashlib.sha256(deb.read_bytes()).hexdigest()
+          expected = fields.get('SHA256', '').lower()
+          if not expected or actual.lower() != expected:
+              raise SystemExit(f'SHA256 mismatch expected={expected} actual={actual}')
+          provenance = {
+              'origin': 'https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64',
+              'filename': deb.name,
+              'package': fields.get('Package'),
+              'version': fields.get('Version'),
+              'sha256_metadata': expected,
+              'sha256_actual': actual,
+              'sha256_match': True,
+          }
+          pathlib.Path('audit/PACKAGE_PROVENANCE.json').write_text(json.dumps(provenance, indent=2) + '\n')
+          pathlib.Path('audit/PACKAGES_STANZA.txt').write_text(stanza + '\n')
+          print(json.dumps(provenance, sort_keys=True))
+          PY
+          dpkg-deb --info "$DEB" > audit/DPKG_INFO.txt
+          dpkg-deb --extract "$DEB" root
+
+      - name: Audit nsys_recipe Python implementation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import ast, collections, hashlib, json, pathlib, re
+
+          root = pathlib.Path('root')
+          audit = pathlib.Path('audit')
+          recipe_dirs = sorted(p for p in root.rglob('nsys_recipe') if p.is_dir() and '/python/packages/' in p.as_posix())
+          if not recipe_dirs:
+              raise SystemExit('No nsys_recipe source tree found')
+
+          py_files = sorted({p for d in recipe_dirs for p in d.rglob('*.py')})
+          sink_exact = {
+              'os.system', 'os.popen', 'subprocess.run', 'subprocess.call',
+              'subprocess.check_call', 'subprocess.check_output', 'subprocess.Popen',
+              'eval', 'exec', 'compile', 'pickle.load', 'pickle.loads',
+              'yaml.load', 'tarfile.extract', 'tarfile.extractall',
+              'zipfile.ZipFile.extract', 'zipfile.ZipFile.extractall',
+              'shutil.unpack_archive', 'shutil.rmtree', 'shutil.move',
+              'shutil.copy', 'shutil.copy2', 'os.remove', 'os.unlink',
+              'os.rename', 'os.replace', 'os.chmod', 'os.chown',
+              'os.symlink', 'os.link', 'importlib.import_module',
+              'urllib.request.urlopen', 'requests.get', 'requests.post',
+              'sqlite3.connect', 'duckdb.connect'
+          }
+          method_sinks = {
+              'write_text', 'write_bytes', 'unlink', 'rename', 'replace',
+              'chmod', 'symlink_to', 'hardlink_to', 'extract', 'extractall'
+          }
+          keywords = re.compile(
+              r'(?i)(shell\s*=\s*True|subprocess\.|os\.system|os\.popen|'
+              r'tarfile|zipfile|extractall|unpack_archive|pickle\.|yaml\.load|'
+              r'eval\(|exec\(|importlib|sys\.path|write_text|write_bytes|'
+              r'os\.symlink|symlink_to|os\.chmod|\.chmod\(|shutil\.rmtree|'
+              r'sqlite3\.connect|duckdb\.connect|jupyter|requirements|pip\s|'
+              r'urlopen|requests\.|download|archive|query|survey)'
+          )
+
+          def call_name(node):
+              if isinstance(node, ast.Name):
+                  return node.id
+              if isinstance(node, ast.Attribute):
+                  left = call_name(node.value)
+                  return f'{left}.{node.attr}' if left else node.attr
+              return ''
+
+          records = []
+          parse_errors = []
+          keyword_hits = []
+          file_hashes = []
+          for path in py_files:
+              text = path.read_text(encoding='utf-8', errors='replace')
+              rel = path.relative_to(root).as_posix()
+              file_hashes.append({'path': rel, 'sha256': hashlib.sha256(text.encode()).hexdigest(), 'bytes': len(text.encode())})
+              lines = text.splitlines()
+              for lineno, line in enumerate(lines, 1):
+                  if keywords.search(line):
+                      start = max(1, lineno - 1)
+                      end = min(len(lines), lineno + 1)
+                      keyword_hits.append({
+                          'path': rel,
+                          'line': lineno,
+                          'snippet': '\n'.join(f'{n}: {lines[n-1]}' for n in range(start, end + 1))
+                      })
+              try:
+                  tree = ast.parse(text, filename=rel)
+              except SyntaxError as exc:
+                  parse_errors.append({'path': rel, 'line': exc.lineno, 'error': str(exc)})
+                  continue
+              parents = {}
+              for parent in ast.walk(tree):
+                  for child in ast.iter_child_nodes(parent):
+                      parents[child] = parent
+              for node in ast.walk(tree):
+                  if not isinstance(node, ast.Call):
+                      continue
+                  name = call_name(node.func)
+                  method = name.rsplit('.', 1)[-1] if name else ''
+                  shell_true = any(k.arg == 'shell' and isinstance(k.value, ast.Constant) and k.value.value is True for k in node.keywords)
+                  open_write = False
+                  if name in {'open', 'io.open', 'pathlib.Path.open'} or method == 'open':
+                      mode_node = node.args[1] if len(node.args) > 1 else next((k.value for k in node.keywords if k.arg == 'mode'), None)
+                      if isinstance(mode_node, ast.Constant) and isinstance(mode_node.value, str):
+                          open_write = any(ch in mode_node.value for ch in 'wax+')
+                  risky = name in sink_exact or method in method_sinks or shell_true or open_write
+                  if not risky:
+                      continue
+                  try:
+                      expression = ast.get_source_segment(text, node) or name
+                  except Exception:
+                      expression = name
+                  expression = expression.replace('\n', ' ')[:1200]
+                  fn = None
+                  cur = node
+                  while cur in parents:
+                      cur = parents[cur]
+                      if isinstance(cur, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                          fn = cur.name
+                          break
+                  records.append({
+                      'path': rel,
+                      'line': getattr(node, 'lineno', None),
+                      'function': fn,
+                      'call': name,
+                      'shell_true': shell_true,
+                      'open_write': open_write,
+                      'expression': expression,
+                  })
+
+          counts = collections.Counter(r['path'] for r in records)
+          audit.joinpath('NSYS_RECIPE_DIRS.txt').write_text('\n'.join(p.relative_to(root).as_posix() for p in recipe_dirs) + '\n')
+          audit.joinpath('PYTHON_FILE_HASHES.json').write_text(json.dumps(file_hashes, indent=2) + '\n')
+          audit.joinpath('DANGEROUS_CALLS.json').write_text(json.dumps(records, indent=2) + '\n')
+          audit.joinpath('KEYWORD_HITS.json').write_text(json.dumps(keyword_hits, indent=2) + '\n')
+          audit.joinpath('PARSE_ERRORS.json').write_text(json.dumps(parse_errors, indent=2) + '\n')
+          audit.joinpath('TOP_FILES_BY_SINK_COUNT.txt').write_text('\n'.join(f'{count}\t{path}' for path, count in counts.most_common()) + '\n')
+          summary = {
+              'recipe_dirs': [p.relative_to(root).as_posix() for p in recipe_dirs],
+              'python_files': len(py_files),
+              'dangerous_calls': len(records),
+              'keyword_hits': len(keyword_hits),
+              'parse_errors': len(parse_errors),
+              'top_files': counts.most_common(30),
+          }
+          audit.joinpath('AUDIT_SUMMARY.json').write_text(json.dumps(summary, indent=2) + '\n')
+          print(json.dumps(summary, sort_keys=True))
+          PY
+
+      - name: Upload generated audit only
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsys-2026.5.2-static-audit
+          path: audit/
+          if-no-files-found: error
+          retention-days: 1
