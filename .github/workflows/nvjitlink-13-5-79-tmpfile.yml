@@ -1,0 +1,157 @@
+name: nvJitLink 13.5.79 file-operation trace
+
+on:
+  push:
+    branches:
+      - research/nvjitlink-13.5.79-tmpfile-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Install released NVIDIA packages and tracing tools
+        shell: bash
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ca-certificates curl gnupg gcc libc6-dev binutils file strace
+          curl -fsSLo cuda-keyring.deb https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb
+          sha256sum cuda-keyring.deb
+          sudo dpkg -i cuda-keyring.deb
+          sudo apt-get update
+          mkdir -p evidence/packages
+          (
+            cd evidence/packages
+            apt-get download libnvjitlink-13-5=13.5.79-1 libnvjitlink-dev-13-5=13.5.79-1
+            sha256sum *.deb | tee ../package-sha256.txt
+          )
+          sudo apt-get install -y ./evidence/packages/*.deb
+          dpkg-query -W -f='${Package}\t${Version}\t${Architecture}\n' 'libnvjitlink*' | tee evidence/dpkg-versions.txt
+          dpkg -L libnvjitlink-13-5 | sort | tee evidence/runtime-files.txt
+          dpkg -L libnvjitlink-dev-13-5 | sort | tee evidence/dev-files.txt
+
+      - name: Build exact API harness
+        shell: bash
+        run: |
+          set -euxo pipefail
+          HEADER="$(dpkg -L libnvjitlink-dev-13-5 | grep '/nvJitLink.h$' | head -1)"
+          LIB="$(dpkg -L libnvjitlink-13-5 | grep '/libnvJitLink.so.13$' | head -1)"
+          test -f "$HEADER"
+          test -f "$LIB"
+          sha256sum "$HEADER" "$LIB" | tee evidence/installed-sha256.txt
+          file "$LIB" | tee evidence/library-file.txt
+          readelf -d "$LIB" | tee evidence/library-dynamic.txt
+          strings -a "$LIB" | grep -E -i 'TMPDIR|mkstemp|mkostemp|tmpnam|tempnam|/tmp|\.tmp|unlink|rename' | sort -u | head -500 | tee evidence/temp-related-strings.txt || true
+          cat > evidence/harness.c <<'EOF'
+          #include <nvJitLink.h>
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <string.h>
+
+          static void dump_error_log(nvJitLinkHandle h) {
+              size_t n = 0;
+              if (nvJitLinkGetErrorLogSize(h, &n) != NVJITLINK_SUCCESS || n == 0) return;
+              char *p = (char *)calloc(1, n + 1);
+              if (!p) return;
+              if (nvJitLinkGetErrorLog(h, p) == NVJITLINK_SUCCESS) {
+                  fprintf(stderr, "nvJitLink error log (%zu bytes):\n%s\n", n, p);
+              }
+              free(p);
+          }
+
+          int main(void) {
+              static const char ptx[] =
+                  ".version 8.0\n"
+                  ".target sm_80\n"
+                  ".address_size 64\n"
+                  ".visible .entry kernel() { ret; }\n";
+              const char *options[] = {"-arch=sm_80", "-verbose"};
+              nvJitLinkHandle h = NULL;
+              nvJitLinkResult r = nvJitLinkCreate(&h, 2, options);
+              fprintf(stderr, "create=%d handle=%p\n", (int)r, (void *)h);
+              if (r != NVJITLINK_SUCCESS) return 10;
+              r = nvJitLinkAddData(h, NVJITLINK_INPUT_PTX, ptx, sizeof(ptx), "attacker-input.ptx");
+              fprintf(stderr, "add_data=%d\n", (int)r);
+              if (r != NVJITLINK_SUCCESS) {
+                  dump_error_log(h);
+                  nvJitLinkDestroy(&h);
+                  return 11;
+              }
+              r = nvJitLinkComplete(h);
+              fprintf(stderr, "complete=%d\n", (int)r);
+              if (r != NVJITLINK_SUCCESS) {
+                  dump_error_log(h);
+                  nvJitLinkDestroy(&h);
+                  return 12;
+              }
+              size_t n = 0;
+              r = nvJitLinkGetLinkedCubinSize(h, &n);
+              fprintf(stderr, "get_cubin_size=%d size=%zu\n", (int)r, n);
+              if (r == NVJITLINK_SUCCESS && n > 0) {
+                  void *buf = malloc(n);
+                  if (!buf) return 13;
+                  r = nvJitLinkGetLinkedCubin(h, buf);
+                  fprintf(stderr, "get_cubin=%d\n", (int)r);
+                  free(buf);
+              }
+              r = nvJitLinkDestroy(&h);
+              fprintf(stderr, "destroy=%d\n", (int)r);
+              return r == NVJITLINK_SUCCESS ? 0 : 14;
+          }
+          EOF
+          INCLUDE_DIR="$(dirname "$HEADER")"
+          LIB_DIR="$(dirname "$LIB")"
+          gcc -O2 -Wall -Wextra -Werror evidence/harness.c -I"$INCLUDE_DIR" -L"$LIB_DIR" -Wl,-rpath,"$LIB_DIR" -lnvJitLink -o evidence/nvjitlink-harness
+          ldd evidence/nvjitlink-harness | tee evidence/harness-ldd.txt
+          sha256sum evidence/harness.c evidence/nvjitlink-harness | tee evidence/harness-sha256.txt
+          printf '%s\n' "$LIB_DIR" > evidence/lib-dir.txt
+
+      - name: Trace successful in-memory link
+        shell: bash
+        run: |
+          set -euxo pipefail
+          LIB_DIR="$(cat evidence/lib-dir.txt)"
+          mkdir -p evidence/tmp evidence/traces
+          chmod 0777 evidence/tmp
+          before="$(find evidence/tmp -mindepth 1 -printf '%P %y %m %s\n' | sort || true)"
+          set +e
+          TMPDIR="$PWD/evidence/tmp" HOME="$PWD/evidence/home" LD_LIBRARY_PATH="$LIB_DIR" \
+            strace -ff -s 4096 -o evidence/traces/trace -e trace=%file,process,desc \
+            ./evidence/nvjitlink-harness >evidence/harness.stdout 2>evidence/harness.stderr
+          rc=$?
+          set -e
+          printf 'exit_code=%s\n' "$rc" | tee evidence/harness-exit.txt
+          printf '%s\n' "$before" > evidence/tmp-before.txt
+          find evidence/tmp -mindepth 1 -printf '%P %y %m %s -> %l\n' | sort > evidence/tmp-after.txt || true
+          cat evidence/harness.stdout
+          cat evidence/harness.stderr
+          cat evidence/tmp-before.txt
+          cat evidence/tmp-after.txt
+          cat evidence/traces/trace* > evidence/trace-all.txt
+          grep -E 'execve\(|/tmp|TMPDIR|evidence/tmp|O_CREAT|O_TMPFILE|unlink|rename|linkat|symlink' evidence/trace-all.txt | tee evidence/trace-interesting.txt || true
+          test "$rc" -eq 0
+
+      - name: Emit compact evidence bundle to job log
+        if: always()
+        shell: bash
+        run: |
+          set -u
+          echo '=== package hashes ==='
+          cat evidence/package-sha256.txt 2>/dev/null || true
+          echo '=== versions ==='
+          cat evidence/dpkg-versions.txt 2>/dev/null || true
+          echo '=== installed hashes ==='
+          cat evidence/installed-sha256.txt 2>/dev/null || true
+          echo '=== harness result ==='
+          cat evidence/harness-exit.txt evidence/harness.stderr 2>/dev/null || true
+          echo '=== temp-related strings ==='
+          cat evidence/temp-related-strings.txt 2>/dev/null || true
+          echo '=== trace-interesting ==='
+          cat evidence/trace-interesting.txt 2>/dev/null || true
+          echo '=== tmp after ==='
+          cat evidence/tmp-after.txt 2>/dev/null || true
