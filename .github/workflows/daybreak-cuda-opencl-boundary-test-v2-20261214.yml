@@ -1,0 +1,119 @@
+name: Daybreak CUDA OpenCL boundary validation v2
+
+on:
+  push:
+    branches: [daybreak-cuda135-inventory-20261214-1848]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate corrected directory and secure-exec controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence /tmp/opencl-root /tmp/vendors /tmp/emptyvendors
+          base="https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64"
+          deb="cuda-opencl-13-5_13.5.76-1_amd64.deb"
+          sha="8ea254bba9ed658e92c1f1e0e0726a10513d1b3049de0b3f96f2765a73f912d3"
+          curl -fsSL --retry 3 "$base/$deb" -o "/tmp/$deb"
+          printf '%s  %s\n' "$sha" "/tmp/$deb" | sha256sum -c - | tee evidence/package-sha256-check.txt
+          dpkg-deb -x "/tmp/$deb" /tmp/opencl-root
+          sudo install -d -o root -g root -m 0755 /usr/local/lib/daybreak-opencl
+          sudo install -o root -g root -m 0755 \
+            /tmp/opencl-root/usr/local/cuda-13.5/targets/x86_64-linux/lib/libOpenCL.so.1.0.0 \
+            /usr/local/lib/daybreak-opencl/libOpenCL.so.1.0.0
+          sudo ln -sfn libOpenCL.so.1.0.0 /usr/local/lib/daybreak-opencl/libOpenCL.so.1
+
+          cat >/tmp/probe.c <<'C'
+          #include <stdio.h>
+          #include <unistd.h>
+          typedef int cl_int;
+          typedef unsigned int cl_uint;
+          typedef struct _cl_platform_id *cl_platform_id;
+          extern cl_int clGetPlatformIDs(cl_uint, cl_platform_id *, cl_uint *);
+          int main(void) {
+              cl_uint n = 0x51515151U;
+              cl_int rc = clGetPlatformIDs(0, 0, &n);
+              printf("ruid=%ld euid=%ld rc=%d count=%u\n", (long)getuid(), (long)geteuid(), rc, n);
+              return 0;
+          }
+          C
+          gcc -O2 -Wall -Wextra /tmp/probe.c \
+            -L/usr/local/lib/daybreak-opencl -Wl,-rpath,/usr/local/lib/daybreak-opencl \
+            -Wl,-z,relro,-z,now -l:libOpenCL.so.1.0.0 -o /tmp/opencl-probe-normal
+          sudo install -o root -g root -m 4755 /tmp/opencl-probe-normal /usr/local/bin/opencl-probe-suid
+
+          cat >/tmp/evil.c <<'C'
+          #define _GNU_SOURCE
+          #include <fcntl.h>
+          #include <stdio.h>
+          #include <unistd.h>
+          __attribute__((constructor)) static void loaded(void) {
+              int fd = open("/tmp/daybreak-opencl-loaded", O_WRONLY|O_CREAT|O_APPEND, 0666);
+              if (fd >= 0) {
+                  dprintf(fd, "ruid=%ld euid=%ld\n", (long)getuid(), (long)geteuid());
+                  close(fd);
+              }
+          }
+          C
+          gcc -shared -fPIC -O2 /tmp/evil.c -o /tmp/libdaybreak-evil.so
+          printf '/tmp/libdaybreak-evil.so\n' >/tmp/vendors/daybreak.icd
+          : >/tmp/emptyvendors/empty.icd
+          chmod 0755 /tmp/libdaybreak-evil.so /tmp/opencl-probe-normal /tmp/vendors /tmp/emptyvendors
+          chmod 0644 /tmp/vendors/daybreak.icd /tmp/emptyvendors/empty.icd
+
+          run_case() {
+            name=$1
+            shift
+            rm -f /tmp/daybreak-opencl-loaded
+            set +e
+            "$@" >"evidence/${name}-probe.txt" 2>&1
+            rc=$?
+            set -e
+            printf 'PROCESS_RC=%s\n' "$rc" >>"evidence/${name}-probe.txt"
+            if [ -e /tmp/daybreak-opencl-loaded ]; then
+              cp /tmp/daybreak-opencl-loaded "evidence/${name}-marker.txt"
+              printf '%s_LOAD=YES\n' "$name" | tr '[:lower:]-' '[:upper:]_' >"evidence/${name}-result.txt"
+            else
+              printf '%s_LOAD=NO\n' "$name" | tr '[:lower:]-' '[:upper:]_' >"evidence/${name}-result.txt"
+            fi
+          }
+
+          run_case ordinary-filenames env OCL_ICD_FILENAMES=/tmp/libdaybreak-evil.so /tmp/opencl-probe-normal
+          run_case ordinary-vendors env OCL_ICD_VENDORS=/tmp/vendors/ /tmp/opencl-probe-normal
+          run_case secure-filenames sudo -u nobody -- env OCL_ICD_FILENAMES=/tmp/libdaybreak-evil.so /usr/local/bin/opencl-probe-suid
+          run_case secure-vendors sudo -u nobody -- env OCL_ICD_VENDORS=/tmp/vendors/ /usr/local/bin/opencl-probe-suid
+
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq valgrind
+          set +e
+          OCL_ICD_VENDORS=/tmp/emptyvendors/ \
+            valgrind --tool=memcheck --leak-check=no --track-origins=yes --error-exitcode=88 \
+            /tmp/opencl-probe-normal >evidence/empty-icd-valgrind.txt 2>&1
+          vrc=$?
+          set -e
+          printf 'VALGRIND_RC=%s\n' "$vrc" >evidence/empty-icd-result.txt
+
+          {
+            sha256sum /usr/local/lib/daybreak-opencl/libOpenCL.so.1.0.0
+            file /usr/local/lib/daybreak-opencl/libOpenCL.so.1.0.0
+            readelf -n /usr/local/lib/daybreak-opencl/libOpenCL.so.1.0.0
+            stat -c '%A %a %U:%G %n' /usr/local/bin/opencl-probe-suid /etc /tmp/vendors /tmp/emptyvendors
+            objdump -s --start-address=0x4a32 --stop-address=0x4ac0 /usr/local/lib/daybreak-opencl/libOpenCL.so.1.0.0
+            objdump -d -M intel --start-address=0x2e48 --stop-address=0x2f20 /usr/local/lib/daybreak-opencl/libOpenCL.so.1.0.0
+          } >evidence/runtime-manifest.txt
+          sha256sum evidence/* >evidence/SHA256SUMS
+      - name: Upload evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: cuda-opencl-13-5-boundary-validation-v2
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 7
