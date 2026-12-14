@@ -1,0 +1,180 @@
+name: cusolvermp-0100-preinit-r4
+
+on:
+  push:
+    branches: [research/cusolvermp-0100-preinit-r4-20261214]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preinit-screen:
+    runs-on: ubuntu-24.04
+    container: nvidia/cuda:12.9.2-devel-ubuntu24.04
+    timeout-minutes: 45
+    steps:
+      - name: Exact release pre-init authority screen
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          umask 022
+          OUT="$GITHUB_WORKSPACE/cusolvermp-0100-r4-evidence"
+          RUN="$OUT/runtime"; HOME_SAFE="$OUT/safe-home"; CWD="$OUT/attacker-cwd"; DEPS="$OUT/root-deps"
+          REPO="https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64"
+          MP="libcusolvermp0-cuda-12_0.10.0.27368-1_amd64.deb"
+          BLASMP="libcublasmp0-cuda-12_0.10.0.3695-1_amd64.deb"
+          mkdir -p "$OUT" "$RUN" "$HOME_SAFE" "$CWD" "$DEPS"
+
+          {
+            date -u +%FT%TZ; uname -a; id; cat /etc/os-release
+            printf 'CUDA_VERSION=%s\n' "${CUDA_VERSION:-unset}"
+            find /dev -maxdepth 1 -name 'nvidia*' -printf '%m %u:%g %p\n' 2>/dev/null || true
+          } > "$OUT/runner.txt"
+
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -qq
+          apt-get install -y --no-install-recommends ca-certificates curl strace jq gcc libc6-dev \
+            python3 util-linux file binutils findutils coreutils diffutils >/dev/null
+          curl -fsSL --retry 3 "$REPO/Packages.gz" -o "$OUT/Packages.gz"
+          curl -fsSL --retry 3 "$REPO/$MP" -o "$OUT/$MP"
+          curl -fsSL --retry 3 "$REPO/$BLASMP" -o "$OUT/$BLASMP"
+
+          python3 - "$OUT" "$REPO" "$MP" "$BLASMP" <<'PY'
+          import gzip, hashlib, json, pathlib, sys
+          out, repo = pathlib.Path(sys.argv[1]), sys.argv[2]
+          names = sys.argv[3:]
+          stanzas=[]
+          for block in gzip.open(out/'Packages.gz','rt',errors='replace').read().split('\n\n'):
+              d={}
+              for line in block.splitlines():
+                  if ': ' in line:
+                      k,v=line.split(': ',1); d[k]=v
+              if d: stanzas.append(d)
+          rows=[]
+          for name in names:
+              d=next((x for x in stanzas if x.get('Filename','').endswith('/'+name) or x.get('Filename')==name),None)
+              actual=hashlib.sha256((out/name).read_bytes()).hexdigest()
+              row={'repository':repo,'file':name,'package':d.get('Package') if d else None,
+                   'version':d.get('Version') if d else None,'expected_sha256':d.get('SHA256') if d else None,
+                   'actual_sha256':actual,'match':bool(d) and d.get('SHA256')==actual}
+              rows.append(row)
+              if not row['match']: raise SystemExit(f'provenance mismatch: {name}')
+          (out/'provenance.json').write_text(json.dumps(rows,indent=2)+'\n')
+          PY
+
+          apt-get install -y libnccl2=2.32.7-1+cuda12.9 "$OUT/$BLASMP" "$OUT/$MP" > "$OUT/install.txt" 2>&1
+          dpkg-query -W -f='${binary:Package}\t${Version}\t${Architecture}\n' | sort > "$OUT/packages.txt"
+          LIB="$(find /usr /opt -type f -name 'libcusolverMp.so.0.10.0.0' -print 2>/dev/null | sort | head -1)"
+          STUB="$(find /usr/local -path '*/stubs/libcuda.so' \( -type f -o -type l \) -print 2>/dev/null | sort | head -1)"
+          test -n "$LIB" && test -n "$STUB"
+          ln -s "$STUB" "$DEPS/libcuda.so.1"; chmod 0755 "$DEPS"
+          printf '%s\n' "$LIB" > "$OUT/library.txt"; sha256sum "$LIB" > "$OUT/library.sha256"
+
+          dirs="$DEPS"; : > "$OUT/dependencies.txt"
+          for soname in libnccl.so.2 libcublas.so.12 libcusolver.so.11 libcublasmp.so.0 libcublasLt.so.12 libcudart.so.12; do
+            hit="$(find /usr/local /usr/lib/x86_64-linux-gnu -name "$soname" -print 2>/dev/null | sort | head -1)"
+            test -n "$hit" || { echo "missing $soname" >&2; exit 1; }
+            real="$(readlink -f "$hit")"; printf '%s\t%s\t%s\n' "$soname" "$hit" "$real" >> "$OUT/dependencies.txt"
+            dirs="$dirs:$(dirname "$hit"):$(dirname "$real")"
+          done
+          printf 'libcuda.so.1\t%s\t%s\n' "$DEPS/libcuda.so.1" "$(readlink -f "$STUB")" >> "$OUT/dependencies.txt"
+          LIBPATH="$(printf '%s' "$dirs" | tr ':' '\n' | awk 'NF&&!seen[$0]++' | paste -sd: -)"
+          printf '%s\n' "$LIBPATH" > "$OUT/library-path.txt"
+          env LD_LIBRARY_PATH="$LIBPATH" ldd "$LIB" > "$OUT/ldd.txt" 2>&1 || true
+          ! grep -q 'not found' "$OUT/ldd.txt"
+          while IFS= read -r d; do stat -Lc '%A %a %U:%G %n' "$d"; done < <(tr ':' '\n' <<<"$LIBPATH") > "$OUT/dependency-authority.txt"
+
+          cat > "$OUT/probe.c" <<'C'
+          #define _GNU_SOURCE
+          #include <dlfcn.h>
+          #include <stdio.h>
+          #include <string.h>
+          typedef int (*level_fn)(int);
+          typedef int (*disable_fn)(void);
+          typedef int (*open_fn)(const char *);
+          static void *sym(void *h,const char *n){
+            dlerror(); void *p=dlsym(h,n); const char *e=dlerror();
+            printf("SYMBOL %s %s %p\n",n,e?e:"OK",p); return e?NULL:p;
+          }
+          int main(int ac,char **av){
+            if(ac!=4) return 64;
+            void *h=dlopen(av[1],RTLD_NOW|RTLD_LOCAL);
+            if(!h){fprintf(stderr,"DLOPEN_ERROR=%s\n",dlerror());return 65;}
+            void *ver=sym(h,"cusolverMpGetVersion");
+            level_fn level=(level_fn)sym(h,"cusolverMpLoggerSetLevel");
+            disable_fn disable=(disable_fn)sym(h,"cusolverMpLoggerForceDisable");
+            open_fn openlog=(open_fn)sym(h,"cusolverMpLoggerOpenFile");
+            if(!strcmp(av[2],"loader")) printf("MODE loader version_symbol=%p\n",ver);
+            else if(!strcmp(av[2],"preinit")){
+              if(!level||!disable) return 66;
+              printf("MODE preinit level=%d disable=%d\n",level(0),disable());
+            } else if(!strcmp(av[2],"explicit")){
+              if(!openlog||!level||!disable) return 67;
+              printf("MODE explicit open=%d level=%d disable=%d\n",openlog(av[3]),level(1),disable());
+            } else return 68;
+            dlclose(h); return 0;
+          }
+          C
+          gcc -O2 -Wall -Wextra -Werror -o "$OUT/probe" "$OUT/probe.c" -ldl
+          chmod 0755 "$OUT" "$OUT/probe"; chmod 0700 "$RUN" "$HOME_SAFE" "$CWD"
+          chown -R 10001:10001 "$RUN" "$HOME_SAFE" "$CWD"
+          printf 'CANARY\n' > "$CWD/cusolvermp.conf"; printf 'CANARY\n' > "$CWD/libcusolvermp_plugin.so"
+          chown 10001:10001 "$CWD"/*
+
+          run_case(){
+            n="$1"; mode="$2"; mkdir -p "$RUN/$n/tmp"; chown -R 10001:10001 "$RUN/$n"
+            set +e
+            ( cd "$CWD" && setpriv --reuid=10001 --regid=10001 --clear-groups \
+              env -i HOME="$HOME_SAFE" XDG_CONFIG_HOME="$HOME_SAFE/.config" XDG_CACHE_HOME="$HOME_SAFE/.cache" \
+              TMPDIR="$RUN/$n/tmp" PATH=/usr/bin:/bin LANG=C LC_ALL=C LD_LIBRARY_PATH="$LIBPATH" \
+              strace -ff -qq -s 1024 -e trace=%file,%network,%process,%ipc -o "$RUN/$n/trace" \
+              "$OUT/probe" "$LIB" "$mode" "$RUN/$n/explicit.log" \
+              > "$RUN/$n/stdout.txt" 2> "$RUN/$n/stderr.txt" )
+            rc=$?; set -e; printf '%s\n' "$rc" > "$RUN/$n/exit.txt"; chown -R 0:0 "$RUN/$n"
+          }
+          run_case loader_default loader
+          run_case logger_preinit_default preinit
+          run_case explicit_log_control explicit
+
+          python3 - "$OUT" "$CWD" <<'PY'
+          import json,pathlib,re,sys
+          out=pathlib.Path(sys.argv[1]); cwd=pathlib.Path(sys.argv[2]); run=out/'runtime'; cases={}
+          for d in sorted(x for x in run.iterdir() if x.is_dir()):
+              trace='\n'.join(x.read_text(errors='replace') for x in sorted(d.glob('trace*')) if x.is_file())
+              lines=trace.splitlines(); rc=int((d/'exit.txt').read_text())
+              net=[x for x in lines if re.search(r'\b(socket|connect|bind|listen|accept|sendto|recvfrom)\(',x)]
+              ipc=[x for x in lines if re.search(r'\b(shmget|shmat|shmdt|shmctl|semget|semop|semctl|msgget|msgsnd|msgrcv|msgctl)\(',x)]
+              cwdacc=[x for x in lines if (str(cwd) in x or '"cusolvermp.conf"' in x or '"libcusolvermp_plugin.so"' in x)
+                      and re.search(r'\b(open|openat|stat|statx|access|readlink|readlinkat)\(',x)]
+              writes=[x for x in lines if re.search(r'\b(open|openat)\(',x) and re.search(r'O_(WRONLY|RDWR|CREAT|TRUNC|APPEND)',x)]
+              execs=[x for x in lines if 'execve(' in x and 'probe' not in x]
+              cases[d.name]={'exit_code':rc,'stdout':(d/'stdout.txt').read_text(errors='replace'),
+                'stderr':(d/'stderr.txt').read_text(errors='replace'),'network_calls':net,'ipc_calls':ipc,
+                'attacker_cwd_accesses':cwdacc,'write_calls':writes,'unexpected_execs':execs}
+          defaults=['loader_default','logger_preinit_default']; ok=all(cases[x]['exit_code']==0 for x in defaults)
+          flags={k:any(cases[x][k] for x in defaults) for k in ['network_calls','ipc_calls','attacker_cwd_accesses','write_calls','unexpected_execs']}
+          if not ok: verdict='UNRESOLVED_DYNAMIC_EXECUTION_BLOCKED'
+          elif any(flags.values()): verdict='CANDIDATE_REQUIRES_AUTHORITY_AND_IMPACT_VALIDATION'
+          else: verdict='BOUNDED_NEGATIVE_PREINIT_DEFAULTS'
+          result={'instruction_version':'v2.0-KM1','target':'NVIDIA cuSOLVERMp','version':'0.10.0.27368-1',
+            'package_provenance':json.loads((out/'provenance.json').read_text()),
+            'library':(out/'library.txt').read_text().strip(),'library_sha256':(out/'library.sha256').read_text().split()[0],
+            'environment':'official nvidia/cuda:12.9.2-devel-ubuntu24.04; UID 10001; env -i; root-owned dependency path',
+            'gpu_present':pathlib.Path('/dev/nvidiactl').exists(),'dynamic_default_cases_ok':ok,'default_observations':flags,
+            'explicit_log_control_created':(run/'explicit_log_control'/'explicit.log').exists(),
+            'classification':verdict,'qualification':'NO_REPORT_CREATED','scope_changed_proven':False,'high_cia_proven':False,
+            'cases':cases}
+          (out/'RESULT.json').write_text(json.dumps(result,indent=2)+'\n')
+          PY
+          find "$OUT" -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > "$OUT/SHA256SUMS.txt"
+          chmod -R a+rX "$OUT"; jq . "$OUT/RESULT.json"
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cusolvermp-0100-r4-evidence
+          path: cusolvermp-0100-r4-evidence
+          if-no-files-found: warn
+          retention-days: 7
