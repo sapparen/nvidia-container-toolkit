@@ -1,0 +1,140 @@
+name: libNVVM mixed-backend state isolation KM1
+
+on:
+  push:
+    branches:
+      - research/libnvvm-13.5.79-mixed-backend-state-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: libnvvm-mixed-backend-state-km1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      BASE_URL: https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64
+      EXPECTED_PACKAGE_SHA256: 908895f2ca10314633a607099077e9bdc43dd50a6eff351f642b756f6f31c638
+      EXPECTED_LIBRARY_SHA256: 2ed123395ddb65aa20403f84dce922d5a0951bbe40d5b57fd42a9cb842665bde
+      EXPECTED_BUILD_ID: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f
+      RESULT_PATH: research/libnvvm_mixed_backend_state_km1/evidence/RESULT.json
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Resolve and extract exact NVIDIA package
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/libnvvm-mixed-backend"
+          mkdir -p "$ROOT/extract"
+          curl -fsSL "$BASE_URL/Packages.gz" -o "$ROOT/Packages.gz"
+          export ROOT
+          python3 - <<'PY'
+          import gzip, os
+          from pathlib import Path
+          root = Path(os.environ["ROOT"])
+          text = gzip.decompress((root / "Packages.gz").read_bytes()).decode()
+          chosen = None
+          for raw in text.split("\n\n"):
+              stanza = {}
+              for line in raw.splitlines():
+                  if ": " in line:
+                      key, value = line.split(": ", 1)
+                      stanza[key] = value
+              if stanza.get("Package") == "libnvvm-13-5" and stanza.get("Version") == "13.5.79-1" and stanza.get("Architecture") == "amd64":
+                  chosen = stanza
+                  break
+          if not chosen:
+              raise SystemExit("exact libnvvm-13-5 13.5.79-1 amd64 package not found")
+          (root / "filename.txt").write_text(chosen["Filename"] + "\n")
+          (root / "metadata-sha256.txt").write_text(chosen["SHA256"] + "\n")
+          print(chosen)
+          PY
+          FILENAME="$(cat "$ROOT/filename.txt")"
+          METADATA_SHA="$(cat "$ROOT/metadata-sha256.txt")"
+          test "$METADATA_SHA" = "$EXPECTED_PACKAGE_SHA256"
+          curl -fsSL "$BASE_URL/$FILENAME" -o "$ROOT/libnvvm.deb"
+          echo "$EXPECTED_PACKAGE_SHA256  $ROOT/libnvvm.deb" | sha256sum -c -
+          dpkg-deb -x "$ROOT/libnvvm.deb" "$ROOT/extract"
+          LIB="$(find "$ROOT/extract" -type f -name 'libnvvm.so.4.0.0' -print -quit)"
+          test -n "$LIB" -a -f "$LIB"
+          LIB_SHA="$(sha256sum "$LIB" | awk '{print $1}')"
+          BUILD_ID="$(readelf -n "$LIB" | awk '/Build ID/{print $3; exit}')"
+          test "$LIB_SHA" = "$EXPECTED_LIBRARY_SHA256"
+          test "$BUILD_ID" = "$EXPECTED_BUILD_ID"
+          {
+            echo "LIBNVVM_PATH=$LIB"
+            echo "NVVM_PACKAGE_SHA256=$EXPECTED_PACKAGE_SHA256"
+            echo "NVVM_LIB_SHA256=$LIB_SHA"
+            echo "NVVM_BUILD_ID=$BUILD_ID"
+            echo "NVVM_DEB_PATH=$ROOT/libnvvm.deb"
+            echo "LD_LIBRARY_PATH=$(dirname "$LIB"):${LD_LIBRARY_PATH:-}"
+          } >> "$GITHUB_ENV"
+          printf 'filename=%s\npackage_sha256=%s\nlibrary=%s\nlibrary_sha256=%s\nbuild_id=%s\n' "$FILENAME" "$EXPECTED_PACKAGE_SHA256" "$LIB" "$LIB_SHA" "$BUILD_ID" | tee "$ROOT/IDENTITY.txt"
+
+      - name: Validate harness syntax
+        run: python -m py_compile research/libnvvm_mixed_backend_state_km1/mixed_backend_state_test.py
+
+      - name: Run serial, matched-control, mixed and high-contention matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$(dirname "$RESULT_PATH")"
+          timeout 32m python research/libnvvm_mixed_backend_state_km1/mixed_backend_state_test.py \
+            --baseline-runs 5 \
+            --pair-rounds 40 \
+            --same-rounds 10 \
+            --contention-rounds 20 \
+            --workers 8 \
+            --output "$RESULT_PATH"
+          test -s "$RESULT_PATH"
+
+      - name: Upload immutable evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-mixed-backend-state-km1-${{ github.run_id }}
+          path: |
+            research/libnvvm_mixed_backend_state_km1/mixed_backend_state_test.py
+            research/libnvvm_mixed_backend_state_km1/evidence/RESULT.json
+            ${{ runner.temp }}/libnvvm-mixed-backend/IDENTITY.txt
+            ${{ runner.temp }}/libnvvm-mixed-backend/filename.txt
+            ${{ runner.temp }}/libnvvm-mixed-backend/metadata-sha256.txt
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Enforce bounded verdict
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$RESULT_PATH"
+          python3 - <<'PY'
+          import json, os
+          with open(os.environ["RESULT_PATH"], encoding="utf-8") as f:
+              r = json.load(f)
+          summary = {
+              "verdict": r.get("verdict"),
+              "anomaly_count": r.get("anomaly_count"),
+              "identity_match": r.get("identity_match"),
+              "discriminator": r.get("discriminator"),
+              "selected_candidate": ((r.get("baseline") or {}).get("selected") or {}).get("name"),
+              "control_anomalies": {k: v.get("anomaly_count") for k, v in (r.get("controls") or {}).items()},
+              "mixed_anomalies": (r.get("mixed") or {}).get("anomaly_count"),
+              "contention_anomalies": (r.get("contention") or {}).get("anomaly_count"),
+          }
+          print(json.dumps(summary, indent=2, sort_keys=True))
+          allowed = {"PASS_ISOLATED", "NO_STABLE_BACKEND_DISCRIMINATOR"}
+          raise SystemExit(0 if r.get("verdict") in allowed else 1)
+          PY
