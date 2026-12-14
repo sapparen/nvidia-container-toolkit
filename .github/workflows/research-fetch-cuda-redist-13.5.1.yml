@@ -11,34 +11,72 @@ permissions:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
-      - name: Fetch official redistributable manifest and libraries
+      - name: Fetch and verify NVIDIA CUDA 13.5.1 wheels
         shell: bash
         run: |
           set -euo pipefail
-          base='https://developer.download.nvidia.com/compute/cuda/redist'
-          curl --fail --location --silent --show-error \
-            "$base/redistrib_13.5.1.json" \
-            --output redistrib_13.5.1.json
-
           mkdir -p cuda-redist-13.5.1
-          cp redistrib_13.5.1.json cuda-redist-13.5.1/
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import pathlib
+          import urllib.request
 
-          for component in libnvjitlink libnvvm; do
-            rel=$(jq -r --arg component "$component" '.[$component]["linux-x86_64"].relative_path' redistrib_13.5.1.json)
-            sha=$(jq -r --arg component "$component" '.[$component]["linux-x86_64"].sha256' redistrib_13.5.1.json)
-            version=$(jq -r --arg component "$component" '.[$component].version' redistrib_13.5.1.json)
-            test -n "$rel" && test "$rel" != null
-            test -n "$sha" && test "$sha" != null
-            file=$(basename "$rel")
-            curl --fail --location --silent --show-error \
-              "$base/$rel" \
-              --output "cuda-redist-13.5.1/$file"
-            printf '%s  %s\n' "$sha" "cuda-redist-13.5.1/$file" | sha256sum --check
-            printf '%s\t%s\t%s\t%s\n' "$component" "$version" "$rel" "$sha" >> cuda-redist-13.5.1/components.tsv
-          done
+          output = pathlib.Path("cuda-redist-13.5.1")
+          packages = (
+              ("nvidia-nvjitlink", "13.5.79"),
+              ("nvidia-nvvm", "13.5.79"),
+          )
+          opener = urllib.request.build_opener()
+          opener.addheaders = [("User-Agent", "NVIDIA-authorized-security-research/1.0")]
+          records = []
 
+          for project, version in packages:
+              metadata_url = f"https://pypi.org/pypi/{project}/{version}/json"
+              with opener.open(metadata_url, timeout=60) as response:
+                  metadata_bytes = response.read()
+              metadata = json.loads(metadata_bytes)
+              candidates = [
+                  item for item in metadata["urls"]
+                  if item.get("packagetype") == "bdist_wheel"
+                  and item["filename"].endswith("_x86_64.whl")
+                  and "manylinux" in item["filename"]
+              ]
+              if len(candidates) != 1:
+                  raise RuntimeError(
+                      f"Expected one Linux x86_64 wheel for {project} {version}, got "
+                      f"{[item['filename'] for item in candidates]}"
+                  )
+              item = candidates[0]
+              filename = item["filename"]
+              expected = item["digests"]["sha256"]
+              destination = output / filename
+              digest = hashlib.sha256()
+              request = urllib.request.Request(
+                  item["url"],
+                  headers={"User-Agent": "NVIDIA-authorized-security-research/1.0"},
+              )
+              with opener.open(request, timeout=120) as response, destination.open("wb") as handle:
+                  while True:
+                      chunk = response.read(1024 * 1024)
+                      if not chunk:
+                          break
+                      handle.write(chunk)
+                      digest.update(chunk)
+              actual = digest.hexdigest()
+              if actual != expected:
+                  raise RuntimeError(
+                      f"SHA-256 mismatch for {filename}: expected {expected}, got {actual}"
+                  )
+              (output / f"{project}-{version}-pypi.json").write_bytes(metadata_bytes)
+              records.append((project, version, filename, expected, item["url"]))
+
+          with (output / "components.tsv").open("w", encoding="utf-8") as handle:
+              for record in records:
+                  handle.write("\t".join(record) + "\n")
+          PY
           (cd cuda-redist-13.5.1 && sha256sum ./* > local-sha256.txt)
 
       - name: Upload verified redistributables
