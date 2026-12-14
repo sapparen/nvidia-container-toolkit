@@ -1,0 +1,201 @@
+name: libNVVM general query boundary research
+
+"on":
+  push:
+    branches: [research/libnvvm-general-query-km1-20261214]
+    paths: [.github/workflows/libnvvm-general-query-km1.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential binutils curl file valgrind
+      - name: Download and verify exact package
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence/extracted research-generated
+          package=libnvvm-13-5_13.5.79-1_amd64.deb
+          repos=(https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64 https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64 https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64)
+          chosen=""
+          for repo in "${repos[@]}"; do
+            if curl --fail --location --retry 3 --connect-timeout 20 --output "evidence/${package}.tmp" "${repo}/${package}"; then mv "evidence/${package}.tmp" "evidence/${package}"; chosen="$repo"; break; fi
+          done
+          test -n "$chosen"
+          printf '%s\n' "$chosen" > evidence/repository-base.txt
+          curl --fail --location --retry 3 --connect-timeout 20 --output evidence/Packages.gz "${chosen}/Packages.gz"
+          gzip -dc evidence/Packages.gz > evidence/Packages
+          python3 - <<'PY2'
+          import hashlib,pathlib
+          paras=pathlib.Path('evidence/Packages').read_text().split('\n\n'); found=[]
+          for para in paras:
+              f={}
+              for line in para.splitlines():
+                  if ': ' in line:
+                      k,v=line.split(': ',1);f[k]=v
+              if f.get('Package')=='libnvvm-13-5' and f.get('Version')=='13.5.79-1':found.append(f)
+          if len(found)!=1:raise SystemExit(f'expected one metadata record, got {len(found)}')
+          b=pathlib.Path('evidence/libnvvm-13-5_13.5.79-1_amd64.deb').read_bytes();actual=hashlib.sha256(b).hexdigest();expected=found[0].get('SHA256','')
+          pathlib.Path('evidence/package-sha256.txt').write_text(f'expected={expected}\nactual={actual}\n')
+          if actual!='e9087ccae045b65690b0fd995b07885c060107cb7c7025206f819da0fdc2cb12' or actual!=expected:raise SystemExit('package hash mismatch')
+          PY2
+          test "$(dpkg-deb --field "evidence/${package}" Package)" = libnvvm-13-5
+          test "$(dpkg-deb --field "evidence/${package}" Version)" = 13.5.79-1
+          test "$(dpkg-deb --field "evidence/${package}" Architecture)" = amd64
+          dpkg-deb --field "evidence/${package}" Package Version Architecture | tee evidence/package-fields.txt
+          dpkg-deb --extract "evidence/${package}" evidence/extracted
+      - name: Identify exact library
+        run: |
+          set -euxo pipefail
+          library="$(find evidence/extracted -type f -name 'libnvvm.so*' | sort | head -1)"; test -n "$library"; library="$(realpath "$library")"
+          libpath="$(find evidence/extracted -type f -name '*.so*' -printf '%h\n' | sort -u | paste -sd: -)"
+          echo "LIBNVVM_PATH=$library" >> "$GITHUB_ENV"; echo "NVVM_LIBRARY_PATH=$libpath" >> "$GITHUB_ENV"
+          sha256sum "$library" | tee evidence/libnvvm-sha256.txt
+          grep -q '^2ed123395ddb65aa20403f84dce922d5a0951bbe40d5b57fd42a9cb842665bde ' evidence/libnvvm-sha256.txt
+          file "$library" | tee evidence/libnvvm-file.txt
+          readelf -nW "$library" > evidence/libnvvm-notes.txt
+          LD_LIBRARY_PATH="$libpath" ldd "$library" > evidence/libnvvm-ldd.txt
+          nm -D --defined-only "$library" | grep -E 'nvvm(IRVersion|Version|GetErrorString)' | tee evidence/libnvvm-query-symbols.txt
+          grep -q nvvmIRVersion evidence/libnvvm-query-symbols.txt; grep -q nvvmVersion evidence/libnvvm-query-symbols.txt; grep -q nvvmGetErrorString evidence/libnvvm-query-symbols.txt
+      - name: Generate and build bounded harness
+        run: |
+          cat > research-generated/libnvvm_general_query_probe.c <<'C'
+          #define _GNU_SOURCE
+          #include <dlfcn.h>
+          #include <limits.h>
+          #include <pthread.h>
+          #include <stdatomic.h>
+          #include <stdint.h>
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <string.h>
+          #include <sys/mman.h>
+          #include <sys/wait.h>
+          #include <unistd.h>
+          
+          typedef int (*ver_fn)(int*,int*);
+          typedef int (*ir_fn)(int*,int*,int*,int*);
+          typedef const char *(*err_fn)(int);
+          static ver_fn V; static ir_fn I; static err_fn E;
+          static int base[6]; static _Atomic unsigned long mismatches;
+          static const int ecodes[]={-1024,-1,0,1,2,3,4,5,6,7,8,9,10,11,12,31,INT_MAX,INT_MIN};
+          static char estr[18][256];
+          
+          static int baseline(void){
+           int rv=V(&base[0],&base[1]),ri=I(&base[2],&base[3],&base[4],&base[5]);
+           printf("BASE rv=%d v=%d.%d ri=%d ir=%d.%d dbg=%d.%d\n",rv,base[0],base[1],ri,base[2],base[3],base[4],base[5]);
+           return rv||ri;
+          }
+          
+          struct emsg { int nullp; size_t len; char s[256]; };
+          static int probe_errors(void){
+           int failures=0;
+           for(size_t k=0;k<sizeof(ecodes)/sizeof(ecodes[0]);k++){
+            int fd[2]; if(pipe(fd)) return 1; pid_t p=fork(); if(p<0)return 1;
+            if(!p){ close(fd[0]); struct emsg m={0}; const char*s=E(ecodes[k]);
+             if(!s){m.nullp=1; strcpy(m.s,"<NULL>"); m.len=6;}
+             else {m.len=strnlen(s,4096); if(m.len>=4096)_exit(91); snprintf(m.s,sizeof(m.s),"%s",s);} 
+             (void)!write(fd[1],&m,sizeof(m)); close(fd[1]); _exit(0);
+            }
+            close(fd[1]); struct emsg m={0}; ssize_t n=read(fd[0],&m,sizeof(m)); close(fd[0]); int st=0; waitpid(p,&st,0);
+            int ok=WIFEXITED(st)&&WEXITSTATUS(st)==0&&n==(ssize_t)sizeof(m);
+            printf("ERR code=%d ok=%d exit=%d signal=%d null=%d len=%zu text=%s\n",ecodes[k],ok,WIFEXITED(st)?WEXITSTATUS(st):-1,WIFSIGNALED(st)?WTERMSIG(st):0,m.nullp,m.len,ok?m.s:"<unavailable>");
+            if(!ok){failures++; strcpy(estr[k],"<FAILED>");} else snprintf(estr[k],sizeof(estr[k]),"%s",m.s);
+           }
+           return failures;
+          }
+          
+          static int redzones(void){
+           const uint64_t C=UINT64_C(0xd15ea5edcafef00d);
+           struct {uint64_t pre[4];int a,b;uint64_t post[4];} v;
+           struct {uint64_t pre[4];int a,b,c,d;uint64_t post[4];} ir;
+           for(int j=0;j<4;j++)v.pre[j]=v.post[j]=ir.pre[j]=ir.post[j]=C;
+           v.a=v.b=0x41414141; ir.a=ir.b=ir.c=ir.d=0x42424242;
+           int rv=V(&v.a,&v.b),ri=I(&ir.a,&ir.b,&ir.c,&ir.d),can=1;
+           for(int j=0;j<4;j++)if(v.pre[j]!=C||v.post[j]!=C||ir.pre[j]!=C||ir.post[j]!=C)can=0;
+           int sem=!rv&&!ri&&v.a==base[0]&&v.b==base[1]&&ir.a==base[2]&&ir.b==base[3]&&ir.c==base[4]&&ir.d==base[5];
+           printf("RED canary=%d semantic=%d rv=%d ri=%d\n",can,sem,rv,ri); return !(can&&sem);
+          }
+          
+          static void guard_child(int n,int idx,int end){
+           long ps=sysconf(_SC_PAGESIZE); if(ps<=0)_exit(80); size_t z=(size_t)ps;
+           unsigned char*m=mmap(0,z*3,PROT_NONE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0); if(m==MAP_FAILED)_exit(81);
+           if(mprotect(m+z,z,PROT_READ|PROT_WRITE))_exit(82);
+           int*g=end?(int*)(void*)(m+2*z-sizeof(int)):(int*)(void*)(m+z); *g=0x51515151;
+           int x[4]={1,2,3,4},*p[4]={&x[0],&x[1],&x[2],&x[3]}; p[idx]=g;
+           int rc=n==2?V(p[0],p[1]):I(p[0],p[1],p[2],p[3]); _exit(rc?83:0);
+          }
+          static int guards(void){int fail=0; for(int n=2;n<=4;n+=2)for(int i=0;i<n;i++)for(int e=0;e<2;e++){
+           pid_t p=fork();if(p<0)return 1;if(!p)guard_child(n,i,e);int st=0;waitpid(p,&st,0);int ok=WIFEXITED(st)&&WEXITSTATUS(st)==0;
+           printf("GUARD api=%s index=%d edge=%s ok=%d exit=%d signal=%d\n",n==2?"nvvmVersion":"nvvmIRVersion",i,e?"after":"before",ok,WIFEXITED(st)?WEXITSTATUS(st):-1,WIFSIGNALED(st)?WTERMSIG(st):0);if(!ok)fail++;}return fail;}
+          
+          struct ta{unsigned id,iters;};
+          static void*worker(void*o){struct ta*a=o;for(unsigned i=0;i<a->iters;i++){
+           int x[6]={11,12,13,14,15,16};int rv=V(&x[0],&x[1]),ri=I(&x[2],&x[3],&x[4],&x[5]);
+           if(rv||ri||memcmp(x,base,sizeof(base)))atomic_fetch_add(&mismatches,1);
+           size_t k=(i+a->id)%12;const char*s=E(ecodes[k]);if(!s||strcmp(s,estr[k]))atomic_fetch_add(&mismatches,1);
+           }return 0;}
+          static int concurrent(void){enum{N=12,IT=25000};pthread_t t[N];struct ta a[N];atomic_store(&mismatches,0);
+           for(unsigned i=0;i<N;i++){a[i]=(struct ta){i,IT};if(pthread_create(&t[i],0,worker,&a[i]))return 1;}
+           for(int i=0;i<N;i++){if(pthread_join(t[i],0))return 1;}
+           unsigned long m=atomic_load(&mismatches);
+           printf("CONC threads=%d iterations_per_thread=%d total=%d mismatches=%lu\n",N,IT,N*IT,m);return m!=0;}
+          
+          int main(int ac,char**av){if(ac!=2){fprintf(stderr,"usage: %s /path/libnvvm.so\n",av[0]);return 2;}
+           void*h=dlopen(av[1],RTLD_NOW|RTLD_LOCAL);if(!h){fprintf(stderr,"dlopen: %s\n",dlerror());return 2;}
+          #define SYM(x,n) do{dlerror();*(void**)(&x)=dlsym(h,n);const char*e=dlerror();if(e||!x){fprintf(stderr,"dlsym %s: %s\n",n,e?e:"missing");return 2;}}while(0)
+           SYM(V,"nvvmVersion");SYM(I,"nvvmIRVersion");SYM(E,"nvvmGetErrorString");
+           int f=0;f+=baseline();f+=probe_errors();f+=redzones();f+=guards();
+           int q=0x61616161,rv=V(&q,&q),vf=q;q=0x62626262;int ri=I(&q,&q,&q,&q);printf("ALIAS rv=%d vfinal=%d ri=%d irfinal=%d\n",rv,vf,ri,q);
+           f+=concurrent();printf("SUMMARY failures=%d\n",f);dlclose(h);return f?20:0;
+          }
+          C
+          cc -std=c11 -Wall -Wextra -Werror -O2 -g -pthread research-generated/libnvvm_general_query_probe.c -ldl -o evidence/libnvvm_general_query_probe
+          sha256sum research-generated/libnvvm_general_query_probe.c evidence/libnvvm_general_query_probe | tee evidence/harness-sha256.txt
+          cp research-generated/libnvvm_general_query_probe.c evidence/
+      - name: Run native suite
+        run: |
+          set +e
+          timeout --signal=KILL 180s env LD_LIBRARY_PATH="$NVVM_LIBRARY_PATH" evidence/libnvvm_general_query_probe "$LIBNVVM_PATH" > evidence/native.txt 2> evidence/native.stderr
+          echo $? > evidence/native.exitcode; cat evidence/native.txt; cat evidence/native.stderr >&2; exit 0
+      - name: Run Valgrind suite
+        run: |
+          set +e
+          timeout --signal=KILL 600s env LD_LIBRARY_PATH="$NVVM_LIBRARY_PATH" valgrind --tool=memcheck --track-origins=yes --leak-check=no --error-exitcode=86 --log-file=evidence/valgrind.log evidence/libnvvm_general_query_probe "$LIBNVVM_PATH" > evidence/valgrind.txt 2> evidence/valgrind.stderr
+          echo $? > evidence/valgrind.exitcode; cat evidence/valgrind.txt; cat evidence/valgrind.stderr >&2; cat evidence/valgrind.log >&2; exit 0
+      - name: Record summary
+        if: always()
+        run: |
+          uname -a > evidence/uname.txt; cat /etc/os-release > evidence/os-release.txt; cc --version > evidence/compiler-version.txt; valgrind --version > evidence/valgrind-version.txt; git rev-parse HEAD > evidence/commit.txt
+          { echo "native_exit=$(cat evidence/native.exitcode 2>/dev/null || echo missing)"; echo "valgrind_exit=$(cat evidence/valgrind.exitcode 2>/dev/null || echo missing)"; grep -E '^(BASE|ERR|RED|GUARD|ALIAS|CONC|SUMMARY)' evidence/native.txt 2>/dev/null || true; grep 'ERROR SUMMARY' evidence/valgrind.log 2>/dev/null || true; } | tee evidence/evaluation-summary.txt
+      - name: Remove bulky package material
+        if: always()
+        run: rm -rf evidence/extracted evidence/Packages evidence/Packages.gz evidence/libnvvm-13-5_13.5.79-1_amd64.deb evidence/*.tmp
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-13.5.79-general-query-evidence
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Enforce gates
+        if: always()
+        run: |
+          set -euxo pipefail
+          test "$(cat evidence/native.exitcode)" = 0
+          test "$(cat evidence/valgrind.exitcode)" = 0
+          grep -q '^RED canary=1 semantic=1' evidence/native.txt
+          test "$(grep -c '^GUARD .* ok=1' evidence/native.txt)" = 12
+          grep -q '^CONC .* mismatches=0' evidence/native.txt
+          grep -q '^SUMMARY failures=0' evidence/native.txt
+          grep -q 'ERROR SUMMARY: 0 errors' evidence/valgrind.log
