@@ -9,7 +9,7 @@
           "compile_rc": 0,
           "compile_rc_name": "NVVM_SUCCESS",
           "create_rc": 0,
-          "elapsed_ns": 2191656,
+          "elapsed_ns": 2236037,
           "log_excerpt": "",
           "log_length": 0,
           "log_rc": 0,
@@ -36,7 +36,7 @@
           "compile_rc": 0,
           "compile_rc_name": "NVVM_SUCCESS",
           "create_rc": 0,
-          "elapsed_ns": 1871778,
+          "elapsed_ns": 2150915,
           "log_excerpt": "",
           "log_length": 0,
           "log_rc": 0,
@@ -71,7 +71,7 @@
           "compile_rc": 0,
           "compile_rc_name": "NVVM_SUCCESS",
           "create_rc": 0,
-          "elapsed_ns": 5150321,
+          "elapsed_ns": 5178964,
           "log_excerpt": "",
           "log_length": 0,
           "log_rc": 0,
@@ -100,7 +100,7 @@
           "target": "sm_100"
         }
       },
-      "elapsed_seconds": 0.053906,
+      "elapsed_seconds": 0.061647,
       "returncode": 0,
       "stderr_excerpt": "",
       "stderr_length": 0,
@@ -119,7 +119,7 @@
           "compile_rc": 0,
           "compile_rc_name": "NVVM_SUCCESS",
           "create_rc": 0,
-          "elapsed_ns": 2056010,
+          "elapsed_ns": 2270382,
           "log_excerpt": "",
           "log_length": 0,
           "log_rc": 0,
@@ -146,7 +146,7 @@
           "compile_rc": 0,
           "compile_rc_name": "NVVM_SUCCESS",
           "create_rc": 0,
-          "elapsed_ns": 1791804,
+          "elapsed_ns": 1943443,
           "log_excerpt": "",
           "log_length": 0,
           "log_rc": 0,
@@ -181,7 +181,7 @@
           "compile_rc": 0,
           "compile_rc_name": "NVVM_SUCCESS",
           "create_rc": 0,
-          "elapsed_ns": 4653184,
+          "elapsed_ns": 5092515,
           "log_excerpt": "",
           "log_length": 0,
           "log_rc": 0,
@@ -210,7 +210,7 @@
           "target": "sm_100"
         }
       },
-      "elapsed_seconds": 0.05166,
+      "elapsed_seconds": 0.063427,
       "returncode": 0,
       "stderr_excerpt": "",
       "stderr_length": 0,
@@ -223,7 +223,7 @@
     {
       "case": "null",
       "child_record": null,
-      "elapsed_seconds": 0.893216,
+      "elapsed_seconds": 0.487251,
       "returncode": -11,
       "stderr_excerpt": "",
       "stderr_length": 0,
@@ -236,7 +236,7 @@
     {
       "case": "undef",
       "child_record": null,
-      "elapsed_seconds": 0.225595,
+      "elapsed_seconds": 0.240009,
       "returncode": -11,
       "stderr_excerpt": "",
       "stderr_length": 0,
@@ -249,7 +249,7 @@
     {
       "case": "poison",
       "child_record": null,
-      "elapsed_seconds": 0.224507,
+      "elapsed_seconds": 0.238211,
       "returncode": -11,
       "stderr_excerpt": "",
       "stderr_length": 0,
@@ -262,7 +262,7 @@
     {
       "case": "addrspace_null_cast",
       "child_record": null,
-      "elapsed_seconds": 0.223635,
+      "elapsed_seconds": 0.242227,
       "returncode": -11,
       "stderr_excerpt": "",
       "stderr_length": 0,
@@ -275,7 +275,7 @@
     {
       "case": "inttoptr_one",
       "child_record": null,
-      "elapsed_seconds": 0.230569,
+      "elapsed_seconds": 0.24738,
       "returncode": -11,
       "stderr_excerpt": "",
       "stderr_length": 0,
@@ -288,7 +288,7 @@
     {
       "case": "external_global",
       "child_record": null,
-      "elapsed_seconds": 0.213098,
+      "elapsed_seconds": 0.383852,
       "returncode": -11,
       "stderr_excerpt": "",
       "stderr_length": 0,
@@ -301,7 +301,7 @@
     {
       "case": "external_constant",
       "child_record": null,
-      "elapsed_seconds": 0.234587,
+      "elapsed_seconds": 0.241509,
       "returncode": -11,
       "stderr_excerpt": "",
       "stderr_length": 0,
@@ -314,7 +314,7 @@
     {
       "case": "function_pointer",
       "child_record": null,
-      "elapsed_seconds": 0.209533,
+      "elapsed_seconds": 0.238395,
       "returncode": -11,
       "stderr_excerpt": "",
       "stderr_length": 0,
@@ -327,7 +327,7 @@
     {
       "case": "function_declaration",
       "child_record": null,
-      "elapsed_seconds": 0.20942,
+      "elapsed_seconds": 0.241929,
       "returncode": -11,
       "stderr_excerpt": "",
       "stderr_length": 0,
@@ -340,7 +340,7 @@
     {
       "case": "global_i8",
       "child_record": null,
-      "elapsed_seconds": 0.220013,
+      "elapsed_seconds": 0.232585,
       "returncode": -11,
       "stderr_excerpt": "",
       "stderr_length": 0,
@@ -353,7 +353,7 @@
     {
       "case": "global_struct",
       "child_record": null,
-      "elapsed_seconds": 0.214654,
+      "elapsed_seconds": 0.231102,
       "returncode": -11,
       "stderr_excerpt": "",
       "stderr_length": 0,
@@ -366,7 +366,7 @@
     {
       "case": "empty_cstring",
       "child_record": null,
-      "elapsed_seconds": 0.213747,
+      "elapsed_seconds": 0.245763,
       "returncode": -11,
       "stderr_excerpt": "",
       "stderr_length": 0,
@@ -379,7 +379,7 @@
     {
       "case": "unterminated_string",
       "child_record": null,
-      "elapsed_seconds": 0.215587,
+      "elapsed_seconds": 0.239891,
       "returncode": -11,
       "stderr_excerpt": "",
       "stderr_length": 0,
@@ -392,7 +392,7 @@
     {
       "case": "zero_length_array",
       "child_record": null,
-      "elapsed_seconds": 0.21236,
+      "elapsed_seconds": 0.243503,
       "returncode": -11,
       "stderr_excerpt": "",
       "stderr_length": 0,
@@ -405,7 +405,7 @@
     {
       "case": "wrong_return_ptr",
       "child_record": null,
-      "elapsed_seconds": 0.236834,
+      "elapsed_seconds": 0.240278,
       "returncode": -11,
       "stderr_excerpt": "",
       "stderr_length": 0,
@@ -418,7 +418,7 @@
     {
       "case": "wrong_return_i64",
       "child_record": null,
-      "elapsed_seconds": 0.214407,
+      "elapsed_seconds": 0.247552,
       "returncode": -11,
       "stderr_excerpt": "",
       "stderr_length": 0,
@@ -431,7 +431,7 @@
     {
       "case": "defined_reflect_body",
       "child_record": null,
-      "elapsed_seconds": 0.222031,
+      "elapsed_seconds": 0.227293,
       "returncode": -11,
       "stderr_excerpt": "",
       "stderr_length": 0,
@@ -444,7 +444,7 @@
     {
       "case": "zero_arguments",
       "child_record": null,
-      "elapsed_seconds": 0.232513,
+      "elapsed_seconds": 0.243642,
       "returncode": -11,
       "stderr_excerpt": "",
       "stderr_length": 0,
@@ -457,7 +457,7 @@
     {
       "case": "two_arguments",
       "child_record": null,
-      "elapsed_seconds": 0.224375,
+      "elapsed_seconds": 0.232356,
       "returncode": -11,
       "stderr_excerpt": "",
       "stderr_length": 0,
@@ -476,7 +476,7 @@
           "compile_rc": 0,
           "compile_rc_name": "NVVM_SUCCESS",
           "create_rc": 0,
-          "elapsed_ns": 2084462,
+          "elapsed_ns": 2152659,
           "log_excerpt": "",
           "log_length": 0,
           "log_rc": 0,
@@ -503,7 +503,7 @@
           "compile_rc": 0,
           "compile_rc_name": "NVVM_SUCCESS",
           "create_rc": 0,
-          "elapsed_ns": 1902042,
+          "elapsed_ns": 2004495,
           "log_excerpt": "",
           "log_length": 0,
           "log_rc": 0,
@@ -538,7 +538,7 @@
           "compile_rc": 0,
           "compile_rc_name": "NVVM_SUCCESS",
           "create_rc": 0,
-          "elapsed_ns": 5345162,
+          "elapsed_ns": 5122830,
           "log_excerpt": "",
           "log_length": 0,
           "log_rc": 0,
@@ -567,7 +567,7 @@
           "target": "sm_100"
         }
       },
-      "elapsed_seconds": 0.055279,
+      "elapsed_seconds": 0.064215,
       "returncode": 0,
       "stderr_excerpt": "",
       "stderr_length": 0,
