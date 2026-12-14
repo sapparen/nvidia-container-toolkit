@@ -1,0 +1,199 @@
+name: libNVVM reflect Valgrind diagnostic KM1
+
+on:
+  push:
+    branches:
+      - research-libnvvm-13.5.79-reflect-operand-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: libnvvm-reflect-valgrind-km1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  diagnose:
+    name: Diagnose representative reflect crashes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      HARNESS_PATH: research/libnvvm_reflect_operand_km1/harness.py
+      EVIDENCE_DIR: research/libnvvm_reflect_operand_km1/evidence/valgrind-fixed
+      EXPECTED_NVVM_VERSION: "13.5.79"
+      EXPECTED_WHEEL_SHA256: 6344a46b0d656b8a895ccce0e6e8d0d367b323dccaa6d8c3b0018d6d06c7caa9
+      EXPECTED_LIB_SHA256: 2ed123395ddb65aa20403f84dce922d5a0951bbe40d5b57fd42a9cb842665bde
+      EXPECTED_BUILD_ID: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f
+
+    steps:
+      - name: Check out isolated research branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install diagnostic tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq valgrind binutils
+          valgrind --version
+
+      - name: Install and bind exact NVIDIA release
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/nvvm-wheel
+          mkdir -p /tmp/nvvm-wheel
+          python -m pip download \
+            --no-deps \
+            --only-binary=:all: \
+            --extra-index-url https://pypi.nvidia.com \
+            "nvidia-nvvm==${EXPECTED_NVVM_VERSION}" \
+            --dest /tmp/nvvm-wheel
+          WHEEL="$(find /tmp/nvvm-wheel -maxdepth 1 -type f -name '*.whl' -print -quit)"
+          test -n "$WHEEL"
+          test "$(sha256sum "$WHEEL" | awk '{print $1}')" = "$EXPECTED_WHEEL_SHA256"
+          python -m pip install --no-deps "$WHEEL"
+          LIB="$(python - <<'PY'
+          import glob
+          import os
+          import site
+          candidates = []
+          for root in list(site.getsitepackages()) + [site.getusersitepackages()]:
+              candidates.extend(glob.glob(os.path.join(root, "**", "libnvvm.so*"), recursive=True))
+          resolved = sorted({os.path.realpath(path) for path in candidates if os.path.isfile(path)})
+          exact = [path for path in resolved if path.endswith("libnvvm.so.4.0.0")]
+          if not resolved:
+              raise SystemExit("No libnvvm.so artifact found")
+          print((exact or resolved)[0])
+          PY
+          )"
+          test "$(sha256sum "$LIB" | awk '{print $1}')" = "$EXPECTED_LIB_SHA256"
+          test "$(readelf -n "$LIB" | awk '/Build ID/{print $3; exit}')" = "$EXPECTED_BUILD_ID"
+          {
+            echo "LIBNVVM_PATH=$LIB"
+            echo "LD_LIBRARY_PATH=$(dirname "$LIB"):${LD_LIBRARY_PATH:-}"
+          } >> "$GITHUB_ENV"
+          printf 'library=%s\nsha256=%s\nbuild_id=%s\n' \
+            "$LIB" "$EXPECTED_LIB_SHA256" "$EXPECTED_BUILD_ID"
+
+      - name: Run corrected bounded Valgrind diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf "$EVIDENCE_DIR"
+          mkdir -p "$EVIDENCE_DIR"
+          cases=(null undef poison addrspace_null_cast inttoptr_one external_global empty_cstring)
+          for case in "${cases[@]}"; do
+            set +e
+            timeout 150s valgrind \
+              --tool=memcheck \
+              --leak-check=no \
+              --track-origins=yes \
+              --num-callers=40 \
+              --error-exitcode=97 \
+              --log-file="$EVIDENCE_DIR/${case}.valgrind.txt" \
+              python - "$HARNESS_PATH" "$LIBNVVM_PATH" "$case" "$EVIDENCE_DIR/${case}.child.json" <<'PY'
+          import importlib.util
+          import os
+          import resource
+          import sys
+          from pathlib import Path
+
+          harness_path, library_path, case_name, output_path = sys.argv[1:]
+          spec = importlib.util.spec_from_file_location("reflect_harness", harness_path)
+          if spec is None or spec.loader is None:
+              raise SystemExit("unable to load harness")
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+
+          def lower_limit(which: int, desired: int) -> None:
+              current_soft, current_hard = resource.getrlimit(which)
+              new_hard = desired if current_hard == resource.RLIM_INFINITY else min(current_hard, desired)
+              new_soft = new_hard if current_soft == resource.RLIM_INFINITY else min(current_soft, new_hard)
+              resource.setrlimit(which, (new_soft, new_hard))
+
+          def corrected_limits() -> None:
+              lower_limit(resource.RLIMIT_CORE, 0)
+              lower_limit(resource.RLIMIT_CPU, 35)
+              lower_limit(resource.RLIMIT_FSIZE, 32 * 1024 * 1024)
+              lower_limit(resource.RLIMIT_NOFILE, 128)
+              # Valgrind needs its own address-space bookkeeping; do not set RLIMIT_AS here.
+
+          module.apply_child_limits = corrected_limits
+          os.environ["NVVM_REFLECT_DIAGNOSTIC_TOOL"] = "1"
+          raise SystemExit(module.run_child(library_path, case_name, Path(output_path)))
+          PY
+            rc=$?
+            set -e
+            printf '%s\n' "$rc" > "$EVIDENCE_DIR/${case}.rc"
+            test -f "$EVIDENCE_DIR/${case}.valgrind.txt"
+            head -c 524288 "$EVIDENCE_DIR/${case}.valgrind.txt" \
+              > "$EVIDENCE_DIR/${case}.valgrind.txt.tmp"
+            mv "$EVIDENCE_DIR/${case}.valgrind.txt.tmp" "$EVIDENCE_DIR/${case}.valgrind.txt"
+          done
+
+      - name: Summarize diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          root = Path(os.environ["EVIDENCE_DIR"])
+          rows = []
+          for rc_path in sorted(root.glob("*.rc")):
+              case = rc_path.stem
+              log_path = root / f"{case}.valgrind.txt"
+              raw = log_path.read_bytes()
+              text = raw.decode("utf-8", errors="replace")
+              kinds = sorted(set(re.findall(
+                  r"(?:Invalid read|Invalid write|Use of uninitialised value|Conditional jump or move depends on uninitialised value)",
+                  text,
+              )))
+              error_summary = None
+              match = re.search(r"ERROR SUMMARY: (\d+) errors", text)
+              if match:
+                  error_summary = int(match.group(1))
+              rows.append({
+                  "case": case,
+                  "returncode": int(rc_path.read_text().strip()),
+                  "log_sha256": hashlib.sha256(raw).hexdigest(),
+                  "error_summary": error_summary,
+                  "memory_error_kinds": kinds,
+                  "signal_11": "signal 11" in text.lower() or "SIGSEGV" in text,
+                  "child_result_present": (root / f"{case}.child.json").is_file(),
+              })
+          summary = {
+              "instruction_version": "v2.0-KM1",
+              "root_key": "LIBNVVM13_5_79-NVVM-REFLECT-CONSTANT-OPERAND",
+              "package_version": os.environ["EXPECTED_NVVM_VERSION"],
+              "library_sha256": os.environ["EXPECTED_LIB_SHA256"],
+              "build_id": os.environ["EXPECTED_BUILD_ID"],
+              "diagnostic_limit_fix": "resource limits clamped to inherited hard limits; RLIMIT_AS omitted under Valgrind",
+              "cases": rows,
+          }
+          output = root / "SUMMARY.json"
+          output.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          print(json.dumps(summary, indent=2, sort_keys=True))
+          PY
+
+      - name: Upload immutable diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-reflect-valgrind-fixed-${{ github.run_id }}
+          path: research/libnvvm_reflect_operand_km1/evidence/valgrind-fixed/
+          if-no-files-found: error
+          retention-days: 30
