@@ -1,0 +1,300 @@
+name: Nsight Compute 2026.4.1 launch-attach authority audit
+
+on:
+  push:
+    branches:
+      - research-nsight-attach-authority-20261214-km1
+    paths:
+      - .github/workflows/nsight-compute-attach-authority-audit.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nsight-compute-attach-authority-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install analysis tools
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            curl file gcc iproute2 lsof netcat-openbsd procps psmisc strace
+
+      - name: Fetch and verify exact NVIDIA release
+        run: |
+          set -euxo pipefail
+          mkdir -p audit/rootfs audit/results audit/src
+          url='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64/nsight-compute-2026.4.1_2026.4.1.3-1_amd64.deb'
+          curl -fL --retry 5 --retry-delay 3 --retry-all-errors "$url" -o audit/nsight-compute.deb
+          echo '680332ed80b50c480016f7b0a03e5c3c6ade137b32e53921bfd406cfce31db17  audit/nsight-compute.deb' | sha256sum -c -
+          sha256sum audit/nsight-compute.deb | tee audit/results/package.sha256
+          dpkg-deb -f audit/nsight-compute.deb Package Version Architecture | tee audit/results/package.metadata
+          dpkg-deb -x audit/nsight-compute.deb audit/rootfs
+          base="$PWD/audit/rootfs/opt/nvidia/nsight-compute/2026.4.1"
+          ncu="$base/target/linux-desktop-glibc_2_11_3-x64/ncu"
+          test -x "$ncu"
+          file "$ncu" | tee audit/results/ncu.file
+          "$ncu" --version 2>&1 | tee audit/results/ncu.version
+          "$ncu" --help 2>&1 > audit/results/ncu.help || true
+          sudo rm -rf /opt/ncu-authority-audit
+          sudo install -d -o root -g root -m 0755 /opt/ncu-authority-audit
+          sudo cp -a "$base" /opt/ncu-authority-audit/2026.4.1
+          sudo chown -R root:root /opt/ncu-authority-audit
+          sudo chmod -R a+rX,go-w /opt/ncu-authority-audit
+          echo '/opt/ncu-authority-audit/2026.4.1/target/linux-desktop-glibc_2_11_3-x64/ncu' > audit/results/ncu.path
+
+      - name: Build an isolated synthetic CUDA entry-point fixture
+        run: |
+          set -euxo pipefail
+          sudo useradd --create-home --shell /bin/bash ncuvictim
+          sudo useradd --create-home --shell /bin/bash ncuattacker
+          sudo install -d -o ncuvictim -g ncuvictim -m 0700 /home/ncuvictim/protected
+          sudo install -d -o root -g root -m 0755 /opt/ncu-fixture
+
+          cat > audit/src/libcuda.c <<'C'
+          #define _GNU_SOURCE
+          #include <errno.h>
+          #include <fcntl.h>
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <string.h>
+          #include <sys/stat.h>
+          #include <sys/types.h>
+          #include <unistd.h>
+
+          typedef int CUresult;
+
+          static void marker(const char *name) {
+              const char *dir = getenv("NCU_FIXTURE_DIR");
+              if (!dir || !*dir) return;
+              char path[512];
+              if (snprintf(path, sizeof(path), "%s/%s", dir, name) >= (int)sizeof(path)) return;
+              int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0600);
+              if (fd < 0) return;
+              dprintf(fd, "pid=%ld\nuid=%ld\neuid=%ld\n", (long)getpid(), (long)getuid(), (long)geteuid());
+              close(fd);
+          }
+
+          __attribute__((visibility("default")))
+          CUresult cuInit(unsigned int flags) {
+              (void)flags;
+              marker("fake-cuinit-entered.txt");
+              sleep(90);
+              marker("fake-cuinit-returned.txt");
+              return 0;
+          }
+          C
+
+          cat > audit/src/victim.c <<'C'
+          #define _GNU_SOURCE
+          #include <errno.h>
+          #include <fcntl.h>
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <sys/types.h>
+          #include <unistd.h>
+
+          typedef int CUresult;
+          extern CUresult cuInit(unsigned int flags);
+
+          static void marker(const char *name) {
+              const char *dir = getenv("NCU_FIXTURE_DIR");
+              if (!dir || !*dir) _exit(90);
+              char path[512];
+              if (snprintf(path, sizeof(path), "%s/%s", dir, name) >= (int)sizeof(path)) _exit(91);
+              int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0600);
+              if (fd < 0) _exit(92);
+              dprintf(fd, "pid=%ld\nuid=%ld\neuid=%ld\n", (long)getpid(), (long)getuid(), (long)geteuid());
+              close(fd);
+          }
+
+          int main(void) {
+              marker("victim-before-cuinit.txt");
+              CUresult rc = cuInit(0);
+              marker("victim-after-cuinit.txt");
+              return rc;
+          }
+          C
+
+          gcc -shared -fPIC -O2 -Wall -Wextra -Wl,-soname,libcuda.so.1 \
+            -o audit/src/libcuda.so.1 audit/src/libcuda.c
+          ln -sf libcuda.so.1 audit/src/libcuda.so
+          gcc -O2 -Wall -Wextra -fno-pie -no-pie \
+            -L"$PWD/audit/src" -Wl,-rpath,/opt/ncu-fixture -Wl,--no-as-needed \
+            -o audit/src/victim audit/src/victim.c -lcuda
+          sudo install -o root -g root -m 0755 audit/src/libcuda.so.1 /opt/ncu-fixture/libcuda.so.1
+          sudo ln -sf libcuda.so.1 /opt/ncu-fixture/libcuda.so
+          sudo install -o root -g root -m 0755 audit/src/victim /opt/ncu-fixture/victim
+          file /opt/ncu-fixture/* | tee audit/results/fixture.file
+          sha256sum /opt/ncu-fixture/libcuda.so.1 /opt/ncu-fixture/victim | tee audit/results/fixture.sha256
+          sudo -u ncuattacker sh -c 'cat /home/ncuvictim/protected/nonexistent' \
+            >audit/results/attacker-direct-read.stdout 2>audit/results/attacker-direct-read.stderr || true
+
+      - name: Execute same-user and cross-user launch-attach cases
+        run: |
+          set -uo pipefail
+          ncu="$(cat audit/results/ncu.path)"
+          cat > audit/run-cases.sh <<'SH'
+          #!/usr/bin/env bash
+          set -uo pipefail
+          ncu="$1"
+          results="$PWD/audit/results"
+          protected=/home/ncuvictim/protected
+          : > "$results/case-summary.tsv"
+          printf 'case\ttransport\tattach_user\tport\tvictim_pid\tlaunch_alive_before\tattach_rc\tcuinit_before_attach\tcuinit_after_attach\tvictim_after_attach\n' \
+            > "$results/case-summary.tsv"
+
+          snapshot() {
+            local out="$1" phase="$2" pid="${3:-}"
+            sudo ss -H -ltnp > "$out/$phase.ss-ltnp.txt" 2>&1 || true
+            sudo ss -H -lxnp > "$out/$phase.ss-lxnp.txt" 2>&1 || true
+            sudo cat /proc/net/tcp /proc/net/tcp6 > "$out/$phase.proc-net-tcp.txt" 2>&1 || true
+            sudo cat /proc/net/unix > "$out/$phase.proc-net-unix.txt" 2>&1 || true
+            sudo find /tmp /run -xdev -type s -printf '%m\t%u:%g\t%p\n' \
+              > "$out/$phase.socket-files.tsv" 2>&1 || true
+            if [[ -n "$pid" && -d "/proc/$pid" ]]; then
+              sudo lsof -nP -a -p "$pid" > "$out/$phase.victim-lsof.txt" 2>&1 || true
+              sudo ls -l "/proc/$pid/fd" > "$out/$phase.victim-fds.txt" 2>&1 || true
+              sudo cat "/proc/$pid/status" > "$out/$phase.victim-status.txt" 2>&1 || true
+            fi
+          }
+
+          cleanup_case() {
+            sudo pkill -TERM -u ncuvictim -f '/opt/ncu-authority-audit|/opt/ncu-fixture' 2>/dev/null || true
+            sleep 0.4
+            sudo pkill -KILL -u ncuvictim -f '/opt/ncu-authority-audit|/opt/ncu-fixture' 2>/dev/null || true
+            sudo pkill -TERM -u ncuattacker -f '/opt/ncu-authority-audit' 2>/dev/null || true
+            sleep 0.2
+            sudo pkill -KILL -u ncuattacker -f '/opt/ncu-authority-audit' 2>/dev/null || true
+          }
+
+          run_case() {
+            local name="$1" transport="$2" attach_user="$3" port="$4"
+            local out="$results/$name"
+            mkdir -p "$out"
+            chmod 0777 "$out"
+            cleanup_case
+            sudo rm -f "$protected"/*.txt
+            sudo chown ncuvictim:ncuvictim "$protected"
+            sudo chmod 0700 "$protected"
+
+            sudo -u ncuvictim env -i \
+              HOME=/home/ncuvictim USER=ncuvictim LOGNAME=ncuvictim \
+              PATH=/usr/bin:/bin LD_LIBRARY_PATH=/opt/ncu-fixture \
+              NCU_FIXTURE_DIR="$protected" \
+              NV_COMPUTE_PROFILER_DISABLE_STOCK_FILE_DEPLOYMENT=1 \
+              NV_COMPUTE_PROFILER_LOCAL_CONNECTION_OVERRIDE="$transport" \
+              timeout -k 3s 35s \
+              strace -ff -s 400 -yy -e trace=network,file,process,desc \
+                -o "$out/launch.strace" \
+                "$ncu" --config-file off --mode launch \
+                  --port "$port" --max-connections 2 \
+                  /opt/ncu-fixture/victim \
+              >"$out/launch.stdout" 2>"$out/launch.stderr" &
+            local launch_pid=$!
+            echo "$launch_pid" > "$out/launch-shell.pid"
+
+            local victim_pid=''
+            for _ in $(seq 1 150); do
+              if sudo test -f "$protected/victim-before-cuinit.txt"; then
+                victim_pid="$(sudo sed -n 's/^pid=//p' "$protected/victim-before-cuinit.txt" | head -n1)"
+                [[ -n "$victim_pid" ]] && break
+              fi
+              sleep 0.1
+            done
+            echo "$victim_pid" > "$out/victim.pid"
+            local launch_alive_before=0
+            kill -0 "$launch_pid" 2>/dev/null && launch_alive_before=1
+            local cuinit_before=0
+            sudo test -f "$protected/fake-cuinit-entered.txt" && cuinit_before=1
+            snapshot "$out" before-attach "$victim_pid"
+
+            local attach_rc=125
+            if [[ -n "$victim_pid" ]]; then
+              set +e
+              sudo -u "$attach_user" env -i \
+                HOME="/home/$attach_user" USER="$attach_user" LOGNAME="$attach_user" \
+                PATH=/usr/bin:/bin \
+                NV_COMPUTE_PROFILER_DISABLE_STOCK_FILE_DEPLOYMENT=1 \
+                NV_COMPUTE_PROFILER_LOCAL_CONNECTION_OVERRIDE="$transport" \
+                timeout -k 2s 16s \
+                strace -ff -s 400 -yy -e trace=network,file,process,desc \
+                  -o "$out/attach.strace" \
+                  "$ncu" --config-file off --mode attach \
+                    --port "$port" --max-connections 2 \
+                    --hostname 127.0.0.1 --process-id "$victim_pid" \
+                    --section LaunchStats \
+                >"$out/attach.stdout" 2>"$out/attach.stderr"
+              attach_rc=$?
+              set -e
+            fi
+            echo "$attach_rc" > "$out/attach.rc"
+            sleep 1
+            local cuinit_after=0 victim_after=0
+            sudo test -f "$protected/fake-cuinit-entered.txt" && cuinit_after=1
+            sudo test -f "$protected/victim-after-cuinit.txt" && victim_after=1
+            snapshot "$out" after-attach "$victim_pid"
+            sudo find "$protected" -maxdepth 1 -type f -printf '%m\t%u:%g\t%f\t%s\n' \
+              | sort > "$out/protected-files.tsv" 2>&1 || true
+            sudo sh -c 'for f in "$1"/*.txt; do test -e "$f" || continue; echo "### $(basename "$f")"; cat "$f"; done' _ "$protected" \
+              > "$out/protected-markers.txt" 2>&1 || true
+            grep -Eai 'attach|connect|process|profil|error|failed|permission|socket' \
+              "$out/launch.stdout" "$out/launch.stderr" "$out/attach.stdout" "$out/attach.stderr" \
+              > "$out/relevant-output.txt" 2>/dev/null || true
+
+            printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+              "$name" "$transport" "$attach_user" "$port" "${victim_pid:-NONE}" \
+              "$launch_alive_before" "$attach_rc" "$cuinit_before" "$cuinit_after" "$victim_after" \
+              >> "$results/case-summary.tsv"
+            cleanup_case
+            wait "$launch_pid" 2>/dev/null || true
+          }
+
+          run_case tcp-same-user tcp ncuvictim 49310
+          run_case tcp-cross-user tcp ncuattacker 49320
+          run_case uds-same-user uds ncuvictim 49330
+          run_case uds-cross-user uds ncuattacker 49340
+          cleanup_case
+          SH
+          chmod +x audit/run-cases.sh
+          ./audit/run-cases.sh "$ncu"
+          sudo chown -R "$(id -u):$(id -g)" audit/results
+          cat audit/results/case-summary.tsv
+
+      - name: Test raw cross-user reachability without claiming authorization impact
+        if: always()
+        run: |
+          set -uo pipefail
+          # Characterize only; a successful TCP connect alone is not treated as a vulnerability.
+          {
+            echo '# Exact package and CLI'
+            cat audit/results/package.metadata 2>/dev/null || true
+            cat audit/results/package.sha256 2>/dev/null || true
+            cat audit/results/ncu.version 2>/dev/null || true
+            echo '# Case matrix'
+            cat audit/results/case-summary.tsv 2>/dev/null || true
+            echo '# Socket summaries'
+            for f in audit/results/*/before-attach.ss-ltnp.txt audit/results/*/before-attach.ss-lxnp.txt; do
+              test -e "$f" || continue
+              echo "## $f"
+              cat "$f"
+            done
+          } | tee audit/results/SESSION_STATUS.md
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsight-compute-2026.4.1-launch-attach-authority-audit
+          path: audit/results
+          if-no-files-found: warn
+          retention-days: 7
