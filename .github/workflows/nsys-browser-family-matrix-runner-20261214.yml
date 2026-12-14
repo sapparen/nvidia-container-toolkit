@@ -1,0 +1,92 @@
+name: Nsight Systems 2026.5.2 browser-family matrix runner
+
+on:
+  push:
+    branches:
+      - research/nsys-2026.5.2-browser-matrix-20261214T164500Z
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  matrix-runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      NO_PROXY: '127.0.0.1,localhost,attacker.invalid,protected.invalid,evil.invalid'
+    steps:
+      - name: Use supported Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Verify source workflow and extract unmodified run steps
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p runner evidence
+          SOURCE_URL='https://raw.githubusercontent.com/sapparen/nvidia-container-toolkit/research/nsys-2026.5.2-browser-matrix-20261214T164500Z/.github/workflows/nsys-browser-family-matrix-20261214.yml'
+          curl --fail --location --retry 5 --retry-all-errors "$SOURCE_URL" -o runner/original.yml
+          original_sha=$(printf 'blob %s\0' "$(wc -c < runner/original.yml)" | cat - runner/original.yml | sha1sum | awk '{print $1}')
+          test "$original_sha" = '4f04fb5a23442798589945ddc61d9a1693c53170'
+          python - <<'PY'
+          from pathlib import Path
+          source = Path('runner/original.yml').read_text(encoding='utf-8')
+          needle = "          no_proxy: '127.0.0.1,localhost,attacker.invalid,protected.invalid,evil.invalid'\n"
+          if source.count(needle) != 1:
+              raise SystemExit('unexpected source workflow duplicate count')
+          corrected = source.replace(needle, '')
+          Path('runner/corrected.yml').write_text(corrected, encoding='utf-8')
+          PY
+          corrected_sha=$(printf 'blob %s\0' "$(wc -c < runner/corrected.yml)" | cat - runner/corrected.yml | sha1sum | awk '{print $1}')
+          test "$corrected_sha" = '5ec22332559d4ffe3fa7469276d16f914c9eef2c'
+          python -m pip install --disable-pip-version-check --no-input pyyaml
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import yaml
+          data = yaml.safe_load(Path('runner/corrected.yml').read_text(encoding='utf-8'))
+          steps = data['jobs']['matrix']['steps']
+          extracted = []
+          index = 0
+          for step in steps:
+              if 'run' not in step:
+                  continue
+              index += 1
+              path = Path(f'runner/step-{index:02d}.sh')
+              path.write_text(step['run'], encoding='utf-8')
+              extracted.append({'index': index, 'name': step.get('name'), 'path': str(path), 'bytes': path.stat().st_size})
+          if len(extracted) != 3:
+              raise SystemExit(f'expected exactly three run steps, got {len(extracted)}')
+          Path('runner/EXTRACTED_STEPS.json').write_text(json.dumps(extracted, indent=2) + '\n')
+          PY
+          sha256sum runner/original.yml runner/corrected.yml runner/step-*.sh > runner/SOURCE_AND_STEP_SHA256SUMS.txt
+          diff -u runner/original.yml runner/corrected.yml > runner/ONLY_CORRECTION.diff || test $? -eq 1
+
+      - name: Execute extracted test steps sequentially
+        shell: bash
+        run: |
+          set -euo pipefail
+          for script in runner/step-*.sh; do
+            printf 'EXECUTING %s\n' "$script" | tee -a runner/EXECUTION.log
+            bash --noprofile --norc -eo pipefail "$script" 2>&1 | tee -a runner/EXECUTION.log
+          done
+          cp runner/EXTRACTED_STEPS.json evidence/RUNNER_EXTRACTED_STEPS.json
+          cp runner/SOURCE_AND_STEP_SHA256SUMS.txt evidence/RUNNER_SOURCE_AND_STEP_SHA256SUMS.txt
+          cp runner/ONLY_CORRECTION.diff evidence/RUNNER_ONLY_CORRECTION.diff
+          sha256sum evidence/* > evidence/FINAL_EVIDENCE_SHA256SUMS.txt
+
+      - name: Upload generated matrix evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsys-2026.5.2-browser-family-matrix-runner
+          path: |
+            evidence/
+            runner/EXECUTION.log
+            runner/EXTRACTED_STEPS.json
+            runner/ONLY_CORRECTION.diff
+            runner/SOURCE_AND_STEP_SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 1
