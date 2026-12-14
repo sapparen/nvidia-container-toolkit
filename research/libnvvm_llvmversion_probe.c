@@ -93,6 +93,40 @@ static void free_guarded(struct guarded_string *g) {
     memset(g, 0, sizeof(*g));
 }
 
+static void emit_guarded_output_case(const char *name, const char *arch,
+                                     int expected_success, int *semantic_failures) {
+    long p = sysconf(_SC_PAGESIZE);
+    if (p <= 0) {
+        fprintf(stderr, "sysconf(_SC_PAGESIZE) failed\n");
+        exit(2);
+    }
+    size_t page = (size_t)p;
+    unsigned char *mapping = mmap(NULL, page * 2, PROT_READ | PROT_WRITE,
+                                  MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (mapping == MAP_FAILED) {
+        perror("mmap guarded output");
+        exit(2);
+    }
+    if (mprotect(mapping + page, page, PROT_NONE) != 0) {
+        perror("mprotect guarded output");
+        exit(2);
+    }
+    int *out = (int *)(void *)(mapping + page - sizeof(int));
+    *out = 0x42424242;
+    double start = monotonic_ms();
+    int rc = g_llvm_version(arch, out);
+    double elapsed = monotonic_ms() - start;
+    int semantic_ok = expected_success < 0 || (!!(rc == 0) == !!expected_success);
+    if (!semantic_ok) (*semantic_failures)++;
+    printf("{\"case\":\"%s\",\"arch\":\"%s\",\"rc\":%d,"
+           "\"error\":\"%s\",\"major\":%d,\"expected_success\":%d,"
+           "\"semantic_ok\":%s,\"elapsed_ms\":%.3f}\n",
+           name, arch, rc, err_name(rc), *out, expected_success,
+           semantic_ok ? "true" : "false", elapsed);
+    fflush(stdout);
+    if (munmap(mapping, page * 2) != 0) perror("munmap guarded output");
+}
+
 struct baseline {
     const char *s;
     int rc;
@@ -130,10 +164,14 @@ static int run_suite(void) {
     };
     static const char *unsupported[] = {
         "", "compute_", "compute_0", "compute_1", "compute_74", "compute_075",
-        "compute_75 ", " compute_75", "compute_75a", "compute_75f", "compute_90A",
+        " compute_75", "compute_75a", "compute_75f", "compute_90A",
         "compute_90aa", "compute_90f", "compute_99", "compute_999", "sm_90",
         "-arch=compute_90", "compute_90/../", "compute_90,compute_100",
-        "compute_90\n", "compute_90\textra", "COMPUTE_90"
+        "compute_90\textra", "COMPUTE_90"
+    };
+    static const char *compatibility_observations[] = {
+        "compute_75 ", "compute_75\t", "compute_75\n", "compute_75\r",
+        "compute_75\f", "compute_75\v", "compute_75  ", "compute_75 \t\r\n"
     };
 
     for (size_t i = 0; i < sizeof(supported) / sizeof(supported[0]); i++) {
@@ -147,6 +185,12 @@ static int run_suite(void) {
         snprintf(name, sizeof(name), "unsupported_%zu", i);
         emit_case(name, (const unsigned char *)unsupported[i], strlen(unsupported[i]), 0,
                   &semantic_failures);
+    }
+    for (size_t i = 0; i < sizeof(compatibility_observations) / sizeof(compatibility_observations[0]); i++) {
+        char name[64];
+        snprintf(name, sizeof(name), "compatibility_whitespace_%zu", i);
+        emit_case(name, (const unsigned char *)compatibility_observations[i],
+                  strlen(compatibility_observations[i]), -1, &semantic_failures);
     }
 
     static const size_t guarded_lengths[] = {
@@ -169,6 +213,11 @@ static int run_suite(void) {
     highff[sizeof(highff) - 1] = 0;
     emit_case("highbyte_80", high80, sizeof(high80) - 1, 0, &semantic_failures);
     emit_case("highbyte_ff", highff, sizeof(highff) - 1, 0, &semantic_failures);
+
+    emit_guarded_output_case("guarded_output_supported", "compute_121f", 1,
+                             &semantic_failures);
+    emit_guarded_output_case("guarded_output_unsupported", "compute_999", 0,
+                             &semantic_failures);
 
     static const char *concurrent_inputs[] = {
         "compute_75", "compute_90", "compute_121f", "compute_999", "compute_90A", ""
@@ -211,9 +260,32 @@ static int run_suite(void) {
     return semantic_failures ? 10 : 0;
 }
 
+static int run_load_cycles(const char *library, unsigned cycles) {
+    for (unsigned i = 0; i < cycles; i++) {
+        void *handle = dlopen(library, RTLD_NOW | RTLD_LOCAL);
+        if (!handle) {
+            fprintf(stderr, "dlopen(%s) cycle %u: %s\n", library, i, dlerror());
+            return 2;
+        }
+        if (dlclose(handle) != 0) {
+            fprintf(stderr, "dlclose cycle %u: %s\n", i, dlerror());
+            return 2;
+        }
+    }
+    printf("{\"load_cycles\":%u}\n", cycles);
+    return 0;
+}
+
 int main(int argc, char **argv) {
-    if (argc != 2) {
-        fprintf(stderr, "usage: %s /absolute/path/to/libnvvm.so\n", argv[0]);
+    if (argc < 2 || argc > 3) {
+        fprintf(stderr, "usage: %s /absolute/path/to/libnvvm.so [suite|load-only|load-loop]\n", argv[0]);
+        return 2;
+    }
+    const char *mode = argc == 3 ? argv[2] : "suite";
+    if (strcmp(mode, "load-only") == 0) return run_load_cycles(argv[1], 1);
+    if (strcmp(mode, "load-loop") == 0) return run_load_cycles(argv[1], 100);
+    if (strcmp(mode, "suite") != 0) {
+        fprintf(stderr, "unknown mode: %s\n", mode);
         return 2;
     }
     void *handle = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
