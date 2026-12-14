@@ -93,13 +93,15 @@ jobs:
           if [[ -x /usr/local/cuda-13.5/bin/nvcc ]]; then
             nvcc_bin=/usr/local/cuda-13.5/bin/nvcc
           fi
-          sudo -E env \
+          sudo env \
             PATH="/usr/local/cuda-13.5/bin:$PATH" \
             NVCC_BIN="$nvcc_bin" \
             bash .research/nvjitlink-13579-as-secure-log/run_probe.sh \
               "$GITHUB_WORKSPACE/.research/aslog-package-root" \
               "$GITHUB_WORKSPACE/.research/aslog-evidence" \
               "$GITHUB_WORKSPACE/.research/nvjitlink-13579-as-secure-log"
+          sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE/.research/aslog-evidence"
+          chmod -R u+rwX,go+rX "$GITHUB_WORKSPACE/.research/aslog-evidence"
 
       - name: Classify the root
         if: always()
@@ -116,7 +118,7 @@ jobs:
             changed="$(awk -F '\t' 'NR>1 && $7=="yes" {n++} END {print n+0}' "$evidence/matrix.tsv")"
           fi
           if [[ -d "$evidence/cases" ]]; then
-            setuid_root="$(grep -Rhs '^uid=.*euid=0 .*at_secure=1$' "$evidence/cases"/*__suid-*/stdout.txt 2>/dev/null | wc -l)"
+            setuid_root="$( (grep -Rhs '^uid=.*euid=0 .*at_secure=1$' "$evidence/cases"/*__suid-*/stdout.txt 2>/dev/null || true) | wc -l)"
             normal_log_count="$(find "$evidence/cases" -path '*__normal-attacker-log/log-after.content' -type f 2>/dev/null | wc -l)"
             suid_log_count="$(find "$evidence/cases" -path '*__suid-attacker-log/log-after.content' -type f 2>/dev/null | wc -l)"
           fi
