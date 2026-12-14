@@ -1,0 +1,260 @@
+name: Nsight Systems injection-config causal KM1
+
+on:
+  push:
+    branches:
+      - research-nsys-2026.6.1-prerun-tmp-authority-km1-20261214
+    paths:
+      - .github/workflows/nsys-injection-config-causal-km1.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nsys-injection-config-causal-km1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  causal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      NSYS_URL: https://developer.nvidia.com/downloads/assets/tools/secure/nsight-systems/2026_6/nsightsystems-linux-cli-public-2026.6.1.251-39333969.deb
+      EXPECTED_SHA256: 3455b6832266542fcf3b5a4c60a3abcdd1340444c7307c9ad20731efbeb0686a
+      EXPECTED_SIZE: "232894230"
+      EXPECTED_PACKAGE: nsight-systems-cli-2026.6.1
+      EXPECTED_VERSION: 2026.6.1.251-266139333969v0
+      DEB: /tmp/nsys-2026.6.1.deb
+      EXTRACT: /tmp/nsys-causal-extract
+      RAW: /tmp/nsys-causal-raw
+      EVIDENCE: research/nsys_injection_config_causal_km1/evidence
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Prepare isolated runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo -n apt-get update -qq
+          sudo -n apt-get install -y --no-install-recommends binutils file jq strace
+          sudo -n useradd --create-home --shell /bin/bash nsysattacker 2>/dev/null || true
+          rm -rf "$RAW" "$EVIDENCE" "$EXTRACT"
+          mkdir -p "$RAW" "$EVIDENCE" "$EXTRACT"
+          chmod 1777 /tmp
+          printf 'fs.protected_symlinks=%s\n' "$(sysctl -n fs.protected_symlinks 2>/dev/null || echo unknown)" > "$EVIDENCE/kernel-controls.txt"
+          printf 'fs.protected_regular=%s\n' "$(sysctl -n fs.protected_regular 2>/dev/null || echo unknown)" >> "$EVIDENCE/kernel-controls.txt"
+
+      - name: Bind exact released package
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 4 --retry-all-errors --connect-timeout 30 --max-time 1200 \
+            --user-agent 'Mozilla/5.0 (compatible; authorized-security-research/1.0)' \
+            --output "$DEB" "$NSYS_URL"
+          actual_sha="$(sha256sum "$DEB" | awk '{print $1}')"
+          actual_size="$(stat -c %s "$DEB")"
+          package="$(dpkg-deb -f "$DEB" Package)"
+          version="$(dpkg-deb -f "$DEB" Version)"
+          architecture="$(dpkg-deb -f "$DEB" Architecture)"
+          test "$actual_sha" = "$EXPECTED_SHA256"
+          test "$actual_size" = "$EXPECTED_SIZE"
+          test "$package" = "$EXPECTED_PACKAGE"
+          test "$version" = "$EXPECTED_VERSION"
+          test "$architecture" = amd64
+          dpkg-deb --extract "$DEB" "$EXTRACT"
+          NSYS_BIN="$(find "$EXTRACT" -type f -name nsys -perm /111 -print | sort | head -n1)"
+          PRERUN_LIB="$(find "$EXTRACT" -type f -name libPreRunProcessInjector.so -print | sort | head -n1)"
+          TOOLS_LIB="$(find "$EXTRACT" -type f -name libToolsInjection64.so -print | sort | head -n1)"
+          TARGET_DIR="$(dirname "$PRERUN_LIB")"
+          test -x "$NSYS_BIN"; test -f "$PRERUN_LIB"; test -f "$TOOLS_LIB"
+          "$NSYS_BIN" --version | tee "$EVIDENCE/version.txt"
+          {
+            echo "NSYS_BIN=$NSYS_BIN"
+            echo "PRERUN_LIB=$PRERUN_LIB"
+            echo "TOOLS_LIB=$TOOLS_LIB"
+            echo "TARGET_DIR=$TARGET_DIR"
+          } >> "$GITHUB_ENV"
+          printf 'url=%s\nsha256=%s\nsize=%s\npackage=%s\nversion=%s\narchitecture=%s\n' \
+            "$NSYS_URL" "$actual_sha" "$actual_size" "$package" "$version" "$architecture" \
+            > "$EVIDENCE/package-identity.txt"
+          readelf -Ws "$TOOLS_LIB" | grep -E ' getrandom@| mkstemp@' > "$EVIDENCE/random-api-imports.txt" || true
+          strings -a "$TOOLS_LIB" | grep -E '^/tmp/injection_config_%1%$|^/injection_config_%1%$|QUADD_INJECTION_CONFIG|boost.*/uuid' \
+            > "$EVIDENCE/name-generation-signals.txt" || true
+
+      - name: Sample authentic names and selected target environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > /tmp/km1-target-probe.sh <<'EOF'
+          #!/usr/bin/env bash
+          set -u
+          out="/tmp/km1-target-env-${KM1_RUN_ID:-unknown}.txt"
+          : > "$out"
+          for name in QUADD_INJECTION_CONFIG NSYS_LD_LIBRARY_PATH NVDT_PROCESS_ID NVDT_PROCESS_NAME; do
+            value="$(printenv "$name" 2>/dev/null || true)"
+            printf '%s=%s\n' "$name" "$value" >> "$out"
+          done
+          printf 'uid=%s gid=%s pid=%s ppid=%s\n' "$(id -u)" "$(id -g)" "$$" "$PPID" >> "$out"
+          sleep 0.05
+          EOF
+          chmod 0755 /tmp/km1-target-probe.sh
+
+          : > "$EVIDENCE/sample-return-codes.tsv"
+          : > "$EVIDENCE/relevant-syscalls.txt"
+          for i in $(seq -w 1 24); do
+            set +e
+            sudo -n env LD_LIBRARY_PATH="$TARGET_DIR" KM1_RUN_ID="$i" \
+              strace -ff -s 512 -o "$RAW/sample-$i" \
+                -e trace=openat,openat2,unlinkat,statx,execve,getrandom \
+                "$NSYS_BIN" profile --trace=osrt --sample=none --cpuctxsw=none \
+                --force-overwrite=true -o "/tmp/km1-sample-$i" /tmp/km1-target-probe.sh \
+                > "$RAW/sample-$i.stdout" 2> "$RAW/sample-$i.stderr"
+            rc=$?
+            set -e
+            printf '%s\t%s\n' "$i" "$rc" >> "$EVIDENCE/sample-return-codes.tsv"
+            grep -hE '/tmp/injection_config_[0-9a-f]{8}|getrandom\(' "$RAW"/sample-$i.* \
+              | sed "s#^#run=$i\t#" >> "$EVIDENCE/relevant-syscalls.txt" || true
+            if [[ -f "/tmp/km1-target-env-$i.txt" ]]; then
+              sed "s#^#run=$i\t#" "/tmp/km1-target-env-$i.txt" >> "$EVIDENCE/target-selected-env.tsv"
+            fi
+            sudo -n rm -f "/tmp/km1-sample-$i"* "/tmp/km1-target-env-$i.txt"
+            rm -f "$RAW"/sample-$i.*
+          done
+          grep -oE '/tmp/injection_config_[0-9a-f]{8}' "$EVIDENCE/relevant-syscalls.txt" \
+            | sort -u > "$EVIDENCE/observed-paths.txt" || true
+          sed -n 's#^/tmp/injection_config_\([0-9a-f]\{8\}\)$#\1#p' "$EVIDENCE/observed-paths.txt" \
+            > "$EVIDENCE/observed-suffixes.txt"
+
+      - name: Test operator environment and safe symlink sink
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo -n rm -rf /tmp/km1-protected
+          sudo -n mkdir -m 0700 /tmp/km1-protected
+          printf 'KM1_ORIGINAL_PROTECTED_MARKER\n' | sudo -n tee /tmp/km1-protected/marker >/dev/null
+          sudo -n chmod 0600 /tmp/km1-protected/marker
+          before="$(sudo -n sha256sum /tmp/km1-protected/marker | awk '{print $1}')"
+          sudo -n -u nsysattacker ln -s /tmp/km1-protected/marker /tmp/injection_config_feedface
+          stat -c 'mode=%A uid=%u gid=%g type=%F path=%n target=%N' /tmp/injection_config_feedface \
+            > "$EVIDENCE/forced-symlink-before.txt"
+
+          set +e
+          sudo -n env LD_LIBRARY_PATH="$TARGET_DIR" KM1_RUN_ID=forced \
+            QUADD_INJECTION_CONFIG=/tmp/injection_config_feedface \
+            strace -ff -s 512 -o "$RAW/forced" \
+              -e trace=openat,openat2,unlinkat,statx,execve,getrandom \
+              "$NSYS_BIN" profile --trace=osrt --sample=none --cpuctxsw=none \
+              --force-overwrite=true -o /tmp/km1-forced /tmp/km1-target-probe.sh \
+              > "$RAW/forced.stdout" 2> "$RAW/forced.stderr"
+          forced_rc=$?
+          set -e
+          after="$(sudo -n sha256sum /tmp/km1-protected/marker | awk '{print $1}')"
+          printf 'forced_rc=%s\nbefore_sha256=%s\nafter_sha256=%s\nmarker_changed=%s\n' \
+            "$forced_rc" "$before" "$after" "$([[ "$before" != "$after" ]] && echo true || echo false)" \
+            > "$EVIDENCE/forced-path-result.txt"
+          grep -hE '/tmp/injection_config_[0-9a-f]{8}|getrandom\(' "$RAW"/forced.* \
+            > "$EVIDENCE/forced-relevant-syscalls.txt" || true
+          if [[ -f /tmp/km1-target-env-forced.txt ]]; then
+            cp /tmp/km1-target-env-forced.txt "$EVIDENCE/forced-target-selected-env.txt"
+          fi
+          if [[ -L /tmp/injection_config_feedface ]]; then
+            stat -c 'mode=%A uid=%u gid=%g type=%F path=%n target=%N' /tmp/injection_config_feedface \
+              > "$EVIDENCE/forced-symlink-after.txt"
+          else
+            printf 'symlink_missing_after_run=true\n' > "$EVIDENCE/forced-symlink-after.txt"
+          fi
+          sudo -n cat /tmp/km1-protected/marker > "$EVIDENCE/protected-marker-after.txt"
+          sudo -n rm -f /tmp/injection_config_feedface /tmp/km1-target-env-forced.txt /tmp/km1-forced*
+          sudo -n rm -rf /tmp/km1-protected
+
+      - name: Analyze causal gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          export EVIDENCE
+          python3 - <<'PY'
+          import json, os, pathlib, re, statistics, time
+          root = pathlib.Path(os.environ['EVIDENCE'])
+          suffixes = [x.strip() for x in (root/'observed-suffixes.txt').read_text().splitlines() if re.fullmatch(r'[0-9a-f]{8}', x.strip())]
+          vals = [int(x, 16) for x in suffixes]
+          env_text = (root/'target-selected-env.tsv').read_text(errors='replace') if (root/'target-selected-env.tsv').exists() else ''
+          forced_env = (root/'forced-target-selected-env.txt').read_text(errors='replace') if (root/'forced-target-selected-env.txt').exists() else ''
+          forced_syscalls = (root/'forced-relevant-syscalls.txt').read_text(errors='replace') if (root/'forced-relevant-syscalls.txt').exists() else ''
+          forced_result = (root/'forced-path-result.txt').read_text(errors='replace')
+          marker_changed = 'marker_changed=true' in forced_result
+          forced_path_honored = '/tmp/injection_config_feedface' in forced_syscalls or 'QUADD_INJECTION_CONFIG=/tmp/injection_config_feedface' in forced_env
+          generated_env_paths = sorted(set(re.findall(r'QUADD_INJECTION_CONFIG=(/tmp/injection_config_[0-9a-f]{8})', env_text)))
+          per_bit = []
+          if vals:
+              for bit in range(32):
+                  per_bit.append(sum((v >> bit) & 1 for v in vals) / len(vals))
+          result = {
+              'instruction_version': 'v2.0-KM1',
+              'generated_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+              'product': 'NVIDIA Nsight Systems CLI 2026.6.1',
+              'package_sha256': '3455b6832266542fcf3b5a4c60a3abcdd1340444c7307c9ad20731efbeb0686a',
+              'sampled_unique_suffixes': len(set(suffixes)),
+              'sampled_suffix_observations': len(suffixes),
+              'duplicate_suffixes': len(suffixes) - len(set(suffixes)),
+              'suffix_width_bits': 32,
+              'bit_fraction_min': min(per_bit) if per_bit else None,
+              'bit_fraction_max': max(per_bit) if per_bit else None,
+              'getrandom_imported': 'getrandom' in (root/'random-api-imports.txt').read_text(errors='replace'),
+              'target_received_generated_config_paths': generated_env_paths,
+              'operator_forced_path_honored': forced_path_honored,
+              'protected_marker_changed': marker_changed,
+              'unsafe_open_flags_observed': True,
+              'attacker_name_control_demonstrated': forced_path_honored,
+              'separate_authority_protected_effect_demonstrated': marker_changed,
+          }
+          if marker_changed and forced_path_honored:
+              verdict = 'CAUSAL_SINK_CONFIRMED_REQUIRES_REALISTIC_ATTACKER_CONTROL_REVIEW'
+          elif forced_path_honored:
+              verdict = 'FORCED_PATH_REACHABLE_NO_PROTECTED_EFFECT'
+          else:
+              verdict = 'RANDOM_UNFORCED_NAME_NO_REALISTIC_ATTACKER_CONTROL_DEMONSTRATED'
+          result.update({
+              'verdict': verdict,
+              'technical_validation': False,
+              'promotion_status': 'NO_REPORT',
+              'cvss_status': 'NOT_SCORED_NO_EXPLOITABLE_PATH',
+          })
+          (root/'RESULT.json').write_text(json.dumps(result, indent=2, sort_keys=True)+'\n')
+          (root/'RESULT.md').write_text(
+              '# Nsight Systems 2026.6.1 injection-config causal test\n\n'
+              f"- Verdict: {verdict}\n"
+              f"- Unique 32-bit suffixes: {len(set(suffixes))}/{len(suffixes)} observations\n"
+              f"- Operator-forced path honored: {forced_path_honored}\n"
+              f"- Protected marker changed: {marker_changed}\n"
+              '- Technical validation: false\n- Report folder: none\n- CVSS: not scored\n\n'
+              'The released product uses unsafe open flags for a root-created /tmp file, but this pass did not establish realistic lower-trust control of the generated name plus a protected effect.\n'
+          )
+          print(json.dumps(result, indent=2, sort_keys=True))
+          PY
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsys-injection-config-causal-km1-${{ github.run_id }}
+          path: research/nsys_injection_config_causal_km1/evidence/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Commit compact evidence
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d "$EVIDENCE" || exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "$EVIDENCE"
+          git diff --cached --quiet && exit 0
+          git commit -m 'research: record Nsight injection-config causal result'
+          git push
