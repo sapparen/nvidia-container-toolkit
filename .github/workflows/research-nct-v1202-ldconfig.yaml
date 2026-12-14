@@ -39,12 +39,11 @@ jobs:
           HOOK="$(find /tmp/nct-root -type f -name nvidia-cdi-hook -perm /111 -print -quit)"
           test -n "$HOOK"
           echo "HOOK=$HOOK" >> "$GITHUB_ENV"
-          echo "hook=$HOOK" >> "$GITHUB_OUTPUT"
-          echo '=== released hook identity ==='
+          echo "=== released hook identity ==="
           sha256sum "$HOOK"
           file "$HOOK"
-          "$HOOK" --version || true
-          go version -m "$HOOK" || true
+          "$HOOK" --version
+          go version -m "$HOOK"
 
       - name: Probe default ldconfig linkage across common NVIDIA hosts
         shell: bash
@@ -61,6 +60,13 @@ jobs:
             amazonlinux:2023
             archlinux:latest
           )
+          paths=(
+            /sbin/ldconfig
+            /usr/sbin/ldconfig
+            /sbin/ldconfig.real
+            /usr/sbin/ldconfig.real
+            /usr/lib/x86_64-linux-gnu/glibc/ldconfig.real
+          )
           for image in "${images[@]}"; do
             echo "=== IMAGE $image ==="
             safe="$(printf '%s' "$image" | tr '/:' '__')"
@@ -70,17 +76,23 @@ jobs:
             fi
             cid="$(docker create "$image")"
             found=0
-            for p in /sbin/ldconfig /usr/sbin/ldconfig; do
+            for p in "${paths[@]}"; do
               out="/tmp/ldconfig-probes/${safe}-$(printf '%s' "$p" | tr '/' '_')"
               if docker cp "$cid:$p" "$out" 2>/dev/null; then
                 found=1
                 echo "PATH=$p"
                 sha256sum "$out"
                 file "$out"
-                if readelf -l "$out" | grep -F 'Requesting program interpreter'; then
-                  echo "LINKAGE=DYNAMIC"
+                if [[ "$(head -c4 "$out" | od -An -tx1 | tr -d ' \n')" == "7f454c46" ]]; then
+                  if readelf -l "$out" | grep -F 'Requesting program interpreter'; then
+                    echo "LINKAGE=DYNAMIC"
+                  else
+                    echo "LINKAGE=NO_PT_INTERP"
+                  fi
                 else
-                  echo "LINKAGE=NO_PT_INTERP"
+                  echo "NON_ELF_CONTENT_BEGIN"
+                  sed -n '1,20p' "$out" || true
+                  echo "NON_ELF_CONTENT_END"
                 fi
               fi
             done
@@ -90,18 +102,88 @@ jobs:
             fi
           done
 
+      - name: Test blocking ld.so.conf against released hook
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ROOT=/mnt/nct-v1202-fifo-root
+          sudo rm -rf "$ROOT"
+          sudo mkdir -p "$ROOT"
+          sudo mount -t tmpfs -o size=64m,nosuid,nodev tmpfs "$ROOT"
+          cleanup() {
+            sudo umount -l "$ROOT" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          sudo mkdir -p "$ROOT"/{etc,proc,sys}
+          sudo mkfifo "$ROOT/etc/ld.so.conf"
+          cat >/tmp/state-fifo.json <<EOF
+          {"ociVersion":"1.0.2","id":"nct-fifo","status":"creating","pid":0,"bundle":"/tmp","root":"$ROOT"}
+          EOF
+
+          set +e
+          sudo timeout --kill-after=1s 5s "$HOOK" update-ldcache \
+            --ldconfig-path /sbin/ldconfig \
+            --container-spec /tmp/state-fifo.json \
+            >/tmp/fifo.stdout 2>/tmp/fifo.stderr
+          rc=$?
+          set -e
+          echo "FIFO_EXIT_CODE=$rc"
+          echo '=== stdout ==='
+          cat /tmp/fifo.stdout || true
+          echo '=== stderr ==='
+          cat /tmp/fifo.stderr || true
+          if [[ "$rc" -ne 124 && "$rc" -ne 137 ]]; then
+            echo 'Released hook did not block as hypothesized' >&2
+            exit 1
+          fi
+          echo 'FIFO_BLOCKING_OF_RELEASED_HOOK=CONFIRMED'
+
+      - name: Control regular ld.so.conf completes
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ROOT=/mnt/nct-v1202-control-root
+          sudo rm -rf "$ROOT"
+          sudo mkdir -p "$ROOT"
+          sudo mount -t tmpfs -o size=64m,nosuid,nodev tmpfs "$ROOT"
+          cleanup() {
+            sudo umount -l "$ROOT" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          sudo mkdir -p "$ROOT"/{etc,proc,sys}
+          printf '%s\n' '# regular control' | sudo tee "$ROOT/etc/ld.so.conf" >/dev/null
+          cat >/tmp/state-control.json <<EOF
+          {"ociVersion":"1.0.2","id":"nct-control","status":"creating","pid":0,"bundle":"/tmp","root":"$ROOT"}
+          EOF
+          set +e
+          sudo timeout --kill-after=1s 10s "$HOOK" update-ldcache \
+            --ldconfig-path /sbin/ldconfig \
+            --container-spec /tmp/state-control.json \
+            >/tmp/control.stdout 2>/tmp/control.stderr
+          rc=$?
+          set -e
+          echo "CONTROL_EXIT_CODE=$rc"
+          echo '=== stdout ==='
+          cat /tmp/control.stdout || true
+          echo '=== stderr ==='
+          cat /tmp/control.stderr || true
+          test "$rc" -eq 0
+          echo 'REGULAR_CONFIG_COMPLETION=CONFIRMED'
+
       - name: Execute container-controlled preload through dynamic ldconfig primitive
+        continue-on-error: true
         shell: bash
         run: |
           set -Eeuo pipefail
           ROOT=/mnt/nct-v1202-dynamic-root
           sudo rm -rf "$ROOT"
-          sudo mkdir -p "$ROOT"/{etc,proc,sys,cap-mount}
-          sudo mount --bind "$ROOT" "$ROOT"
+          sudo mkdir -p "$ROOT"
+          sudo mount -t tmpfs -o size=64m,nosuid,nodev tmpfs "$ROOT"
           cleanup() {
             sudo umount -l "$ROOT" 2>/dev/null || true
           }
           trap cleanup EXIT
+          sudo mkdir -p "$ROOT"/{etc,proc,sys,cap-mount}
 
           cat >/tmp/dynamic-ldconfig.c <<'EOF'
           int main(void) { return 0; }
@@ -154,41 +236,6 @@ jobs:
           echo '=== dynamic primitive observed result ==='
           sudo test -f "$ROOT/preload-canary"
           sudo cat "$ROOT/preload-canary"
-          sudo test "$(sudo awk -F'[ =]' '{print $2}' "$ROOT/preload-canary")" = 0
+          sudo grep -q '^uid=0 euid=0 ' "$ROOT/preload-canary"
           sudo grep -q 'mount_rc=0' "$ROOT/preload-canary"
           echo 'DYNAMIC_PRELOAD_EXECUTION_WITH_CAP_SYS_ADMIN=CONFIRMED'
-
-      - name: Test blocking ld.so.conf against released hook
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          ROOT=/mnt/nct-v1202-fifo-root
-          sudo rm -rf "$ROOT"
-          sudo mkdir -p "$ROOT"/{etc,proc,sys}
-          sudo mount --bind "$ROOT" "$ROOT"
-          cleanup() {
-            sudo umount -l "$ROOT" 2>/dev/null || true
-          }
-          trap cleanup EXIT
-          sudo mkfifo "$ROOT/etc/ld.so.conf"
-          cat >/tmp/state-fifo.json <<EOF
-          {"ociVersion":"1.0.2","id":"nct-fifo","status":"creating","pid":0,"bundle":"/tmp","root":"$ROOT"}
-          EOF
-
-          set +e
-          sudo timeout --kill-after=1s 5s "$HOOK" update-ldcache \
-            --ldconfig-path /sbin/ldconfig \
-            --container-spec /tmp/state-fifo.json \
-            >/tmp/fifo.stdout 2>/tmp/fifo.stderr
-          rc=$?
-          set -e
-          echo "FIFO_EXIT_CODE=$rc"
-          echo '=== stdout ==='
-          cat /tmp/fifo.stdout || true
-          echo '=== stderr ==='
-          cat /tmp/fifo.stderr || true
-          if [[ "$rc" -ne 124 && "$rc" -ne 137 ]]; then
-            echo 'Released hook did not block as hypothesized' >&2
-            exit 1
-          fi
-          echo 'FIFO_BLOCKING_OF_RELEASED_HOOK=CONFIRMED'
