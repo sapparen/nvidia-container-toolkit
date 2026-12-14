@@ -31,8 +31,11 @@ jobs:
           while IFS= read -r -d '' deb; do
             printf '\n===== %s =====\n' "$deb" >> evidence/deb-control.txt
             dpkg-deb --info "$deb" >> evidence/deb-control.txt
-            dpkg-deb --extract "$deb" extracted
+            sudo dpkg-deb --extract "$deb" extracted
           done < <(find release -type f -name '*.deb' -print0 | sort -z)
+
+          sudo chown -R "$(id -u):$(id -g)" extracted
+          chmod -R u+rwX extracted
 
           find extracted -type f -printf '%P\n' | sort > evidence/extracted-files.txt
           find extracted -type f -print0 | sort -z | xargs -0 sha256sum > evidence/extracted-files.sha256
