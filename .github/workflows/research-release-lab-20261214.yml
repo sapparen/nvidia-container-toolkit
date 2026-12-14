@@ -13,6 +13,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
+      - name: Check out exact signed release source
+        uses: actions/checkout@v4
+        with:
+          ref: adbd28c39b60f8eb7e03115b5ac61e58703f0ce7
+          path: source
+          fetch-depth: 1
+
       - name: Fetch and verify official release artifact
         shell: bash
         run: |
@@ -22,6 +29,8 @@ jobs:
           EXPECTED=8faf7f3abbd13606d7a8519cec00f49fba407e136328850453ac1f0f94a0652f
           curl --fail --location --retry 5 --retry-all-errors --output "${ARCHIVE}" "${URL}"
           echo "${EXPECTED}  ${ARCHIVE}" | sha256sum --check --strict
+
+          test "$(git -C source rev-parse HEAD)" = adbd28c39b60f8eb7e03115b5ac61e58703f0ce7
 
           mkdir -p release extracted evidence artifact
           tar -xzf "${ARCHIVE}" -C release
@@ -57,11 +66,14 @@ jobs:
           cp "${ARCHIVE}" artifact/
           cp -a release extracted evidence artifact/
           printf '%s\n' "$GITHUB_SHA" > artifact/workflow-source-commit.txt
+          git -C source rev-parse HEAD > artifact/product-source-commit.txt
+          tar --exclude=.git -czf artifact/nvidia-container-toolkit-v1.20.2-source.tar.gz -C source .
+          sha256sum artifact/nvidia-container-toolkit-v1.20.2-source.tar.gz > artifact/source-archive.sha256
 
       - name: Upload verified release lab artifact
         uses: actions/upload-artifact@v4
         with:
-          name: nvidia-ctk-v1.20.2-deb-amd64-verified
+          name: nvidia-ctk-v1.20.2-deb-amd64-source-verified
           path: artifact
           if-no-files-found: error
           retention-days: 1
