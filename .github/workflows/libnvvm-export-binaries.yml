@@ -1,0 +1,45 @@
+name: Export libNVVM 13.5.79 research bundle
+
+on:
+  push:
+    branches:
+      - research/cdi-tier1-upstream-7b842d1-20261214
+    paths:
+      - .github/workflows/libnvvm-export-binaries.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Build exact released-component bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=/tmp/libnvvm-export
+          mkdir -p "$work/root" "$work/bundle"
+          url=https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64/libnvvm-13-5_13.5.79-1_amd64.deb
+          curl -fL --retry 4 --retry-all-errors "$url" -o "$work/libnvvm.deb"
+          dpkg-deb -x "$work/libnvvm.deb" "$work/root"
+          libdir="$work/root/usr/local/cuda-13.5/nvvm/lib64"
+          cp -L "$libdir/libnvvm.so.4" "$work/bundle/libnvvm.so.4.0.0"
+          cp "$work/root/usr/local/cuda-13.5/nvvm/libdevice/libdevice.10.bc" "$work/bundle/"
+          cp "$work/root/usr/local/cuda-13.5/nvvm/include/nvvm.h" "$work/bundle/"
+          cp "$work/root/usr/local/cuda-13.5/nvvm/bin/cicc" "$work/bundle/"
+          dpkg-deb -I "$work/libnvvm.deb" > "$work/bundle/package-control.txt"
+          sha256sum "$work/libnvvm.deb" "$work/bundle/"* > "$work/bundle/SHA256SUMS"
+          tar -C "$work/bundle" -cJf "$work/libnvvm-13.5.79-research-bundle.tar.xz" .
+          sha256sum "$work/libnvvm-13.5.79-research-bundle.tar.xz"
+
+      - name: Upload released-component bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-13.5.79-research-bundle
+          path: /tmp/libnvvm-export/libnvvm-13.5.79-research-bundle.tar.xz
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
