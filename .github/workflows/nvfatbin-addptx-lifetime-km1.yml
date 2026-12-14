@@ -1,0 +1,188 @@
+name: nvFatbin AddPTX input lifetime KM1
+
+on:
+  push:
+    branches:
+      - research-nvfatbin-13.5.76-addptx-lifetime-km1-20261214
+    paths-ignore:
+      - research/nvfatbin_addptx_lifetime_km1/evidence/**
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nvfatbin-addptx-lifetime-km1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate AddPTX post-return input ownership
+    if: github.actor != 'github-actions[bot]' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      EXPECTED_PACKAGE_VERSION: "13.5.76"
+      EXPECTED_HARNESS_SHA256: d82a6e97df22dc29de01aaa0512e6093554d070dc0824389c6f65a4203f9894c
+      HARNESS_B64: research/nvfatbin_addptx_lifetime_km1/harness.py.gz.b64
+      HARNESS_PATH: /tmp/nvfatbin-addptx-lifetime-km1.py
+      RESULT_PATH: research/nvfatbin_addptx_lifetime_km1/evidence/RESULT.json
+
+    steps:
+      - name: Check out isolated research branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Decode and verify bounded harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          base64 -d "$HARNESS_B64" | gzip -d > "$HARNESS_PATH"
+          printf '%s  %s\n' "$EXPECTED_HARNESS_SHA256" "$HARNESS_PATH" | sha256sum -c -
+          python -m py_compile "$HARNESS_PATH"
+          python "$HARNESS_PATH" --help >/dev/null
+
+      - name: Download exact NVIDIA nvFatbin package
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          rm -rf /tmp/nvfatbin-wheel
+          mkdir -p /tmp/nvfatbin-wheel
+          python -m pip download \
+            --no-deps \
+            --only-binary=:all: \
+            --extra-index-url https://pypi.nvidia.com \
+            "nvidia-nvfatbin==${EXPECTED_PACKAGE_VERSION}" \
+            --dest /tmp/nvfatbin-wheel
+          WHEEL="$(find /tmp/nvfatbin-wheel -maxdepth 1 -type f -name '*.whl' -print -quit)"
+          test -n "$WHEEL"
+          WHEEL_SHA="$(sha256sum "$WHEEL" | awk '{print $1}')"
+          printf 'wheel=%s\nwheel_sha256=%s\n' "$WHEEL" "$WHEEL_SHA"
+          python -m pip install --no-deps "$WHEEL"
+          {
+            echo "NVFATBIN_WHEEL=$WHEEL"
+            echo "NVFATBIN_WHEEL_SHA256=$WHEEL_SHA"
+          } >> "$GITHUB_ENV"
+
+      - name: Bind released library and header identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          PACKAGE_VERSION="$(python -c 'import importlib.metadata as m; print(m.version("nvidia-nvfatbin"))')"
+          test "$PACKAGE_VERSION" = "$EXPECTED_PACKAGE_VERSION"
+          LIB="$(python - <<'PY'
+          import glob
+          import os
+          import site
+
+          candidates = []
+          for root in list(site.getsitepackages()) + [site.getusersitepackages()]:
+              candidates.extend(glob.glob(os.path.join(root, "**", "libnvfatbin.so*"), recursive=True))
+          resolved = sorted({os.path.realpath(path) for path in candidates if os.path.isfile(path)})
+          if not resolved:
+              raise SystemExit("No libnvfatbin.so artifact found")
+          versioned = [path for path in resolved if path.rsplit("/", 1)[-1] != "libnvfatbin.so"]
+          print((versioned or resolved)[-1])
+          PY
+          )"
+          HEADER="$(python - <<'PY'
+          import glob
+          import os
+          import site
+
+          candidates = []
+          for root in list(site.getsitepackages()) + [site.getusersitepackages()]:
+              candidates.extend(glob.glob(os.path.join(root, "**", "nvFatbin.h"), recursive=True))
+          files = sorted({os.path.realpath(path) for path in candidates if os.path.isfile(path)})
+          print(files[0] if files else "")
+          PY
+          )"
+          test -f "$LIB"
+          LIB_SHA="$(sha256sum "$LIB" | awk '{print $1}')"
+          BUILD_ID="$(readelf -n "$LIB" | awk '/Build ID/{print $3; exit}')"
+          if [[ -n "$HEADER" ]]; then
+            HEADER_SHA="$(sha256sum "$HEADER" | awk '{print $1}')"
+          else
+            HEADER_SHA="NOT_PRESENT_IN_WHEEL"
+          fi
+          {
+            echo "LIBNVFATBIN_PATH=$LIB"
+            echo "NVFATBIN_PACKAGE_VERSION=$PACKAGE_VERSION"
+            echo "NVFATBIN_LIB_SHA256=$LIB_SHA"
+            echo "NVFATBIN_BUILD_ID=$BUILD_ID"
+            echo "NVFATBIN_HEADER_PATH=$HEADER"
+            echo "NVFATBIN_HEADER_SHA256=$HEADER_SHA"
+            echo "LD_LIBRARY_PATH=$(dirname "$LIB"):${LD_LIBRARY_PATH:-}"
+          } >> "$GITHUB_ENV"
+          printf 'package=%s\nlibrary=%s\nlibrary_sha256=%s\nbuild_id=%s\nheader=%s\nheader_sha256=%s\n' \
+            "$PACKAGE_VERSION" "$LIB" "$LIB_SHA" "$BUILD_ID" "${HEADER:-NOT_PRESENT}" "$HEADER_SHA"
+          ldd "$LIB"
+          if [[ -n "$HEADER" ]]; then
+            grep -n -A18 -B4 'nvFatbinAddPTX' "$HEADER" | head -80 || true
+          fi
+
+      - name: Run bounded post-return lifetime matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$(dirname "$RESULT_PATH")"
+          rm -f "$RESULT_PATH"
+          timeout 35m python "$HARNESS_PATH" \
+            --lib "$LIBNVFATBIN_PATH" \
+            --output "$RESULT_PATH" \
+            --repeats 3 \
+            --child-timeout 30
+          test -s "$RESULT_PATH"
+
+      - name: Summarize research verdict
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$RESULT_PATH"
+          python - <<'PY'
+          import json
+          import os
+
+          with open(os.environ["RESULT_PATH"], "r", encoding="utf-8") as handle:
+              result = json.load(handle)
+          print(json.dumps({
+              "verdict": result.get("verdict"),
+              "claim_status": result.get("claim_status"),
+              "metadata": result.get("metadata"),
+              "configuration": result.get("configuration"),
+              "summary": result.get("summary"),
+              "anomalies": result.get("anomalies"),
+              "interpretation": result.get("interpretation"),
+          }, indent=2, sort_keys=True))
+          PY
+
+      - name: Upload immutable run evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvfatbin-addptx-lifetime-km1-${{ github.run_id }}
+          path: research/nvfatbin_addptx_lifetime_km1/evidence/RESULT.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Commit compact result to research branch
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$RESULT_PATH" || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$RESULT_PATH"
+          git diff --cached --quiet && exit 0
+          git commit -m "research: record nvFatbin AddPTX lifetime result"
+          git push
