@@ -18,21 +18,28 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
-      - name: Verify released ancestry and stage source
+      - name: Verify released ancestry and create source archive
         shell: bash
         run: |
           set -euo pipefail
-          git merge-base --is-ancestor adbd28c39b60f8eb7e03115b5ac61e58703f0ce7 HEAD
+          baseline=adbd28c39b60f8eb7e03115b5ac61e58703f0ce7
+          git merge-base --is-ancestor "$baseline" HEAD
           mkdir -p "$RUNNER_TEMP/source"
-          git archive --format=tar --prefix=nvidia-container-toolkit/ adbd28c39b60f8eb7e03115b5ac61e58703f0ce7 \
-            | tar -xf - -C "$RUNNER_TEMP/source"
-          printf '%s\n' 'adbd28c39b60f8eb7e03115b5ac61e58703f0ce7' \
-            > "$RUNNER_TEMP/source/nvidia-container-toolkit/BASELINE_COMMIT"
+          git archive --format=tar --prefix=nvidia-container-toolkit/ "$baseline" \
+            > "$RUNNER_TEMP/source/nvidia-container-toolkit-v1.20.2.tar"
+          printf '%s\n' "$baseline" > "$RUNNER_TEMP/source/BASELINE_COMMIT"
+          tar --append --file="$RUNNER_TEMP/source/nvidia-container-toolkit-v1.20.2.tar" \
+            -C "$RUNNER_TEMP/source" BASELINE_COMMIT
+          gzip -9 "$RUNNER_TEMP/source/nvidia-container-toolkit-v1.20.2.tar"
+          sha256sum "$RUNNER_TEMP/source/nvidia-container-toolkit-v1.20.2.tar.gz" \
+            | tee "$RUNNER_TEMP/source/nvidia-container-toolkit-v1.20.2.tar.gz.sha256"
 
       - name: Upload exact source snapshot
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: nvidia-container-toolkit-v1.20.2-source
-          path: ${{ runner.temp }}/source/nvidia-container-toolkit
+          path: |
+            ${{ runner.temp }}/source/nvidia-container-toolkit-v1.20.2.tar.gz
+            ${{ runner.temp }}/source/nvidia-container-toolkit-v1.20.2.tar.gz.sha256
           if-no-files-found: error
           retention-days: 1
