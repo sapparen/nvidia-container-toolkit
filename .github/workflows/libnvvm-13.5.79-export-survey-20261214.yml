@@ -1,0 +1,204 @@
+name: libnvvm-13.5.79-export-survey
+
+on:
+  push:
+    branches:
+      - research/libnvvm-13.5.79-export-survey-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exact-artifact-export-survey:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Download and inspect exact NVIDIA artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/libnvvm-export-survey"
+          OUT="$ROOT/out"
+          BASE="https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64"
+          mkdir -p "$OUT" "$ROOT/pkgs" "$ROOT/extracted"
+
+          curl --proto '=https' --tlsv1.2 -fsSL "$BASE/Packages.gz" -o "$ROOT/Packages.gz"
+
+          ROOT="$ROOT" python3 - <<'PY'
+          import gzip, json, os
+          from pathlib import Path
+
+          root = Path(os.environ["ROOT"])
+          text = gzip.decompress((root / "Packages.gz").read_bytes()).decode("utf-8", "strict")
+          stanzas = []
+          for raw in text.split("\n\n"):
+              d = {}
+              key = None
+              for line in raw.splitlines():
+                  if line.startswith((" ", "\t")) and key:
+                      d[key] += "\n" + line[1:]
+                  elif ": " in line:
+                      key, value = line.split(": ", 1)
+                      d[key] = value
+              if d:
+                  stanzas.append(d)
+
+          wanted = {
+              "libnvvm-13-5": "13.5.79-1",
+              "cuda-nvvm-dev-13-5": "13.5.79-1",
+          }
+          selected = []
+          for package, version in wanted.items():
+              hits = [s for s in stanzas if s.get("Package") == package and s.get("Version") == version]
+              if len(hits) > 1:
+                  raise SystemExit(f"ambiguous metadata for {package}={version}: {len(hits)}")
+              if hits:
+                  s = hits[0]
+                  selected.append({k: s.get(k) for k in ("Package", "Version", "Filename", "SHA256", "Size")})
+              elif package == "libnvvm-13-5":
+                  raise SystemExit(f"required package missing: {package}={version}")
+
+          (root / "selected.json").write_text(json.dumps(selected, indent=2, sort_keys=True) + "\n")
+          for i, item in enumerate(selected):
+              if not item.get("Filename") or not item.get("SHA256"):
+                  raise SystemExit(f"incomplete metadata: {item}")
+              print(f"SELECTED[{i}]={item['Package']} {item['Version']} {item['Filename']}")
+          PY
+
+          ROOT="$ROOT" BASE="$BASE" python3 - <<'PY'
+          import hashlib, json, os, urllib.request
+          from pathlib import Path
+
+          root = Path(os.environ["ROOT"])
+          base = os.environ["BASE"].rstrip("/")
+          selected = json.loads((root / "selected.json").read_text())
+          manifest = []
+          for item in selected:
+              filename = item["Filename"]
+              dest = root / "pkgs" / Path(filename).name
+              req = urllib.request.Request(base + "/" + filename, headers={"User-Agent": "libnvvm-km1-export-survey/1"})
+              h = hashlib.sha256()
+              size = 0
+              with urllib.request.urlopen(req, timeout=180) as response, dest.open("wb") as f:
+                  while True:
+                      block = response.read(1024 * 1024)
+                      if not block:
+                          break
+                      f.write(block)
+                      h.update(block)
+                      size += len(block)
+              actual = h.hexdigest()
+              if actual.lower() != item["SHA256"].lower():
+                  raise SystemExit(f"SHA256 mismatch for {filename}: {actual} != {item['SHA256']}")
+              if item.get("Size") and size != int(item["Size"]):
+                  raise SystemExit(f"size mismatch for {filename}: {size} != {item['Size']}")
+              manifest.append({**item, "downloaded_path": str(dest), "actual_sha256": actual, "actual_size": size})
+          (root / "out" / "package-manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+          PY
+
+          for pkg in "$ROOT"/pkgs/*.deb; do
+            sub="$ROOT/extracted/$(basename "$pkg" .deb)"
+            mkdir -p "$sub"
+            dpkg-deb -x "$pkg" "$sub"
+          done
+
+          find "$ROOT/extracted" -type f -printf '%p\t%s bytes\n' | sort > "$OUT/files.txt"
+          LIB="$(find "$ROOT/extracted" -type f \( -name 'libnvvm.so.4' -o -name 'libnvvm.so.4.*' \) -print -quit)"
+          if [[ -z "$LIB" ]]; then
+            echo "libnvvm.so.4 not found" >&2
+            exit 20
+          fi
+          printf '%s\n' "$LIB" > "$OUT/lib-path.txt"
+
+          {
+            echo "## identity"
+            sha256sum "$LIB"
+            file "$LIB"
+            stat "$LIB"
+            echo
+            echo "## ldd"
+            ldd "$LIB" || true
+            echo
+            echo "## ELF header"
+            readelf -hW "$LIB"
+            echo
+            echo "## dynamic section"
+            readelf -dW "$LIB"
+            echo
+            echo "## version information"
+            readelf --version-info "$LIB" || true
+          } > "$OUT/identity.txt" 2>&1
+
+          readelf -Ws "$LIB" > "$OUT/readelf-symbols.txt"
+          objdump -T "$LIB" > "$OUT/objdump-dynamic.txt"
+          nm -D --defined-only --format=posix "$LIB" | LC_ALL=C sort > "$OUT/nm-defined.txt"
+          awk '$1 ~ /^nvvm/ {print}' "$OUT/nm-defined.txt" > "$OUT/nvvm-exports.txt"
+          strings -a "$LIB" | LC_ALL=C sort -u | grep -E '^nvvm[A-Za-z0-9_]+$' > "$OUT/nvvm-symbol-strings.txt" || true
+
+          find "$ROOT/extracted" -type f \( -name 'nvvm.h' -o -name '*nvvm*.h' \) -print | sort > "$OUT/header-paths.txt"
+          : > "$OUT/header-declarations.txt"
+          while IFS= read -r header; do
+            [[ -n "$header" ]] || continue
+            {
+              echo "### $header"
+              sha256sum "$header"
+              grep -nE '\bnvvm[A-Za-z0-9_]+[[:space:]]*\(' "$header" || true
+            } >> "$OUT/header-declarations.txt"
+          done < "$OUT/header-paths.txt"
+
+          OUT="$OUT" python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+
+          out = Path(os.environ["OUT"])
+          export_names = set()
+          for line in (out / "nvvm-exports.txt").read_text(errors="replace").splitlines():
+              fields = line.split()
+              if fields and fields[0].startswith("nvvm"):
+                  export_names.add(fields[0].split("@", 1)[0])
+
+          header_names = set()
+          for line in (out / "header-declarations.txt").read_text(errors="replace").splitlines():
+              header_names.update(re.findall(r"\b(nvvm[A-Za-z0-9_]+)\s*\(", line))
+
+          documented_135 = {
+              "nvvmGetErrorString", "nvvmIRVersion", "nvvmLLVMVersion", "nvvmVersion",
+              "nvvmAddModuleToProgram", "nvvmCompileProgram", "nvvmCreateProgram",
+              "nvvmDestroyProgram", "nvvmGetCompiledResult", "nvvmGetCompiledResultSize",
+              "nvvmGetProgramLog", "nvvmGetProgramLogSize", "nvvmLazyAddModuleToProgram",
+              "nvvmVerifyProgram",
+          }
+          report = {
+              "export_count": len(export_names),
+              "header_count": len(header_names),
+              "exports": sorted(export_names),
+              "header_functions": sorted(header_names),
+              "export_only_vs_header": sorted(export_names - header_names),
+              "header_only_vs_export": sorted(header_names - export_names),
+              "export_only_vs_public_13_5_manual": sorted(export_names - documented_135),
+              "public_13_5_manual_missing_from_export": sorted(documented_135 - export_names),
+          }
+          (out / "surface-diff.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+          print(json.dumps(report, indent=2, sort_keys=True))
+          PY
+
+          {
+            echo "# libNVVM 13.5.79 exact-artifact export survey"
+            echo
+            echo '```json'
+            cat "$OUT/surface-diff.json"
+            echo '```'
+            echo
+            echo "Artifact library: $(cat "$OUT/lib-path.txt")"
+            echo "Library SHA256: $(sha256sum "$LIB" | awk '{print $1}')"
+          } | tee "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload survey evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-13.5.79-export-survey
+          path: ${{ runner.temp }}/libnvvm-export-survey/out
+          if-no-files-found: error
+          retention-days: 14
