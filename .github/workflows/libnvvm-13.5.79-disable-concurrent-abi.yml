@@ -1,0 +1,103 @@
+name: libnvvm-13.5.79-disable-concurrent-abi
+
+on:
+  push:
+    branches:
+      - research/libnvvm-13.5.79-export-survey-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exact-artifact-abi:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Verify artifact and reconstruct exported function
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/libnvvm-disable-concurrent-abi"
+          OUT="$ROOT/out"
+          URL="https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64/libnvvm-13-5_13.5.79-1_amd64.deb"
+          EXPECTED_DEB_SHA="908895f2ca10314633a607099077e9bdc43dd50a6eff351f642b756f6f31c638"
+          EXPECTED_LIB_SHA="2ed123395ddb65aa20403f84dce922d5a0951bbe40d5b57fd42a9cb842665bde"
+          mkdir -p "$OUT" "$ROOT/extracted"
+          curl --proto '=https' --tlsv1.2 -fsSL "$URL" -o "$ROOT/libnvvm.deb"
+          printf '%s  %s\n' "$EXPECTED_DEB_SHA" "$ROOT/libnvvm.deb" | sha256sum -c -
+          dpkg-deb -x "$ROOT/libnvvm.deb" "$ROOT/extracted"
+          LIB="$(find "$ROOT/extracted" -type f -name 'libnvvm.so.4.0.0' -print -quit)"
+          [[ -n "$LIB" ]]
+          printf '%s  %s\n' "$EXPECTED_LIB_SHA" "$LIB" | sha256sum -c -
+
+          {
+            echo '## dynamic symbol'
+            readelf -Ws "$LIB" | grep -F 'nvvmDisableConcurrentAPI'
+            echo
+            echo '## Intel disassembly'
+            objdump -d -M intel --disassemble=nvvmDisableConcurrentAPI "$LIB"
+            echo
+            echo '## AT&T disassembly with raw bytes'
+            objdump -drwC --disassemble=nvvmDisableConcurrentAPI "$LIB"
+            echo
+            echo '## exact 13 bytes'
+            objdump -s --start-address=0x3bb900 --stop-address=0x3bb90d "$LIB"
+            echo
+            echo '## sections around referenced storage'
+            readelf -SW "$LIB"
+            echo
+            echo '## NVIDIA concurrency-related strings with file offsets'
+            strings -a -tx "$LIB" | grep -E 'LIBNVVM_DISABLE_CONCURRENT_API|DisableConcurrent|concurrent API|thread.safe|thread-safe' || true
+          } | tee "$OUT/abi.txt"
+
+          LIB="$LIB" OUT="$OUT" python3 - <<'PY'
+          import json, os, re, subprocess
+          from pathlib import Path
+
+          lib = os.environ['LIB']
+          out = Path(os.environ['OUT'])
+          dis = subprocess.check_output(['objdump','-d','-M','intel','--disassemble=nvvmDisableConcurrentAPI',lib], text=True)
+          sym = subprocess.check_output(['readelf','-Ws',lib], text=True)
+          target = None
+          for line in dis.splitlines():
+              m = re.search(r'#\s*([0-9a-fA-F]+)\s*<', line)
+              if m:
+                  target = int(m.group(1), 16)
+                  break
+              m = re.search(r'\[rip\+0x([0-9a-fA-F]+)\].*#\s*([0-9a-fA-F]+)', line)
+              if m:
+                  target = int(m.group(2), 16)
+                  break
+          report = {
+              'library_sha256': subprocess.check_output(['sha256sum',lib], text=True).split()[0],
+              'function': 'nvvmDisableConcurrentAPI',
+              'function_size': 13,
+              'disassembly': dis,
+              'referenced_vaddr': None if target is None else hex(target),
+          }
+          if target is not None:
+              start = max(0, target - 64)
+              stop = target + 65
+              report['target_bytes'] = subprocess.check_output([
+                  'objdump','-s',f'--start-address={start}',f'--stop-address={stop}',lib
+              ], text=True, stderr=subprocess.STDOUT)
+              full = subprocess.check_output(['objdump','-d','-M','intel',lib], text=True, errors='replace')
+              needle = f'{target:x}'
+              refs = [line for line in full.splitlines() if re.search(rf'#\s*0*{re.escape(needle)}(?:\s|<)', line)]
+              report['static_references_to_target'] = refs[:200]
+              report['static_reference_count'] = len(refs)
+          (out / 'abi.json').write_text(json.dumps(report, indent=2, sort_keys=True) + '\n')
+          print(json.dumps(report, indent=2, sort_keys=True))
+          PY
+
+          cat "$OUT/abi.json" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload ABI evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-13.5.79-disable-concurrent-abi
+          path: ${{ runner.temp }}/libnvvm-disable-concurrent-abi/out
+          if-no-files-found: error
+          retention-days: 14
