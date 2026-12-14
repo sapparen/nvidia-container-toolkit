@@ -1,0 +1,134 @@
+name: Research nvFatbin 13.5.76 AddReloc
+
+on:
+  push:
+    branches:
+      - research/nvfatbin13576-addreloc-elf-size-offset-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: research-nvfatbin13576-addreloc-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Released-package parser validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out isolated research branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Record runner and source provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROV="$RUNNER_TEMP/nvfatbin-package-provenance"
+          mkdir -p "$PROV"
+          echo "PACKAGE_PROVENANCE_DIR=$PROV" >> "$GITHUB_ENV"
+          {
+            date -u +'%Y-%m-%dT%H:%M:%SZ'
+            uname -a
+            cat /etc/os-release
+            git rev-parse HEAD
+            git log -1 --format=fuller
+          } | tee "$PROV/runner-and-source.txt"
+
+      - name: Install exact NVIDIA release packages and memory tooling
+        shell: bash
+        env:
+          NVFATBIN_VERSION: 13.5.76-1
+          NVCC_VERSION: 13.5.79-1
+          CUDA_KEYRING_URL: https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb
+        run: |
+          set -euo pipefail
+          PROV="$PACKAGE_PROVENANCE_DIR"
+          mkdir -p "$PROV/debs"
+
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ca-certificates curl gnupg
+
+          curl --fail --location --silent --show-error \
+            "$CUDA_KEYRING_URL" \
+            --output "$PROV/cuda-keyring_1.1-1_all.deb"
+          sha256sum "$PROV/cuda-keyring_1.1-1_all.deb" > "$PROV/cuda-keyring.sha256"
+          dpkg-deb --info "$PROV/cuda-keyring_1.1-1_all.deb" > "$PROV/cuda-keyring.dpkg-info.txt"
+          sudo dpkg -i "$PROV/cuda-keyring_1.1-1_all.deb"
+          sudo apt-get update
+
+          {
+            grep -R --no-filename -E '^(deb|Types:|URIs:|Suites:|Components:|Signed-By:)' \
+              /etc/apt/sources.list /etc/apt/sources.list.d 2>/dev/null || true
+            apt-cache policy libnvfatbin-13-5 libnvfatbin-dev-13-5 cuda-nvcc-13-5
+            apt-cache madison libnvfatbin-13-5 libnvfatbin-dev-13-5 cuda-nvcc-13-5
+          } > "$PROV/apt-repository-and-candidates.txt"
+
+          test "$(apt-cache policy libnvfatbin-13-5 | awk '/Candidate:/{print $2}')" = "$NVFATBIN_VERSION"
+          test "$(apt-cache policy libnvfatbin-dev-13-5 | awk '/Candidate:/{print $2}')" = "$NVFATBIN_VERSION"
+          test "$(apt-cache policy cuda-nvcc-13-5 | awk '/Candidate:/{print $2}')" = "$NVCC_VERSION"
+
+          pushd "$PROV/debs" >/dev/null
+          apt-get download \
+            "libnvfatbin-13-5=$NVFATBIN_VERSION" \
+            "libnvfatbin-dev-13-5=$NVFATBIN_VERSION" \
+            "cuda-nvcc-13-5=$NVCC_VERSION"
+          sha256sum ./*.deb > SHA256SUMS.txt
+          for package in ./*.deb; do
+            dpkg-deb --info "$package"
+          done > dpkg-info.txt
+          popd >/dev/null
+
+          sudo apt-get install -y --no-install-recommends \
+            "libnvfatbin-13-5=$NVFATBIN_VERSION" \
+            "libnvfatbin-dev-13-5=$NVFATBIN_VERSION" \
+            "cuda-nvcc-13-5=$NVCC_VERSION" \
+            build-essential \
+            binutils \
+            file \
+            jq \
+            python3 \
+            valgrind
+
+          dpkg-query -W -f='${Package}\t${Version}\t${Architecture}\t${Status}\n' \
+            libnvfatbin-13-5 libnvfatbin-dev-13-5 cuda-nvcc-13-5 \
+            > "$PROV/installed-package-versions.txt"
+          apt-cache show libnvfatbin-13-5 libnvfatbin-dev-13-5 cuda-nvcc-13-5 \
+            > "$PROV/apt-cache-show.txt"
+          /usr/local/cuda-13.5/bin/nvcc --version > "$PROV/nvcc-version.txt"
+
+      - name: Execute positive, matched-negative, causal and memory-control matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash research/nvfatbin13576-addreloc/run_matrix.sh
+
+      - name: Attach package provenance and finalize checksums
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORK="$GITHUB_WORKSPACE/evidence/nvfatbin13576-addreloc"
+          mkdir -p "$WORK/provenance/packages"
+          if [[ -n "${PACKAGE_PROVENANCE_DIR:-}" && -d "$PACKAGE_PROVENANCE_DIR" ]]; then
+            cp -a "$PACKAGE_PROVENANCE_DIR"/. "$WORK/provenance/packages"/
+          fi
+          find "$WORK" -type f ! -name SHA256SUMS.txt -print0 \
+            | sort -z \
+            | xargs -0 sha256sum \
+            > "$WORK/SHA256SUMS.txt"
+
+      - name: Upload immutable research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvfatbin13576-addreloc-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/nvfatbin13576-addreloc
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 6
