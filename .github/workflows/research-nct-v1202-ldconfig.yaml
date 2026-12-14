@@ -1,4 +1,4 @@
-name: NCT v1.20.2 ldconfig authority-boundary research
+name: NCT v1.20.2 ldconfig runtime-impact research
 
 on:
   push:
@@ -11,14 +11,14 @@ permissions:
 jobs:
   research:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Prepare tools
         shell: bash
         run: |
           set -Eeuo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq file binutils gcc util-linux
+          sudo apt-get install -y -qq file binutils jq runc
 
       - name: Download and verify released NVIDIA package
         shell: bash
@@ -37,171 +37,177 @@ jobs:
           HOOK="$(find /tmp/nct-root -type f -name nvidia-cdi-hook -perm /111 -print -quit)"
           test -n "$HOOK"
           echo "HOOK=$HOOK" >> "$GITHUB_ENV"
-          echo '=== released hook identity ==='
+          echo '=== release identity ==='
           sha256sum "$HOOK"
-          file "$HOOK"
           "$HOOK" --version
           go version -m "$HOOK" | sed -n '1,8p'
-          echo '=== host ldconfig identity ==='
-          for p in /sbin/ldconfig /sbin/ldconfig.real /usr/sbin/ldconfig /usr/sbin/ldconfig.real; do
-            if [[ -e "$p" ]]; then
-              printf 'PATH=%s\n' "$p"
-              file "$p"
-              sha256sum "$p"
-              if [[ "$(head -c4 "$p" | od -An -tx1 | tr -d ' \n')" == '7f454c46' ]]; then
-                readelf -l "$p" | grep -F 'Requesting program interpreter' || echo 'LINKAGE=NO_PT_INTERP'
-              fi
-            fi
-          done
 
-      - name: Run isolated released-binary probes
+      - name: Survey ldconfig linkage on NVIDIA-supported platform families
         shell: bash
         run: |
           set -Eeuo pipefail
-
-          private_hook() {
-            local limit="$1"
-            shift
-            sudo timeout --kill-after=1s "$limit" \
-              unshare --mount --pid --fork --kill-child=SIGKILL \
-              bash -c 'set -Eeuo pipefail; mount --make-rprivate /; exec "$@"' _ \
-              "$@"
-          }
-
-          prepare_root() {
-            local root="$1"
-            sudo rm -rf "$root"
-            sudo mkdir -p "$root"
-            sudo mount -t tmpfs -o size=64m,nosuid,nodev tmpfs "$root"
-            sudo mkdir -p "$root"/{etc,proc,sys}
-          }
-
-          cleanup_root() {
-            local root="$1"
-            sudo umount -l "$root" 2>/dev/null || true
-            sudo rm -rf "$root" 2>/dev/null || true
-          }
-
-          overall=0
-          HOST_LDCONFIG=/sbin/ldconfig.real
-          if [[ ! -x "$HOST_LDCONFIG" ]]; then
-            HOST_LDCONFIG=/sbin/ldconfig
-          fi
-          echo "HOST_LDCONFIG=$HOST_LDCONFIG"
-
-          echo '=== FIFO hypothesis ==='
-          FIFO_ROOT=/mnt/nct-v1202-fifo-root
-          prepare_root "$FIFO_ROOT"
-          sudo mkfifo "$FIFO_ROOT/etc/ld.so.conf"
-          cat >/tmp/state-fifo.json <<EOF
-          {"ociVersion":"1.0.2","id":"nct-fifo","status":"creating","pid":0,"bundle":"/tmp","root":"$FIFO_ROOT"}
-          EOF
-          set +e
-          private_hook 5s "$HOOK" update-ldcache \
-            --ldconfig-path "$HOST_LDCONFIG" \
-            --container-spec /tmp/state-fifo.json \
-            >/tmp/fifo.stdout 2>/tmp/fifo.stderr
-          fifo_rc=$?
-          set -e
-          echo "FIFO_EXIT_CODE=$fifo_rc"
-          cat /tmp/fifo.stdout || true
-          cat /tmp/fifo.stderr || true
-          if [[ "$fifo_rc" -eq 124 || "$fifo_rc" -eq 137 ]]; then
-            echo 'FIFO_BLOCKING_OF_RELEASED_HOOK=CONFIRMED'
-          else
-            echo 'FIFO_BLOCKING_OF_RELEASED_HOOK=NOT_CONFIRMED'
-            overall=1
-          fi
-          cleanup_root "$FIFO_ROOT"
-
-          echo '=== regular-file control ==='
-          CONTROL_ROOT=/mnt/nct-v1202-control-root
-          prepare_root "$CONTROL_ROOT"
-          printf '%s\n' '# regular control' | sudo tee "$CONTROL_ROOT/etc/ld.so.conf" >/dev/null
-          cat >/tmp/state-control.json <<EOF
-          {"ociVersion":"1.0.2","id":"nct-control","status":"creating","pid":0,"bundle":"/tmp","root":"$CONTROL_ROOT"}
-          EOF
-          set +e
-          private_hook 10s "$HOOK" update-ldcache \
-            --ldconfig-path "$HOST_LDCONFIG" \
-            --container-spec /tmp/state-control.json \
-            >/tmp/control.stdout 2>/tmp/control.stderr
-          control_rc=$?
-          set -e
-          echo "CONTROL_EXIT_CODE=$control_rc"
-          cat /tmp/control.stdout || true
-          cat /tmp/control.stderr || true
-          if [[ "$control_rc" -eq 0 ]]; then
-            echo 'REGULAR_CONFIG_COMPLETION=CONFIRMED'
-          else
-            echo 'REGULAR_CONFIG_COMPLETION=NOT_CONFIRMED'
-            overall=1
-          fi
-          cleanup_root "$CONTROL_ROOT"
-
-          echo '=== dynamic-ldconfig primitive (non-default control) ==='
-          DYNAMIC_ROOT=/mnt/nct-v1202-dynamic-root
-          prepare_root "$DYNAMIC_ROOT"
-          sudo mkdir -p "$DYNAMIC_ROOT/cap-mount"
-          cat >/tmp/dynamic-ldconfig.c <<'EOF'
-          int main(void) { return 0; }
-          EOF
-          gcc -O2 -o /tmp/dynamic-ldconfig /tmp/dynamic-ldconfig.c
-          interp="$(readelf -l /tmp/dynamic-ldconfig | sed -n 's/.*Requesting program interpreter: \(.*\)]/\1/p')"
-          test -n "$interp"
-          sudo install -D -m 0755 "$(readlink -f "$interp")" "$DYNAMIC_ROOT$interp"
-          while IFS= read -r dep; do
-            test -n "$dep" || continue
-            sudo install -D -m 0755 "$(readlink -f "$dep")" "$DYNAMIC_ROOT$dep"
-          done < <(ldd /tmp/dynamic-ldconfig | awk '/=> \/.*\(/ {print $3} /^\/.+ \(/ {print $1}')
-          cat >/tmp/preload.c <<'EOF'
-          #define _GNU_SOURCE
-          #include <errno.h>
-          #include <fcntl.h>
-          #include <stdio.h>
-          #include <sys/mount.h>
-          #include <sys/types.h>
-          #include <unistd.h>
-          __attribute__((constructor)) static void preload_constructor(void) {
-              errno = 0;
-              int mount_rc = mount("tmpfs", "/cap-mount", "tmpfs", 0, "size=64k");
-              int saved_errno = errno;
-              int fd = open("/preload-canary", O_WRONLY | O_CREAT | O_TRUNC, 0644);
-              if (fd >= 0) {
-                  dprintf(fd, "uid=%ld euid=%ld mount_rc=%d errno=%d\n",
-                          (long)getuid(), (long)geteuid(), mount_rc, saved_errno);
-                  close(fd);
-              }
-          }
-          EOF
-          gcc -shared -fPIC -O2 -o /tmp/evil-preload.so /tmp/preload.c
-          sudo install -m 0755 /tmp/evil-preload.so "$DYNAMIC_ROOT/evil-preload.so"
-          printf '%s\n' /evil-preload.so | sudo tee "$DYNAMIC_ROOT/etc/ld.so.preload" >/dev/null
-          printf '%s\n' '# controlled regular file' | sudo tee "$DYNAMIC_ROOT/etc/ld.so.conf" >/dev/null
-          cat >/tmp/state-dynamic.json <<EOF
-          {"ociVersion":"1.0.2","id":"nct-dynamic","status":"creating","pid":0,"bundle":"/tmp","root":"$DYNAMIC_ROOT"}
-          EOF
-          set +e
-          private_hook 10s "$HOOK" update-ldcache \
-            --ldconfig-path /tmp/dynamic-ldconfig \
-            --container-spec /tmp/state-dynamic.json \
-            >/tmp/dynamic.stdout 2>/tmp/dynamic.stderr
-          dynamic_rc=$?
-          set -e
-          echo "DYNAMIC_EXIT_CODE=$dynamic_rc"
-          cat /tmp/dynamic.stdout || true
-          cat /tmp/dynamic.stderr || true
-          if sudo test -f "$DYNAMIC_ROOT/preload-canary"; then
-            sudo cat "$DYNAMIC_ROOT/preload-canary"
-            if sudo grep -q '^uid=0 euid=0 ' "$DYNAMIC_ROOT/preload-canary" && \
-               sudo grep -q 'mount_rc=0' "$DYNAMIC_ROOT/preload-canary"; then
-              echo 'DYNAMIC_PRELOAD_EXECUTION_WITH_CAP_SYS_ADMIN=CONFIRMED'
-            else
-              echo 'DYNAMIC_PRELOAD_EXECUTION_WITH_CAP_SYS_ADMIN=NOT_CONFIRMED'
+          rm -rf /tmp/ldconfig-matrix
+          mkdir -p /tmp/ldconfig-matrix
+          images=(
+            amazonlinux:2
+            amazonlinux:2023
+            mcr.microsoft.com/azurelinux/base/core:4.0
+            debian:11
+            centos:8
+            registry.access.redhat.com/ubi8/ubi:latest
+            registry.access.redhat.com/ubi9/ubi:latest
+            registry.access.redhat.com/ubi10/ubi:latest
+            ubuntu:22.04
+            ubuntu:24.04
+            ubuntu:26.04
+            rockylinux:9
+            opensuse/leap:15.6
+          )
+          paths=(
+            /sbin/ldconfig
+            /usr/sbin/ldconfig
+            /sbin/ldconfig.real
+            /usr/sbin/ldconfig.real
+            /usr/lib/x86_64-linux-gnu/glibc/ldconfig.real
+          )
+          dynamic=0
+          inspected=0
+          for image in "${images[@]}"; do
+            echo "=== PLATFORM_IMAGE $image ==="
+            safe="$(printf '%s' "$image" | tr '/:' '__')"
+            if ! docker pull "$image"; then
+              echo "PULL_FAILED $image"
+              continue
             fi
-          else
-            echo 'DYNAMIC_PRELOAD_EXECUTION=NOT_CONFIRMED'
-          fi
-          cleanup_root "$DYNAMIC_ROOT"
+            cid="$(docker create "$image")"
+            found=0
+            for p in "${paths[@]}"; do
+              out="/tmp/ldconfig-matrix/${safe}-$(printf '%s' "$p" | tr '/' '_')"
+              if docker cp "$cid:$p" "$out" 2>/dev/null; then
+                found=1
+                inspected=$((inspected + 1))
+                echo "PATH=$p"
+                sha256sum "$out"
+                file "$out"
+                magic="$(head -c4 "$out" | od -An -tx1 | tr -d ' \n')"
+                if [[ "$magic" == "7f454c46" ]]; then
+                  if readelf -l "$out" | grep -F 'Requesting program interpreter'; then
+                    echo "LINKAGE=DYNAMIC"
+                    dynamic=$((dynamic + 1))
+                  else
+                    echo "LINKAGE=NO_PT_INTERP"
+                  fi
+                else
+                  echo "NON_ELF_BEGIN"
+                  sed -n '1,24p' "$out" || true
+                  echo "NON_ELF_END"
+                fi
+              fi
+            done
+            docker rm -f "$cid" >/dev/null
+            if [[ "$found" -eq 0 ]]; then
+              echo "LDCONFIG_NOT_PRESENT"
+            fi
+          done
+          echo "INSPECTED_LDCONFIG_PATHS=$inspected"
+          echo "DYNAMIC_LDCONFIG_PATHS=$dynamic"
 
-          exit "$overall"
+      - name: Validate FIFO in an authentic runc createContainer lifecycle
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          WORK=/tmp/nct-runc-lifecycle
+          STATE=/tmp/nct-runc-state
+          MAL="$WORK/malicious"
+          CONTROL="$WORK/control"
+          sudo rm -rf "$WORK" "$STATE"
+          mkdir -p "$MAL/rootfs" "$CONTROL/rootfs" "$STATE"
+
+          docker pull ubuntu:26.04
+          cid="$(docker create ubuntu:26.04)"
+          docker export "$cid" | sudo tar -C "$MAL/rootfs" -xf -
+          docker rm -f "$cid" >/dev/null
+          sudo cp -a "$MAL/rootfs/." "$CONTROL/rootfs/"
+
+          sudo rm -f "$MAL/rootfs/etc/ld.so.conf"
+          sudo mkfifo "$MAL/rootfs/etc/ld.so.conf"
+          printf '%s\n' '# regular control' | sudo tee "$CONTROL/rootfs/etc/ld.so.conf" >/dev/null
+
+          make_spec() {
+            local bundle="$1"
+            (
+              cd "$bundle"
+              runc spec
+              jq --arg hook "$HOOK" '
+                .process.terminal = false |
+                .process.args = ["/bin/true"] |
+                .root.path = "rootfs" |
+                .root.readonly = false |
+                .hooks.createContainer = [{
+                  "path": $hook,
+                  "args": ["nvidia-cdi-hook", "update-ldcache", "--ldconfig-path", "/sbin/ldconfig"],
+                  "env": ["NVIDIA_CTK_DEBUG=true"]
+                }]
+              ' config.json > config.new.json
+              mv config.new.json config.json
+            )
+          }
+          make_spec "$MAL"
+          make_spec "$CONTROL"
+
+          echo '=== exact hook specification ==='
+          jq '.hooks.createContainer' "$MAL/config.json"
+          echo '=== malicious object type ==='
+          sudo stat -c 'mode=%F permissions=%A path=%n' "$MAL/rootfs/etc/ld.so.conf"
+
+          set +e
+          sudo timeout --signal=TERM --kill-after=2s 10s \
+            runc --root "$STATE" run --bundle "$MAL" nct-malicious \
+            >/tmp/nct-malicious.stdout 2>/tmp/nct-malicious.stderr &
+          malicious_wrapper=$!
+          sleep 3
+          if kill -0 "$malicious_wrapper" 2>/dev/null; then
+            echo 'MALICIOUS_RUNC_STILL_BLOCKED_AFTER_3S=CONFIRMED'
+            blocked=1
+          else
+            echo 'MALICIOUS_RUNC_STILL_BLOCKED_AFTER_3S=NOT_CONFIRMED'
+            blocked=0
+          fi
+
+          sudo timeout --signal=TERM --kill-after=2s 10s \
+            runc --root "$STATE" run --bundle "$CONTROL" nct-control \
+            >/tmp/nct-control.stdout 2>/tmp/nct-control.stderr
+          control_rc=$?
+          echo "CONCURRENT_CONTROL_EXIT_CODE=$control_rc"
+
+          docker run --rm --pull=never ubuntu:26.04 /bin/true
+          docker_rc=$?
+          echo "CONCURRENT_DOCKER_EXIT_CODE=$docker_rc"
+
+          wait "$malicious_wrapper"
+          malicious_rc=$?
+          set -e
+
+          echo "MALICIOUS_RUNC_EXIT_CODE=$malicious_rc"
+          echo '=== malicious stdout ==='
+          cat /tmp/nct-malicious.stdout || true
+          echo '=== malicious stderr ==='
+          cat /tmp/nct-malicious.stderr || true
+          echo '=== control stdout ==='
+          cat /tmp/nct-control.stdout || true
+          echo '=== control stderr ==='
+          cat /tmp/nct-control.stderr || true
+
+          sudo runc --root "$STATE" delete -f nct-malicious 2>/dev/null || true
+          sudo runc --root "$STATE" delete -f nct-control 2>/dev/null || true
+          sudo pkill -f '/tmp/nct-root/usr/bin/nvidia-cdi-hook update-ldcache' 2>/dev/null || true
+
+          test "$blocked" -eq 1
+          test "$control_rc" -eq 0
+          test "$docker_rc" -eq 0
+          if [[ "$malicious_rc" -ne 124 && "$malicious_rc" -ne 137 ]]; then
+            echo 'Expected timeout from malicious lifecycle was not observed' >&2
+            exit 1
+          fi
+          echo 'AUTHENTIC_RUNC_FIFO_BLOCK=CONFIRMED'
+          echo 'INDEPENDENT_RUNC_AND_DOCKER_PROGRESS_DURING_BLOCK=CONFIRMED'
