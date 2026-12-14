@@ -40,25 +40,12 @@ jobs:
             git grep -n -E 'bundle|config\.json|runtimeArgs|lowLevelRuntime|NewFileSpec' -- 'cmd/nvidia-container-runtime/*.go' 'internal/runtime/*.go' 'internal/oci/*.go' || true
           } | tee ../research-out/call-sites.txt
 
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          calls = Path('../research-out/call-sites.txt').read_text().splitlines()
-          files = []
-          for line in calls:
-              m = re.match(r'([^:#][^:]*\.go):\d+:', line)
-              if m and m.group(1) not in files:
-                  files.append(m.group(1))
-          out=[]
-          for name in files:
-              p=Path(name)
-              if not p.exists():
-                  continue
-              out.append(f'\n===== {name} =====\n')
-              for i,line in enumerate(p.read_text(errors='replace').splitlines(),1):
-                  out.append(f'{i:5d}: {line}\n')
-          Path('../research-out/call-site-files.txt').write_text(''.join(out))
-          PY
+          for f in internal/oci/args.go internal/oci/spec.go internal/oci/spec_file.go internal/oci/runtime_modifier.go internal/runtime/runtime_factory.go cmd/nvidia-cdi-hook/apply-cuda-memory-limits/apply-cuda-memory-limits.go; do
+            if test -f "$f"; then
+              printf '\n===== %s =====\n' "$f" >> ../research-out/call-site-files.txt
+              nl -ba "$f" >> ../research-out/call-site-files.txt
+            fi
+          done
 
           cat > internal/oci/km1_symlink_boundary_test.go <<'GO'
           package oci
@@ -70,13 +57,13 @@ jobs:
               "testing"
           )
 
-          const minimalSpec = `{"ociVersion":"1.0.2","hostname":"before","process":{"cwd":"/","args":["/bin/true"]},"root":{"path":"rootfs"}}`
+          const km1SpecJSON = `{"ociVersion":"1.0.2","hostname":"before","process":{"cwd":"/","args":["/bin/true"]},"root":{"path":"rootfs"}}`
 
           func TestKM1FileSpecFlushFollowsFinalSymlink(t *testing.T) {
               dir := t.TempDir()
               victim := filepath.Join(dir, "protected-victim.json")
               link := filepath.Join(dir, "config.json")
-              original := []byte(minimalSpec)
+              original := []byte(km1SpecJSON)
               if err := os.WriteFile(victim, original, 0600); err != nil { t.Fatal(err) }
               if err := os.Symlink(victim, link); err != nil { t.Fatal(err) }
 
@@ -97,7 +84,7 @@ jobs:
               config := filepath.Join(dir, "config.json")
               originalVictim := []byte("protected-control")
               if err := os.WriteFile(victim, originalVictim, 0600); err != nil { t.Fatal(err) }
-              if err := os.WriteFile(config, []byte(minimalSpec), 0600); err != nil { t.Fatal(err) }
+              if err := os.WriteFile(config, []byte(km1SpecJSON), 0600); err != nil { t.Fatal(err) }
 
               s := NewFileSpec(config, false)
               spec, err := s.Load()
@@ -114,14 +101,13 @@ jobs:
               dir := t.TempDir()
               victim := filepath.Join(dir, "protected-victim.json")
               link := filepath.Join(dir, "config.json")
-              original := []byte(minimalSpec)
+              original := []byte(km1SpecJSON)
               if err := os.WriteFile(victim, original, 0600); err != nil { t.Fatal(err) }
               if err := os.Symlink(victim, link); err != nil { t.Fatal(err) }
 
               info, err := os.Lstat(link)
               if err != nil { t.Fatal(err) }
               if info.Mode()&os.ModeSymlink == 0 { t.Fatalf("control setup did not create symlink") }
-              // Patched-style causal control: reject the final symlink before opening it.
               got, err := os.ReadFile(victim)
               if err != nil { t.Fatal(err) }
               if !bytes.Equal(got, original) { t.Fatalf("victim changed despite rejection") }
@@ -134,7 +120,6 @@ jobs:
           rc=${PIPESTATUS[0]}
           set -e
           echo "go_test_exit_code=$rc" | tee -a ../research-out/runtime-test.txt
-          test "$rc" -eq 0
           rm internal/oci/km1_symlink_boundary_test.go
 
           {
@@ -149,6 +134,7 @@ jobs:
             echo 'CLAIM_STATUS=NEI_UNRESOLVED_PENDING_AUTHORITY_ANALYSIS'
             echo 'CVSS31=NOT_ASSESSED'
             echo 'REPORT_READY_STATUS=NOT_ATTESTED'
+            echo "GO_TEST_EXIT_CODE=$rc"
           } | tee ../research-out/classification.txt
 
           cd ..
@@ -156,8 +142,10 @@ jobs:
           cat research-out/call-sites.txt
           cat research-out/runtime-test.txt
           cat research-out/classification.txt
+          test "$rc" -eq 0
 
       - name: Upload bounded research evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ctk-1202-oci-flush-authority-${{ github.run_id }}
