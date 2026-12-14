@@ -1,0 +1,136 @@
+{
+  "base_profile_controls_pass": true,
+  "base_profile_decision_summary": {
+    "attacker_triggered_callback": false,
+    "attacker_triggered_root_write": false,
+    "low_origin_root_callback_files": [],
+    "note": "Callback classification uses documented NSYS_SESSION_NAME because --run-as intentionally drops the arbitrary KM1_CASE variable.",
+    "root_invoker_run_as_callback_root_writes": [
+      "denied"
+    ],
+    "root_invoker_run_as_callback_uids": [
+      1002
+    ],
+    "root_invoker_run_as_target_uids": [
+      1002
+    ]
+  },
+  "base_profile_matrix_valid": true,
+  "base_profile_result_commit": "ae052f8",
+  "callback_events": [],
+  "commands": {
+    "lifecycle-first-stop": {
+      "callback_count_after": 0,
+      "callback_count_before": 0,
+      "callback_delta": 0,
+      "label": "lifecycle-first-stop",
+      "rc": 0,
+      "root_line_delta": 0,
+      "root_lines_after": 0,
+      "root_lines_before": 0
+    },
+    "lifecycle-launch": {
+      "callback_count_after": 0,
+      "callback_count_before": 0,
+      "callback_delta": 0,
+      "label": "lifecycle-launch",
+      "rc": 1,
+      "root_line_delta": 0,
+      "root_lines_after": 0,
+      "root_lines_before": 0
+    },
+    "lifecycle-restart": {
+      "callback_count_after": 0,
+      "callback_count_before": 0,
+      "callback_delta": 0,
+      "label": "lifecycle-restart",
+      "rc": 0,
+      "root_line_delta": 0,
+      "root_lines_after": 0,
+      "root_lines_before": 0
+    },
+    "lifecycle-second-stop": {
+      "callback_count_after": 0,
+      "callback_count_before": 0,
+      "callback_delta": 0,
+      "label": "lifecycle-second-stop",
+      "rc": 0,
+      "root_line_delta": 0,
+      "root_lines_after": 0,
+      "root_lines_before": 0
+    },
+    "lifecycle-shutdown": {
+      "callback_count_after": 0,
+      "callback_count_before": 0,
+      "callback_delta": 0,
+      "label": "lifecycle-shutdown",
+      "rc": 1,
+      "root_line_delta": 0,
+      "root_lines_after": 0,
+      "root_lines_before": 0
+    },
+    "lifecycle-start": {
+      "callback_count_after": 0,
+      "callback_count_before": 0,
+      "callback_delta": 0,
+      "label": "lifecycle-start",
+      "rc": 0,
+      "root_line_delta": 0,
+      "root_lines_after": 0,
+      "root_lines_before": 0
+    }
+  },
+  "decision_summary": {
+    "collection_start_callback_count": 0,
+    "cross_user_authorization_tests_credited": false,
+    "interactive_callback_root_writes": [],
+    "interactive_callback_uids": [],
+    "interactive_session_owner_uid": 0,
+    "note": "The interactive sequence follows the official start + launch + stop lifecycle. Cross-user session authorization is excluded because it was separately closed as NOT_QUALIFIED.",
+    "report_paths": [],
+    "report_ready_callback_count": 0,
+    "root_invoker_run_as_callback_root_writes": [
+      "denied"
+    ],
+    "root_invoker_run_as_callback_uids": [
+      1002
+    ],
+    "root_invoker_run_as_target_uids": [
+      1002
+    ]
+  },
+  "instruction_version": "v2.0-KM1",
+  "interactive_lifecycle_gates": {
+    "base_identity_matches_current_release": true,
+    "base_profile_matrix_safe": true,
+    "callback_commands_reused_across_cycles": false,
+    "interactive_callbacks_execute_as_session_owner_root": false,
+    "lifecycle_commands_completed": false,
+    "report_paths_distinct": false,
+    "target_launched_as_session_owner_root": false,
+    "two_collection_start_callbacks_observed": false,
+    "two_report_ready_callbacks_observed": false
+  },
+  "interactive_lifecycle_valid": false,
+  "product_identity": {
+    "binary_build_id": "772bcb89587e3b9dfefa9dc2ce7dc6d6214e9413",
+    "binary_path": "/tmp/nsys-2026.6.1-callback-v3-extracted/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys",
+    "binary_sha256": "d4cf2ebc13b2f5d3e2c95e60af5dbec24bbaed667de18d98b6424c98f5db9186",
+    "binary_size": 93865152,
+    "captured_utc": "2026-12-14T17:52:53Z",
+    "deb_sha256": "3455b6832266542fcf3b5a4c60a3abcdd1340444c7307c9ad20731efbeb0686a",
+    "deb_size": 232894230,
+    "package_architecture": "amd64",
+    "package_name": "nsight-systems-cli-2026.6.1",
+    "package_version": "2026.6.1.251-266139333969v0",
+    "schema": "nsys-package-identity-km1/v3",
+    "source_url": "https://developer.nvidia.com/downloads/assets/tools/secure/nsight-systems/2026_6/nsightsystems-linux-cli-public-2026.6.1.251-39333969.deb",
+    "version_output": "NVIDIA Nsight Systems version 2026.6.1.251-266139333969v0"
+  },
+  "promotion_status": "NOT_PROMOTED",
+  "report_folder_created": false,
+  "schema": "nsys-callback-authority-km1/v3",
+  "scope_changed_observed": false,
+  "target_events": [],
+  "verdict": "HARNESS_INCOMPLETE_OR_INVALID"
+}
