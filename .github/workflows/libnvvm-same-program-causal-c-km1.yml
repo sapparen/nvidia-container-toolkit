@@ -1,0 +1,207 @@
+name: libNVVM same-program causal C KM1
+
+on:
+  push:
+    branches:
+      - research-libnvvm-13.5.79-same-program-causal-c-km1-20261214
+    paths-ignore:
+      - research/libnvvm_same_program_concurrency_km1/evidence/C_CAUSAL_RESULT.json
+      - research/libnvvm_same_program_concurrency_km1/evidence/C_GDB_BACKTRACE.txt
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: libnvvm-same-program-causal-c-km1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  causal-c:
+    name: Validate C-only same-program heap corruption
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      EXPECTED_NVVM_VERSION: "13.5.79"
+      RESULT_PATH: research/libnvvm_same_program_concurrency_km1/evidence/C_CAUSAL_RESULT.json
+      GDB_LOG_PATH: research/libnvvm_same_program_concurrency_km1/evidence/C_GDB_BACKTRACE.txt
+      BUILD_DIR: /tmp/libnvvm-c-causal-build
+    steps:
+      - name: Check out isolated causal branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install exact NVIDIA libNVVM package
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/nvvm-wheel
+          mkdir -p /tmp/nvvm-wheel
+          python -m pip download \
+            --no-deps \
+            --only-binary=:all: \
+            --extra-index-url https://pypi.nvidia.com \
+            "nvidia-nvvm==${EXPECTED_NVVM_VERSION}" \
+            --dest /tmp/nvvm-wheel
+          WHEEL="$(find /tmp/nvvm-wheel -maxdepth 1 -type f -name '*.whl' -print -quit)"
+          test -n "$WHEEL"
+          python -m pip install --no-deps "$WHEEL"
+          {
+            echo "NVVM_WHEEL=$WHEEL"
+            echo "NVVM_WHEEL_SHA256=$(sha256sum "$WHEEL" | awk '{print $1}')"
+          } >> "$GITHUB_ENV"
+
+      - name: Locate and identify exact libNVVM
+        shell: bash
+        run: |
+          set -euo pipefail
+          LIB="$(python - <<'PY'
+          import glob
+          import os
+          import site
+
+          candidates = []
+          for root in list(site.getsitepackages()) + [site.getusersitepackages()]:
+              candidates.extend(glob.glob(os.path.join(root, "**", "libnvvm.so*"), recursive=True))
+          resolved = sorted({os.path.realpath(path) for path in candidates if os.path.isfile(path)})
+          if not resolved:
+              raise SystemExit("No libnvvm.so artifact found")
+          exact = [path for path in resolved if path.endswith("libnvvm.so.4.0.0")]
+          print((exact or resolved)[0])
+          PY
+          )"
+          PACKAGE_VERSION="$(python -c 'import importlib.metadata as m; print(m.version("nvidia-nvvm"))')"
+          LIB_SHA="$(sha256sum "$LIB" | awk '{print $1}')"
+          BUILD_ID="$(readelf -n "$LIB" | awk '/Build ID/{print $3; exit}')"
+          test "$PACKAGE_VERSION" = "$EXPECTED_NVVM_VERSION"
+          test -n "$BUILD_ID"
+          {
+            echo "LIBNVVM_PATH=$LIB"
+            echo "NVVM_PACKAGE_VERSION=$PACKAGE_VERSION"
+            echo "NVVM_LIB_SHA256=$LIB_SHA"
+            echo "NVVM_BUILD_ID=$BUILD_ID"
+            echo "LD_LIBRARY_PATH=$(dirname "$LIB"):${LD_LIBRARY_PATH:-}"
+          } >> "$GITHUB_ENV"
+          printf 'package=%s\nlibrary=%s\nsha256=%s\nbuild_id=%s\nwheel_sha256=%s\n' \
+            "$PACKAGE_VERSION" "$LIB" "$LIB_SHA" "$BUILD_ID" "$NVVM_WHEEL_SHA256"
+          ldd "$LIB"
+
+      - name: Compile normal and sanitizer C reproducers
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf "$BUILD_DIR"
+          mkdir -p "$BUILD_DIR"
+          SOURCE=research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c
+          gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -O2 -g -pthread \
+            "$SOURCE" -ldl -o "$BUILD_DIR/c_same_program_repro"
+          gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -O1 -g \
+            -fno-omit-frame-pointer -fsanitize=address,undefined -pthread \
+            "$SOURCE" -ldl -o "$BUILD_DIR/c_same_program_repro_asan"
+          sha256sum "$SOURCE" "$BUILD_DIR/c_same_program_repro" \
+            "$BUILD_DIR/c_same_program_repro_asan"
+          file "$BUILD_DIR/c_same_program_repro" "$BUILD_DIR/c_same_program_repro_asan"
+
+      - name: Run C-only causal control matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$(dirname "$RESULT_PATH")"
+          rm -f "$RESULT_PATH" "$GDB_LOG_PATH"
+          timeout 30m python \
+            research/libnvvm_same_program_concurrency_km1/run_c_causal_matrix.py \
+            --library "$LIBNVVM_PATH" \
+            --normal "$BUILD_DIR/c_same_program_repro" \
+            --asan "$BUILD_DIR/c_same_program_repro_asan" \
+            --package-version "$NVVM_PACKAGE_VERSION" \
+            --output "$RESULT_PATH"
+          test -s "$RESULT_PATH"
+
+      - name: Capture native debugger backtrace for same-handle abort
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -u
+          mkdir -p "$(dirname "$GDB_LOG_PATH")"
+          if ! command -v gdb >/dev/null 2>&1; then
+            printf 'gdb unavailable on runner\n' > "$GDB_LOG_PATH"
+            exit 0
+          fi
+          set +e
+          timeout 5m gdb --batch \
+            -ex 'set pagination off' \
+            -ex 'set confirm off' \
+            -ex 'set env MALLOC_CHECK_ 3' \
+            -ex 'set env MALLOC_PERTURB_ 117' \
+            -ex 'run' \
+            -ex 'thread apply all bt full' \
+            --args "$BUILD_DIR/c_same_program_repro" \
+              "$LIBNVVM_PATH" same-compile 8 30 \
+            > "$GDB_LOG_PATH" 2>&1
+          RC=$?
+          set -e
+          printf '\nGDB_WRAPPER_RC=%s\n' "$RC" >> "$GDB_LOG_PATH"
+          test -s "$GDB_LOG_PATH"
+          tail -n 250 "$GDB_LOG_PATH"
+
+      - name: Upload immutable causal evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-same-program-causal-c-km1-${{ github.run_id }}
+          path: |
+            research/libnvvm_same_program_concurrency_km1/evidence/C_CAUSAL_RESULT.json
+            research/libnvvm_same_program_concurrency_km1/evidence/C_GDB_BACKTRACE.txt
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Commit compact causal evidence
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$RESULT_PATH" || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$RESULT_PATH"
+          if test -s "$GDB_LOG_PATH"; then
+            git add "$GDB_LOG_PATH"
+          fi
+          git diff --cached --quiet && exit 0
+          git commit -m "research: record C-only libNVVM causal evidence"
+          git push
+
+      - name: Enforce identity and control gates
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$RESULT_PATH"
+          python - <<'PY'
+          import json
+          import os
+
+          with open(os.environ["RESULT_PATH"], "r", encoding="utf-8") as handle:
+              result = json.load(handle)
+          summary = {
+              "verdict": result.get("verdict"),
+              "product_identity": result.get("product_identity"),
+              "controls_pass": result.get("controls_pass"),
+              "technical_candidates": result.get("technical_candidates"),
+              "assessments": result.get("assessments"),
+          }
+          print(json.dumps(summary, indent=2, sort_keys=True))
+          invalid = result.get("verdict") in {
+              "PRODUCT_IDENTITY_MISMATCH",
+              "CONTROL_FAILURE_HARNESS_INVALID",
+          }
+          raise SystemExit(1 if invalid else 0)
+          PY
