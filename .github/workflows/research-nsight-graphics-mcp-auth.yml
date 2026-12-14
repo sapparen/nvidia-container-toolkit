@@ -1,0 +1,234 @@
+name: Research Nsight Graphics MCP auth boundary
+
+on:
+  push:
+    branches:
+      - research/nsight-graphics-mcp-auth-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PKG_URL: https://developer.nvidia.com/downloads/assets/tools/secure/nsight-graphics/2026_4_1/linux_x64/nvidia_nsight_graphics_2026.4.1.26327-linux_x64.deb
+      PKG_SHA256: 2b3ff6f3fa603104242dade94a2ee7ced6a280a09c0fa4e249fc949bdb360613
+    steps:
+      - name: Download exact released package and extract MCP surface
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p out/package out/docs out/cases root
+          printf 'started_utc=%s\n' "$(date -u +%FT%TZ)" > out/runtime.txt
+          uname -a >> out/runtime.txt
+          id >> out/runtime.txt
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 --max-time 1200 \
+            --output package.deb "$PKG_URL"
+          printf '%s  package.deb\n' "$PKG_SHA256" | sha256sum -c - | tee out/package/sha256-check.txt
+          stat -c 'size=%s mode=%a uid=%u gid=%g' package.deb | tee out/package/stat.txt
+          dpkg-deb -I package.deb > out/package/control.txt
+          dpkg-deb -x package.deb root
+
+          base="$(find root/opt/nvidia -type f -path '*/host/linux-desktop-nomad-x64/ngfx-mcp' -printf '%h\n' | head -n1)"
+          test -n "$base"
+          printf '%s\n' "$base" > out/package/base-path.txt
+          printf '%s\n' "$base/ngfx-mcp" > out/package/wrapper-path.txt
+          printf '%s\n' "$base/ngfx-mcp.bin" > out/package/binary-path.txt
+          sha256sum "$base/ngfx-mcp" "$base/ngfx-mcp.bin" > out/package/component-sha256.txt
+          stat -c '%n size=%s mode=%a uid=%u gid=%g' "$base/ngfx-mcp" "$base/ngfx-mcp.bin" > out/package/component-stat.txt
+          file "$base/ngfx-mcp" "$base/ngfx-mcp.bin" > out/package/component-file.txt
+          sed -n '1,240p' "$base/ngfx-mcp" > out/package/ngfx-mcp-wrapper.txt
+          ldd "$base/ngfx-mcp.bin" > out/package/ldd.txt 2>&1 || true
+          readelf -W -l -d "$base/ngfx-mcp.bin" > out/package/readelf.txt 2>&1 || true
+
+          docs="$base/docs/ngfx-mcp"
+          if [[ -d "$docs" ]]; then
+            cp -a "$docs"/. out/docs/
+          fi
+          find out/docs -type f -printf '%P\t%s\n' | sort > out/docs-manifest.tsv
+
+          set +e
+          timeout 25s "$base/ngfx-mcp" --help > out/help.stdout.txt 2> out/help.stderr.txt
+          printf '%s\n' "$?" > out/help.rc.txt
+          timeout 25s "$base/ngfx-mcp" --version > out/version.stdout.txt 2> out/version.stderr.txt
+          printf '%s\n' "$?" > out/version.rc.txt
+          set -e
+
+          printf '%s\n' "$base" > /tmp/ngfx-base
+
+      - name: Exercise fail-closed token validation and loopback HTTP authentication
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          base="$(cat /tmp/ngfx-base)"
+          bin="$base/ngfx-mcp"
+          mkdir -p out/cases auth
+          umask 077
+          good='0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+          bad='fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210'
+          printf '%s\n' "$good" > auth/valid.secret
+          printf '%s' "$good" > auth/valid-no-newline.secret
+          printf '%s\r\n' "$good" > auth/valid-crlf.secret
+          printf '%s\n' "${good^^}" > auth/uppercase.secret
+          printf '%s\n' "${good:0:63}" > auth/short.secret
+          printf '%sX\n' "$good" > auth/trailing.secret
+          printf '{"token":"%s"}\n' "$good" > auth/json.secret
+          cp auth/valid.secret auth/mode644.secret
+          chmod 0644 auth/mode644.secret
+          ln auth/valid.secret auth/hardlink.secret
+          ln -s valid.secret auth/symlink.secret
+          mkdir auth/directory.secret
+          stat -c '%n type=%F mode=%a uid=%u gid=%g links=%h' auth/* > out/token-fixtures.txt
+
+          run_reject() {
+            local name="$1"; shift
+            set +e
+            timeout 10s "$bin" --profile workflow "$@" >"out/cases/${name}.stdout" 2>"out/cases/${name}.stderr"
+            local rc=$?
+            set -e
+            printf '%s\n' "$rc" >"out/cases/${name}.rc"
+            ss -H -ltnp >"out/cases/${name}.ss" 2>&1 || true
+          }
+
+          run_reject no-auth
+          run_reject uppercase --auth-token-file "$PWD/auth/uppercase.secret"
+          run_reject short --auth-token-file "$PWD/auth/short.secret"
+          run_reject trailing --auth-token-file "$PWD/auth/trailing.secret"
+          run_reject json --auth-token-file "$PWD/auth/json.secret"
+          run_reject mode644 --auth-token-file "$PWD/auth/mode644.secret"
+          run_reject symlink --auth-token-file "$PWD/auth/symlink.secret"
+          run_reject directory --auth-token-file "$PWD/auth/directory.secret"
+
+          start_server() {
+            local name="$1"; shift
+            : >"out/cases/${name}.stdout"
+            : >"out/cases/${name}.stderr"
+            "$bin" --profile workflow "$@" >"out/cases/${name}.stdout" 2>"out/cases/${name}.stderr" &
+            server_launcher=$!
+            printf '%s\n' "$server_launcher" >"out/cases/${name}.launcher-pid"
+            for _ in $(seq 1 80); do
+              ss -H -ltnp >"out/cases/${name}.ss" 2>&1 || true
+              if grep -Eqi 'ngfx-mcp|pid=' "out/cases/${name}.ss" && kill -0 "$server_launcher" 2>/dev/null; then
+                if grep -Eqi 'ngfx-mcp' "out/cases/${name}.ss"; then break; fi
+              fi
+              if ! kill -0 "$server_launcher" 2>/dev/null; then break; fi
+              sleep 0.25
+            done
+            ps -efww >"out/cases/${name}.ps"
+            pgrep -af 'ngfx-mcp' >"out/cases/${name}.pgrep" || true
+            ss -H -ltnp >"out/cases/${name}.ss" 2>&1 || true
+          }
+
+          stop_server() {
+            local name="$1"
+            pkill -TERM -f "$base/ngfx-mcp.bin" 2>/dev/null || true
+            kill -TERM "${server_launcher:-0}" 2>/dev/null || true
+            sleep 1
+            pkill -KILL -f "$base/ngfx-mcp.bin" 2>/dev/null || true
+            kill -KILL "${server_launcher:-0}" 2>/dev/null || true
+            wait "${server_launcher:-0}" 2>/dev/null || true
+            printf 'stopped_utc=%s\n' "$(date -u +%FT%TZ)" >>"out/cases/${name}.lifecycle"
+          }
+          trap 'pkill -KILL -f "$base/ngfx-mcp.bin" 2>/dev/null || true' EXIT
+
+          start_server valid --auth-token-file "$PWD/auth/valid.secret"
+          printf 'started_utc=%s\n' "$(date -u +%FT%TZ)" > out/cases/valid.lifecycle
+          python3 - <<'PY'
+          import json, pathlib, re, subprocess
+          out = pathlib.Path('out/cases')
+          good = '0123456789abcdef' * 4
+          bad = 'fedcba9876543210' * 4
+          ss = (out/'valid.ss').read_text(errors='replace')
+          lines = [ln for ln in ss.splitlines() if 'ngfx-mcp' in ln.lower()]
+          ports = []
+          for ln in lines:
+              m = re.search(r'(?:\]|:)(\d+)\s+', ln)
+              if m:
+                  ports.append(int(m.group(1)))
+          stderr = (out/'valid.stderr').read_text(errors='replace')
+          for m in re.finditer(r'(?:127\.0\.0\.1|0\.0\.0\.0|\[::1\]|\[::\]|localhost):([0-9]{2,5})', stderr):
+              ports.append(int(m.group(1)))
+          ports = sorted(set(p for p in ports if 0 < p < 65536))
+          (out/'valid.ports.txt').write_text('\n'.join(map(str, ports)) + ('\n' if ports else ''))
+          payload = json.dumps({
+              'jsonrpc':'2.0','id':1,'method':'initialize',
+              'params':{'protocolVersion':'2025-03-26','capabilities':{},'clientInfo':{'name':'km1-probe','version':'1'}}
+          })
+          paths = ['/', '/mcp', '/server/discover', '/health', '/healthz']
+          cases = {
+              'none': [],
+              'wrong': ['-H', f'Authorization: Bearer {bad}'],
+              'prefix63': ['-H', f'Authorization: Bearer {good[:63]}'],
+              'uppercase': ['-H', f'Authorization: Bearer {good.upper()}'],
+              'basic': ['-H', f'Authorization: Basic {good}'],
+              'proxy_only': ['-H', f'Proxy-Authorization: Bearer {good}'],
+              'bearer_lowercase': ['-H', f'Authorization: bearer {good}'],
+              'bearer_extra_space': ['-H', f'Authorization: Bearer  {good}'],
+              'duplicate_bad_good': ['-H', f'Authorization: Bearer {bad}', '-H', f'Authorization: Bearer {good}'],
+              'duplicate_good_bad': ['-H', f'Authorization: Bearer {good}', '-H', f'Authorization: Bearer {bad}'],
+              'correct': ['-H', f'Authorization: Bearer {good}'],
+          }
+          rows=[]
+          for port in ports:
+              for path in paths:
+                  url=f'http://127.0.0.1:{port}{path}'
+                  for name, hdrs in cases.items():
+                      dest=out/f'valid.http.{port}.{path.strip("/").replace("/","_") or "root"}.{name}.txt'
+                      cmd=['curl','--silent','--show-error','--include','--max-time','4','--request','POST',
+                           '-H','Content-Type: application/json','-H','Accept: application/json, text/event-stream',
+                           *hdrs,'--data-binary',payload,url]
+                      p=subprocess.run(cmd,text=True,capture_output=True)
+                      dest.write_text(p.stdout+'\n[CURL_STDERR]\n'+p.stderr)
+                      status=''
+                      m=re.match(r'HTTP/\S+\s+(\d+)',p.stdout)
+                      if m: status=m.group(1)
+                      rows.append((port,path,name,p.returncode,status,len(p.stdout)))
+          with (out/'valid.http-matrix.tsv').open('w') as f:
+              f.write('port\tpath\tcase\tcurl_rc\thttp_status\tresponse_bytes\n')
+              for row in rows: f.write('\t'.join(map(str,row))+'\n')
+          PY
+          stop_server valid
+
+          start_server hardlink --auth-token-file "$PWD/auth/hardlink.secret"
+          printf 'started_utc=%s\n' "$(date -u +%FT%TZ)" > out/cases/hardlink.lifecycle
+          sleep 1
+          stop_server hardlink
+
+          start_server crlf --auth-token-file "$PWD/auth/valid-crlf.secret"
+          printf 'started_utc=%s\n' "$(date -u +%FT%TZ)" > out/cases/crlf.lifecycle
+          sleep 1
+          stop_server crlf
+
+          start_server no-newline --auth-token-file "$PWD/auth/valid-no-newline.secret"
+          printf 'started_utc=%s\n' "$(date -u +%FT%TZ)" > out/cases/no-newline.lifecycle
+          sleep 1
+          stop_server no-newline
+
+          start_server explicit-unauth --allow-unauthenticated
+          printf 'started_utc=%s\n' "$(date -u +%FT%TZ)" > out/cases/explicit-unauth.lifecycle
+          sleep 1
+          stop_server explicit-unauth
+
+          if command -v strace >/dev/null 2>&1; then
+            set +e
+            timeout 8s strace -ff -s 256 -o out/cases/symlink.strace \
+              -e trace=openat,openat2,newfstatat,statx,read,readlink,readlinkat \
+              "$bin" --profile workflow --auth-token-file "$PWD/auth/symlink.secret" \
+              >out/cases/symlink-strace.stdout 2>out/cases/symlink-strace.stderr
+            printf '%s\n' "$?" > out/cases/symlink-strace.rc
+            set -e
+          fi
+
+          find out -type f -print0 | sort -z | xargs -0 sha256sum > out/EVIDENCE_SHA256SUMS.txt
+          printf 'completed_utc=%s\n' "$(date -u +%FT%TZ)" >> out/runtime.txt
+
+      - name: Upload bounded evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsight-graphics-2026.4.1-mcp-auth-discovery
+          path: out
+          if-no-files-found: error
+          retention-days: 14
