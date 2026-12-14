@@ -1,0 +1,71 @@
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libAgentAPI.so =====
+timeout: the monitored command dumped core
+LISTENERS_BEFORE
+udp UNCONN 0      0           127.0.0.54:53  0.0.0.0:*
+udp UNCONN 0      0        127.0.0.53%lo:53  0.0.0.0:*
+udp UNCONN 0      0      10.1.0.189%eth0:68  0.0.0.0:*
+udp UNCONN 0      0            127.0.0.1:323 0.0.0.0:*
+udp UNCONN 0      0                [::1]:323    [::]:*
+tcp LISTEN 0      4096           0.0.0.0:22  0.0.0.0:*
+tcp LISTEN 0      4096     127.0.0.53%lo:53  0.0.0.0:*
+tcp LISTEN 0      4096        127.0.0.54:53  0.0.0.0:*
+tcp LISTEN 0      4096              [::]:22     [::]:*
+LISTENERS_AFTER
+udp UNCONN 0      0           127.0.0.54:53  0.0.0.0:*
+udp UNCONN 0      0        127.0.0.53%lo:53  0.0.0.0:*
+udp UNCONN 0      0      10.1.0.189%eth0:68  0.0.0.0:*
+udp UNCONN 0      0            127.0.0.1:323 0.0.0.0:*
+udp UNCONN 0      0                [::1]:323    [::]:*
+tcp LISTEN 0      4096           0.0.0.0:22  0.0.0.0:*
+tcp LISTEN 0      4096     127.0.0.53%lo:53  0.0.0.0:*
+tcp LISTEN 0      4096        127.0.0.54:53  0.0.0.0:*
+tcp LISTEN 0      4096              [::]:22     [::]:*
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys =====
+NVIDIA Nsight Systems version 2026.6.1.251-266139333969v0
+LISTENERS_BEFORE
+udp UNCONN 0      0           127.0.0.54:53  0.0.0.0:*
+udp UNCONN 0      0        127.0.0.53%lo:53  0.0.0.0:*
+udp UNCONN 0      0      10.1.0.189%eth0:68  0.0.0.0:*
+udp UNCONN 0      0            127.0.0.1:323 0.0.0.0:*
+udp UNCONN 0      0                [::1]:323    [::]:*
+tcp LISTEN 0      4096           0.0.0.0:22  0.0.0.0:*
+tcp LISTEN 0      4096     127.0.0.53%lo:53  0.0.0.0:*
+tcp LISTEN 0      4096        127.0.0.54:53  0.0.0.0:*
+tcp LISTEN 0      4096              [::]:22     [::]:*
+LISTENERS_AFTER
+udp UNCONN 0      0           127.0.0.54:53  0.0.0.0:*
+udp UNCONN 0      0        127.0.0.53%lo:53  0.0.0.0:*
+udp UNCONN 0      0      10.1.0.189%eth0:68  0.0.0.0:*
+udp UNCONN 0      0            127.0.0.1:323 0.0.0.0:*
+udp UNCONN 0      0                [::1]:323    [::]:*
+tcp LISTEN 0      4096           0.0.0.0:22  0.0.0.0:*
+tcp LISTEN 0      4096     127.0.0.53%lo:53  0.0.0.0:*
+tcp LISTEN 0      4096        127.0.0.54:53  0.0.0.0:*
+tcp LISTEN 0      4096              [::]:22     [::]:*
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys-launcher =====
+USAGE: nsys-launcher <LaunchInfoFile> <SocketFD>
+    <LaunchInfoFile>   Path to file containing a serialized `ProcessLauncher::LaunchInfo` object.
+    <SocketFD>         Local socket used to resume the application.
+LISTENERS_BEFORE
+udp UNCONN 0      0           127.0.0.54:53  0.0.0.0:*
+udp UNCONN 0      0        127.0.0.53%lo:53  0.0.0.0:*
+udp UNCONN 0      0      10.1.0.189%eth0:68  0.0.0.0:*
+udp UNCONN 0      0            127.0.0.1:323 0.0.0.0:*
+udp UNCONN 0      0                [::1]:323    [::]:*
+tcp LISTEN 0      4096           0.0.0.0:22  0.0.0.0:*
+tcp LISTEN 0      4096     127.0.0.53%lo:53  0.0.0.0:*
+tcp LISTEN 0      4096        127.0.0.54:53  0.0.0.0:*
+tcp LISTEN 0      4096              [::]:22     [::]:*
+LISTENERS_AFTER
+udp UNCONN 0      0           127.0.0.54:53  0.0.0.0:*
+udp UNCONN 0      0        127.0.0.53%lo:53  0.0.0.0:*
+udp UNCONN 0      0      10.1.0.189%eth0:68  0.0.0.0:*
+udp UNCONN 0      0            127.0.0.1:323 0.0.0.0:*
+udp UNCONN 0      0                [::1]:323    [::]:*
+tcp LISTEN 0      4096           0.0.0.0:22  0.0.0.0:*
+tcp LISTEN 0      4096     127.0.0.53%lo:53  0.0.0.0:*
+tcp LISTEN 0      4096        127.0.0.54:53  0.0.0.0:*
+tcp LISTEN 0      4096              [::]:22     [::]:*

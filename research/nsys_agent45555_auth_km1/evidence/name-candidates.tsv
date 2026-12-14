@@ -1,0 +1,16 @@
+-rw-r--r--	16578	/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/python/lib/python3.12/site-packages/pip/_internal/index/collector.py
+-rw-r--r--	22060	/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/python/lib/python3.12/site-packages/pip/_internal/index/__pycache__/collector.cpython-312.pyc
+-rw-r--r--	2273	/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/python/packages/NsysServer_pb2.py
+-rw-r--r--	36822	/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/python/lib/python3.12/xmlrpc/server.py
+-rw-r--r--	48531	/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/python/lib/python3.12/http/server.py
+-rw-r--r--	5171	/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/python/lib/python3.12/wsgiref/simple_server.py
+-rw-r--r--	8076	/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsysdk/include/nsysdk/details/nsysdkImplCollector_v1.h
+-rw-r--r--	8259	/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsysdk/include/nsysdk/collector.h
+-rwxr-xr-x	1039384	/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libSshClient.so
+-rwxr-xr-x	1695488	/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libAgentAPI.so
+-rwxr-xr-x	2976744	/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libprotobuf-shared.so
+-rwxr-xr-x	467496	/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libProtobufCommClient.so
+-rwxr-xr-x	568152	/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libssh.so
+-rwxr-xr-x	63160	/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libProtobufCommProto.so
+-rwxr-xr-x	808696	/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libProtobufComm.so
+-rwxr-xr-x	8264704	/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/CollectX/counters_collector

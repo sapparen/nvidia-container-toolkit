@@ -1,0 +1,17 @@
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/documentation/UserGuide/index.html
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/documentation/searchindex.js
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libAgentAPI.so
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libAnalysis.so
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libAnalysisData.so
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libEventHandler.so
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libProtobufComm.so
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libProtobufCommClient.so
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libProtobufCommProto.so
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libSessionState.so
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libSshClient.so
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libStreamSections.so
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libSymbolAnalyzer.so
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/eBPF/vmlinux.h
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjection64.so
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/python/lib/python3.12/ssl.py

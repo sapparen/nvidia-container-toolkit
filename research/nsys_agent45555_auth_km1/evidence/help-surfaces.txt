@@ -1,0 +1,70 @@
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libAgentAPI.so =====
+timeout: the monitored command dumped core
+timeout: the monitored command dumped core
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys =====
+ usage: nsys [--version] [--help] <command> [<args>] [application] [<application args>]
+
+ The most commonly used nsys commands are:
+	profile       Run an application and capture its profile into a nsys-rep file.
+	launch        Launch an application ready to be profiled.
+	start         Start a profiling session.
+	stop          Stop a profiling session and capture its profile into a nsys-rep file.
+	cancel        Cancel a profiling session and discard any collected data.
+	service       Launch the Nsight Systems data service.
+	stats         Generate statistics from an existing nsys-rep or SQLite file.
+	status        Provide current status of CLI or the collection environment.
+	shutdown      Disconnect launched processes from the profiler and shutdown the profiler.
+	sessions list List active sessions.
+	finalize      Finalize previously deferred collections.
+	export        Export .nsys-rep file into another format.
+	analyze       Identify optimization opportunities in a nsys-rep or SQLITE file.
+	recipe        Run a recipe for multi-node analysis.
+	survey        Summarize the contents of an existing nsys-rep file.
+	query         Run bounded SQL over a report or recipe output.
+	docs          Search the installed documentation.
+	import        Create an .nsys-rep file from a .qdstrm file.
+ Use 'nsys --help <command>' for more information about a specific command.
+
+ To run a basic profiling session:   nsys profile ./my-application
+ For more details see "Profiling from the CLI" at https://docs.nvidia.com/nsight-systems
+
+ See the Installation Guide to install the nsight-systems skill in your
+ agent's personal skills folder.
+ usage: nsys [--version] [--help] <command> [<args>] [application] [<application args>]
+
+ The most commonly used nsys commands are:
+	profile       Run an application and capture its profile into a nsys-rep file.
+	launch        Launch an application ready to be profiled.
+	start         Start a profiling session.
+	stop          Stop a profiling session and capture its profile into a nsys-rep file.
+	cancel        Cancel a profiling session and discard any collected data.
+	service       Launch the Nsight Systems data service.
+	stats         Generate statistics from an existing nsys-rep or SQLite file.
+	status        Provide current status of CLI or the collection environment.
+	shutdown      Disconnect launched processes from the profiler and shutdown the profiler.
+	sessions list List active sessions.
+	finalize      Finalize previously deferred collections.
+	export        Export .nsys-rep file into another format.
+	analyze       Identify optimization opportunities in a nsys-rep or SQLITE file.
+	recipe        Run a recipe for multi-node analysis.
+	survey        Summarize the contents of an existing nsys-rep file.
+	query         Run bounded SQL over a report or recipe output.
+	docs          Search the installed documentation.
+	import        Create an .nsys-rep file from a .qdstrm file.
+ Use 'nsys --help <command>' for more information about a specific command.
+
+ To run a basic profiling session:   nsys profile ./my-application
+ For more details see "Profiling from the CLI" at https://docs.nvidia.com/nsight-systems
+
+ See the Installation Guide to install the nsight-systems skill in your
+ agent's personal skills folder.
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys-launcher =====
+USAGE: nsys-launcher <LaunchInfoFile> <SocketFD>
+    <LaunchInfoFile>   Path to file containing a serialized `ProcessLauncher::LaunchInfo` object.
+    <SocketFD>         Local socket used to resume the application.
+USAGE: nsys-launcher <LaunchInfoFile> <SocketFD>
+    <LaunchInfoFile>   Path to file containing a serialized `ProcessLauncher::LaunchInfo` object.
+    <SocketFD>         Local socket used to resume the application.

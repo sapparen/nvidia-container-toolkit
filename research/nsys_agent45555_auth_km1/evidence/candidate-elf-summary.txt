@@ -1,0 +1,1738 @@
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/documentation/UserGuide/index.html =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/documentation/UserGuide/index.html: HTML document, Unicode text, UTF-8 text, with very long lines (845)
+readelf: Error: Not an ELF file - it has the wrong magic bytes at the start
+readelf: Error: Not an ELF file - it has the wrong magic bytes at the start
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/documentation/searchindex.js =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/documentation/searchindex.js: ASCII text, with very long lines (65536), with no line terminators
+readelf: Error: Not an ELF file - it has the wrong magic bytes at the start
+readelf: Error: Not an ELF file - it has the wrong magic bytes at the start
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libAgentAPI.so =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libAgentAPI.so: ELF 64-bit LSB shared object, x86-64, version 1 (GNU/Linux), dynamically linked, BuildID[sha1]=45c4d0716c0cd721930cdcbaffd7f4970849e512, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 03 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - GNU
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          1693504 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         12
+  Size of section headers:           64 (bytes)
+  Number of section headers:         31
+  Section header string table index: 30
+
+Dynamic section at offset 0x19b360 contains 44 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libProtobufCommClient.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libProcessLauncher.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libProtobufComm.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libProtobufCommProto.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libCore.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libboost_filesystem.so.1.91.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [libnvlog.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libCommonProtoServices.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libprotobuf-shared.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libabsl-shared.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libboost_program_options.so.1.91.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000e (SONAME)             Library soname: [libAgentAPI.so]
+ 0x000000000000000c (INIT)               0x45000
+ 0x000000000000000d (FINI)               0x1444f0
+ 0x0000000000000019 (INIT_ARRAY)         0x18f5f0
+ 0x000000000000001b (INIT_ARRAYSZ)       168 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x18f698
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x308
+ 0x000000006ffffef5 (GNU_HASH)           0x2948
+ 0x0000000000000005 (STRTAB)             0xc800
+ 0x0000000000000006 (SYMTAB)             0x4370
+ 0x000000000000000a (STRSZ)              92834 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000003 (PLTGOT)             0x19bfe8
+ 0x0000000000000002 (PLTRELSZ)           12960 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x40e88
+ 0x0000000000000007 (RELA)               0x24040
+ 0x0000000000000008 (RELASZ)             118344 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x000000006ffffffe (VERNEED)            0x23db0
+ 0x000000006fffffff (VERNEEDNUM)         6
+ 0x000000006ffffff0 (VERSYM)             0x232a2
+ 0x000000006ffffff9 (RELACOUNT)          3374
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libProcessLauncher.so =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libProcessLauncher.so: ELF 64-bit LSB shared object, x86-64, version 1 (GNU/Linux), dynamically linked, BuildID[sha1]=0c79f2900054ffe3ee52ed4d75776c6587d3dfc1, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 03 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - GNU
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          671392 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         11
+  Size of section headers:           64 (bytes)
+  Number of section headers:         30
+  Section header string table index: 29
+
+Dynamic section at offset 0xa2968 contains 40 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libLinuxPerf.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libGpuInfo.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libboost_serialization.so.1.91.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [libCore.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libCommonProtoServices.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libprotobuf-shared.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libboost_filesystem.so.1.91.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x000000000000000e (SONAME)             Library soname: [libProcessLauncher.so]
+ 0x000000000000000f (RPATH)              Library rpath: [$ORIGIN]
+ 0x000000000000000c (INIT)               0x1e000
+ 0x000000000000000d (FINI)               0x80600
+ 0x0000000000000019 (INIT_ARRAY)         0x9b558
+ 0x000000000000001b (INIT_ARRAYSZ)       128 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x9b5d8
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x2d0
+ 0x000000006ffffef5 (GNU_HASH)           0x1428
+ 0x0000000000000005 (STRTAB)             0x5348
+ 0x0000000000000006 (SYMTAB)             0x1c40
+ 0x000000000000000a (STRSZ)              34344 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000003 (PLTGOT)             0xa2fe8
+ 0x0000000000000002 (PLTRELSZ)           7080 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x1c008
+ 0x0000000000000007 (RELA)               0xdfc8
+ 0x0000000000000008 (RELASZ)             57408 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x000000006ffffffe (VERNEED)            0xde08
+ 0x000000006fffffff (VERNEEDNUM)         5
+ 0x000000006ffffff0 (VERSYM)             0xd970
+ 0x000000006ffffff9 (RELACOUNT)          1890
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libProtobufComm.so =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libProtobufComm.so: ELF 64-bit LSB shared object, x86-64, version 1 (GNU/Linux), dynamically linked, BuildID[sha1]=3be49cc59bcc250f3d7b99c28ecac49579f03f14, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 03 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - GNU
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          806712 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         12
+  Size of section headers:           64 (bytes)
+  Number of section headers:         31
+  Section header string table index: 30
+
+Dynamic section at offset 0xc3540 contains 38 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libProtobufCommProto.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libCore.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libprotobuf-shared.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libAssert.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libnvlog.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000e (SONAME)             Library soname: [libProtobufComm.so]
+ 0x000000000000000c (INIT)               0x34000
+ 0x000000000000000d (FINI)               0x9f9f8
+ 0x0000000000000019 (INIT_ARRAY)         0xbd188
+ 0x000000000000001b (INIT_ARRAYSZ)       64 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0xbd1c8
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x308
+ 0x000000006ffffef5 (GNU_HASH)           0x2648
+ 0x0000000000000005 (STRTAB)             0xb3a8
+ 0x0000000000000006 (SYMTAB)             0x4118
+ 0x000000000000000a (STRSZ)              95470 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000003 (PLTGOT)             0xc3fe8
+ 0x0000000000000002 (PLTRELSZ)           9120 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x31028
+ 0x0000000000000007 (RELA)               0x23498
+ 0x0000000000000008 (RELASZ)             56208 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x000000006ffffffe (VERNEED)            0x23228
+ 0x000000006fffffff (VERNEEDNUM)         6
+ 0x000000006ffffff0 (VERSYM)             0x22896
+ 0x000000006ffffff9 (RELACOUNT)          1181
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libProtobufCommClient.so =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libProtobufCommClient.so: ELF 64-bit LSB shared object, x86-64, version 1 (GNU/Linux), dynamically linked, BuildID[sha1]=5711ff71d61db60ea4b7de38a54eee9f73291d76, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 03 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - GNU
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          465512 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         12
+  Size of section headers:           64 (bytes)
+  Number of section headers:         31
+  Section header string table index: 30
+
+Dynamic section at offset 0x70850 contains 40 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libProtobufComm.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libSshClient.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libProtobufCommProto.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libCore.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libprotobuf-shared.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libAssert.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libnvlog.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000e (SONAME)             Library soname: [libProtobufCommClient.so]
+ 0x000000000000000c (INIT)               0x20000
+ 0x000000000000000d (FINI)               0x59ec0
+ 0x0000000000000019 (INIT_ARRAY)         0x6d810
+ 0x000000000000001b (INIT_ARRAYSZ)       56 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x6d848
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x308
+ 0x000000006ffffef5 (GNU_HASH)           0x1778
+ 0x0000000000000005 (STRTAB)             0x7438
+ 0x0000000000000006 (SYMTAB)             0x2ab8
+ 0x000000000000000a (STRSZ)              56857 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000003 (PLTGOT)             0x70fe8
+ 0x0000000000000002 (PLTRELSZ)           6384 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x1d810
+ 0x0000000000000007 (RELA)               0x15ab8
+ 0x0000000000000008 (RELASZ)             32088 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x000000006ffffffe (VERNEED)            0x15878
+ 0x000000006fffffff (VERNEEDNUM)         6
+ 0x000000006ffffff0 (VERSYM)             0x15252
+ 0x000000006ffffff9 (RELACOUNT)          573
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libProtobufCommProto.so =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libProtobufCommProto.so: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[sha1]=a3da3cac668fd1cea9e482d67270685d88cf78b3, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          61176 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         11
+  Size of section headers:           64 (bytes)
+  Number of section headers:         31
+  Section header string table index: 30
+
+Dynamic section at offset 0xdd18 contains 31 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libprotobuf-shared.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x000000000000000e (SONAME)             Library soname: [libProtobufCommProto.so]
+ 0x000000000000000c (INIT)               0x8000
+ 0x000000000000000d (FINI)               0xb9e8
+ 0x0000000000000019 (INIT_ARRAY)         0xea48
+ 0x000000000000001b (INIT_ARRAYSZ)       16 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0xea58
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x2d0
+ 0x000000006ffffef5 (GNU_HASH)           0x940
+ 0x0000000000000005 (STRTAB)             0x2288
+ 0x0000000000000006 (SYMTAB)             0xe90
+ 0x000000000000000a (STRSZ)              13138 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000003 (PLTGOT)             0xefe8
+ 0x0000000000000002 (PLTRELSZ)           1656 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x6be8
+ 0x0000000000000007 (RELA)               0x57d8
+ 0x0000000000000008 (RELASZ)             5136 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x000000006ffffffe (VERNEED)            0x5788
+ 0x000000006fffffff (VERNEEDNUM)         1
+ 0x000000006ffffff0 (VERSYM)             0x55da
+ 0x000000006ffffff9 (RELACOUNT)          10
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libSshClient.so =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libSshClient.so: ELF 64-bit LSB shared object, x86-64, version 1 (GNU/Linux), dynamically linked, BuildID[sha1]=316bfc6fa71a36d3c7188260cd8c3b679872adaf, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 03 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - GNU
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          1037400 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         12
+  Size of section headers:           64 (bytes)
+  Number of section headers:         31
+  Section header string table index: 30
+
+Dynamic section at offset 0xfb7d8 contains 40 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libCore.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libssh.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libboost_chrono.so.1.91.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [libboost_filesystem.so.1.91.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [libAssert.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libnvlog.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libboost_thread.so.1.91.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000e (SONAME)             Library soname: [libSshClient.so]
+ 0x000000000000000c (INIT)               0x3c000
+ 0x000000000000000d (FINI)               0xbe54c
+ 0x0000000000000019 (INIT_ARRAY)         0xefda0
+ 0x000000000000001b (INIT_ARRAYSZ)       152 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0xefe38
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x308
+ 0x000000006ffffef5 (GNU_HASH)           0x28c8
+ 0x0000000000000005 (STRTAB)             0xc530
+ 0x0000000000000006 (SYMTAB)             0x43a0
+ 0x000000000000000a (STRSZ)              78674 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000003 (PLTGOT)             0xfcfe8
+ 0x0000000000000002 (PLTRELSZ)           13704 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x387e8
+ 0x0000000000000007 (RELA)               0x205f0
+ 0x0000000000000008 (RELASZ)             98808 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x000000006ffffffe (VERNEED)            0x20350
+ 0x000000006fffffff (VERNEEDNUM)         7
+ 0x000000006ffffff0 (VERSYM)             0x1f882
+ 0x000000006ffffff9 (RELACOUNT)          3035
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libnvlog.so =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libnvlog.so: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[sha1]=47067cd447b781c56e789fa4a20ba161e0d49ba2, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          591552 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         12
+  Size of section headers:           64 (bytes)
+  Number of section headers:         31
+  Section header string table index: 30
+
+Dynamic section at offset 0x8fc10 contains 32 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000e (SONAME)             Library soname: [libnvlog.so]
+ 0x000000000000000c (INIT)               0x11000
+ 0x000000000000000d (FINI)               0x63fd4
+ 0x0000000000000019 (INIT_ARRAY)         0x8a288
+ 0x000000000000001b (INIT_ARRAYSZ)       48 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x8a2b8
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x308
+ 0x000000006ffffef5 (GNU_HASH)           0x730
+ 0x0000000000000005 (STRTAB)             0x13d8
+ 0x0000000000000006 (SYMTAB)             0x778
+ 0x000000000000000a (STRSZ)              1699 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000003 (PLTGOT)             0x8ffe8
+ 0x0000000000000002 (PLTRELSZ)           2808 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0xf7a0
+ 0x0000000000000007 (RELA)               0x1c88
+ 0x0000000000000008 (RELASZ)             56088 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x000000006ffffffe (VERNEED)            0x1b88
+ 0x000000006fffffff (VERNEEDNUM)         5
+ 0x000000006ffffff0 (VERSYM)             0x1a7c
+ 0x000000006ffffff9 (RELACOUNT)          2252
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/CudaGpuInfoDumper =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/CudaGpuInfoDumper: ELF 64-bit LSB executable, x86-64, version 1 (GNU/Linux), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=9d32816e1d47ca83e737a7796d46bd60678b3286, for GNU/Linux 4.15.18, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 03 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - GNU
+  ABI Version:                       0
+  Type:                              EXEC (Executable file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x413ec0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          2083888 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         15
+  Size of section headers:           64 (bytes)
+  Number of section headers:         33
+  Section header string table index: 32
+
+Dynamic section at offset 0x1fad18 contains 32 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000c (INIT)               0x405000
+ 0x000000000000000d (FINI)               0x5726d0
+ 0x0000000000000019 (INIT_ARRAY)         0x5e7330
+ 0x000000000000001b (INIT_ARRAYSZ)       200 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x5e73f8
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x4003c8
+ 0x000000006ffffef5 (GNU_HASH)           0x400ae8
+ 0x0000000000000005 (STRTAB)             0x402328
+ 0x0000000000000006 (SYMTAB)             0x400b10
+ 0x000000000000000a (STRSZ)              2939 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000015 (DEBUG)              0x0
+ 0x0000000000000003 (PLTGOT)             0x5fafe8
+ 0x0000000000000002 (PLTRELSZ)           5856 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x403380
+ 0x0000000000000007 (RELA)               0x4032a8
+ 0x0000000000000008 (RELASZ)             216 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x000000006ffffffe (VERNEED)            0x4030a8
+ 0x000000006fffffff (VERNEEDNUM)         7
+ 0x000000006ffffff0 (VERSYM)             0x402ea4
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjection64.so =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjection64.so: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[sha1]=68e43afb00efb1f7737693f12bb8f78678bbaaaa, not stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          19152528 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         8
+  Size of section headers:           64 (bytes)
+  Number of section headers:         34
+  Section header string table index: 33
+
+Dynamic section at offset 0x11d37e8 contains 37 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libToolsInjectionMemoryAllocator.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000e (SONAME)             Library soname: [libToolsInjection64.so]
+ 0x000000000000000f (RPATH)              Library rpath: [$ORIGIN/InjectionDependencies]
+ 0x000000000000000c (INIT)               0x110218
+ 0x000000000000000d (FINI)               0xe17458
+ 0x0000000000000019 (INIT_ARRAY)         0x118fa00
+ 0x000000000000001b (INIT_ARRAYSZ)       1928 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x1190188
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x228
+ 0x000000006ffffef5 (GNU_HASH)           0x58c0
+ 0x0000000000000005 (STRTAB)             0x1f7c0
+ 0x0000000000000006 (SYMTAB)             0xb0d8
+ 0x000000000000000a (STRSZ)              72581 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000003 (PLTGOT)             0x11d4a78
+ 0x0000000000000002 (PLTRELSZ)           9336 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x10dda0
+ 0x0000000000000007 (RELA)               0x330e8
+ 0x0000000000000008 (RELASZ)             896184 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x0000000000000018 (BIND_NOW)           
+ 0x000000006ffffffb (FLAGS_1)            Flags: NOW
+ 0x000000006ffffffe (VERNEED)            0x32e88
+ 0x000000006fffffff (VERNEEDNUM)         7
+ 0x000000006ffffff0 (VERSYM)             0x31346
+ 0x000000006ffffff9 (RELACOUNT)          37021
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionCuDNN64_7.so =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionCuDNN64_7.so: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[sha1]=5126061edf9c31fc0039c82997d111de66e5021f, not stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          2021632 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         11
+  Size of section headers:           64 (bytes)
+  Number of section headers:         32
+  Section header string table index: 31
+
+Dynamic section at offset 0x1e8278 contains 37 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libToolsInjectionMemoryAllocator.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000e (SONAME)             Library soname: [libToolsInjectionCuDNN64_7.so]
+ 0x000000000000000f (RPATH)              Library rpath: [$ORIGIN/InjectionDependencies]
+ 0x000000000000000c (INIT)               0x26cb0
+ 0x000000000000000d (FINI)               0x16e910
+ 0x0000000000000019 (INIT_ARRAY)         0x1d8d80
+ 0x000000000000001b (INIT_ARRAYSZ)       184 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x1d8e38
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x2d0
+ 0x000000006ffffef5 (GNU_HASH)           0x9e8
+ 0x0000000000000005 (STRTAB)             0x21e0
+ 0x0000000000000006 (SYMTAB)             0xa10
+ 0x000000000000000a (STRSZ)              3231 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000003 (PLTGOT)             0x1e9508
+ 0x0000000000000002 (PLTRELSZ)           5712 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x25660
+ 0x0000000000000007 (RELA)               0x3220
+ 0x0000000000000008 (RELASZ)             140352 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x0000000000000018 (BIND_NOW)           
+ 0x000000006ffffffb (FLAGS_1)            Flags: NOW
+ 0x000000006ffffffe (VERNEED)            0x3080
+ 0x000000006fffffff (VERNEEDNUM)         7
+ 0x000000006ffffff0 (VERSYM)             0x2e80
+ 0x000000006ffffff9 (RELACOUNT)          5760
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionCuDNN64_8.so =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionCuDNN64_8.so: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[sha1]=4b4f75d7286e5f6a9931c0b1db42cad8275db2f9, not stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          2044352 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         11
+  Size of section headers:           64 (bytes)
+  Number of section headers:         32
+  Section header string table index: 31
+
+Dynamic section at offset 0x1ed278 contains 37 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libToolsInjectionMemoryAllocator.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000e (SONAME)             Library soname: [libToolsInjectionCuDNN64_8.so]
+ 0x000000000000000f (RPATH)              Library rpath: [$ORIGIN/InjectionDependencies]
+ 0x000000000000000c (INIT)               0x26cb0
+ 0x000000000000000d (FINI)               0x172890
+ 0x0000000000000019 (INIT_ARRAY)         0x1ddd80
+ 0x000000000000001b (INIT_ARRAYSZ)       184 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x1dde38
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x2d0
+ 0x000000006ffffef5 (GNU_HASH)           0x9e8
+ 0x0000000000000005 (STRTAB)             0x21e0
+ 0x0000000000000006 (SYMTAB)             0xa10
+ 0x000000000000000a (STRSZ)              3231 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000003 (PLTGOT)             0x1ee508
+ 0x0000000000000002 (PLTRELSZ)           5712 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x25660
+ 0x0000000000000007 (RELA)               0x3220
+ 0x0000000000000008 (RELASZ)             140352 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x0000000000000018 (BIND_NOW)           
+ 0x000000006ffffffb (FLAGS_1)            Flags: NOW
+ 0x000000006ffffffe (VERNEED)            0x3080
+ 0x000000006fffffff (VERNEEDNUM)         7
+ 0x000000006ffffff0 (VERSYM)             0x2e80
+ 0x000000006ffffff9 (RELACOUNT)          5760
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionMPICH64.so =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionMPICH64.so: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[sha1]=2a5e2f88755fcc3211c696ab45efdc59bee1e80c, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          1081392 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         11
+  Size of section headers:           64 (bytes)
+  Number of section headers:         30
+  Section header string table index: 29
+
+Dynamic section at offset 0x1056c0 contains 36 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libToolsInjectionMemoryAllocator.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000e (SONAME)             Library soname: [libToolsInjectionMPICH64.so]
+ 0x000000000000000f (RPATH)              Library rpath: [$ORIGIN/InjectionDependencies]
+ 0x000000000000000c (INIT)               0x22918
+ 0x000000000000000d (FINI)               0xc6250
+ 0x0000000000000019 (INIT_ARRAY)         0xff788
+ 0x000000000000001b (INIT_ARRAYSZ)       48 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0xff7b8
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x2d0
+ 0x000000006ffffef5 (GNU_HASH)           0x24b8
+ 0x0000000000000005 (STRTAB)             0xaaf0
+ 0x0000000000000006 (SYMTAB)             0x4058
+ 0x000000000000000a (STRSZ)              16084 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000003 (PLTGOT)             0x105940
+ 0x0000000000000002 (PLTRELSZ)           3408 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x21bc8
+ 0x0000000000000007 (RELA)               0xf3b8
+ 0x0000000000000008 (RELASZ)             75792 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x0000000000000018 (BIND_NOW)           
+ 0x000000006ffffffb (FLAGS_1)            Flags: NOW
+ 0x000000006ffffffe (VERNEED)            0xf2a8
+ 0x000000006fffffff (VERNEEDNUM)         5
+ 0x000000006ffffff0 (VERSYM)             0xe9c4
+ 0x000000006ffffff9 (RELACOUNT)          3060
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionNCCL64.so =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionNCCL64.so: ELF 64-bit LSB shared object, x86-64, version 1 (GNU/Linux), dynamically linked, BuildID[sha1]=e2d329f36d6ad2a337823ddda9633dbb0d13fa68, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 03 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - GNU
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          1908960 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         11
+  Size of section headers:           64 (bytes)
+  Number of section headers:         30
+  Section header string table index: 29
+
+Dynamic section at offset 0x1cd320 contains 36 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libToolsInjectionMemoryAllocator.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000e (SONAME)             Library soname: [libToolsInjectionNCCL64.so]
+ 0x000000000000000f (RPATH)              Library rpath: [$ORIGIN/InjectionDependencies]
+ 0x000000000000000c (INIT)               0x23708
+ 0x000000000000000d (FINI)               0x162210
+ 0x0000000000000019 (INIT_ARRAY)         0x1c2d10
+ 0x000000000000001b (INIT_ARRAYSZ)       160 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x1c2db0
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x2d0
+ 0x000000006ffffef5 (GNU_HASH)           0xb30
+ 0x0000000000000005 (STRTAB)             0x2610
+ 0x0000000000000006 (SYMTAB)             0xca8
+ 0x000000000000000a (STRSZ)              4822 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000003 (PLTGOT)             0x1ce5a0
+ 0x0000000000000002 (PLTRELSZ)           5184 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x222c8
+ 0x0000000000000007 (RELA)               0x3c68
+ 0x0000000000000008 (RELASZ)             124512 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x0000000000000018 (BIND_NOW)           
+ 0x000000006ffffffb (FLAGS_1)            Flags: NOW
+ 0x000000006ffffffe (VERNEED)            0x3b08
+ 0x000000006fffffff (VERNEEDNUM)         6
+ 0x000000006ffffff0 (VERSYM)             0x38e6
+ 0x000000006ffffff9 (RELACOUNT)          5067
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionOpenMPI64.so =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionOpenMPI64.so: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[sha1]=862bdbc475bb11743babdde55d94a1aa3eb600ab, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          1097936 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         11
+  Size of section headers:           64 (bytes)
+  Number of section headers:         30
+  Section header string table index: 29
+
+Dynamic section at offset 0x1096c0 contains 36 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libToolsInjectionMemoryAllocator.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000e (SONAME)             Library soname: [libToolsInjectionOpenMPI64.so]
+ 0x000000000000000f (RPATH)              Library rpath: [$ORIGIN/InjectionDependencies]
+ 0x000000000000000c (INIT)               0x22918
+ 0x000000000000000d (FINI)               0xc94d0
+ 0x0000000000000019 (INIT_ARRAY)         0x103788
+ 0x000000000000001b (INIT_ARRAYSZ)       48 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x1037b8
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x2d0
+ 0x000000006ffffef5 (GNU_HASH)           0x24b8
+ 0x0000000000000005 (STRTAB)             0xaaf0
+ 0x0000000000000006 (SYMTAB)             0x4058
+ 0x000000000000000a (STRSZ)              16086 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000003 (PLTGOT)             0x109940
+ 0x0000000000000002 (PLTRELSZ)           3408 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x21bc8
+ 0x0000000000000007 (RELA)               0xf3b8
+ 0x0000000000000008 (RELASZ)             75792 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x0000000000000018 (BIND_NOW)           
+ 0x000000006ffffffb (FLAGS_1)            Flags: NOW
+ 0x000000006ffffffe (VERNEED)            0xf2a8
+ 0x000000006fffffff (VERNEEDNUM)         5
+ 0x000000006ffffff0 (VERSYM)             0xe9c6
+ 0x000000006ffffff9 (RELACOUNT)          3060
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionOpenSHMEM64.so =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionOpenSHMEM64.so: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[sha1]=9138302583e29d440fd951c804424cba699431a0, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          1752016 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         11
+  Size of section headers:           64 (bytes)
+  Number of section headers:         30
+  Section header string table index: 29
+
+Dynamic section at offset 0x1aa790 contains 36 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libToolsInjectionMemoryAllocator.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000e (SONAME)             Library soname: [libToolsInjectionOpenSHMEM64.so]
+ 0x000000000000000f (RPATH)              Library rpath: [$ORIGIN/InjectionDependencies]
+ 0x000000000000000c (INIT)               0x1c6f8
+ 0x000000000000000d (FINI)               0x15d454
+ 0x0000000000000019 (INIT_ARRAY)         0x1a4e08
+ 0x000000000000001b (INIT_ARRAYSZ)       48 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x1a4e38
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x2d0
+ 0x000000006ffffef5 (GNU_HASH)           0x1928
+ 0x0000000000000005 (STRTAB)             0x8428
+ 0x0000000000000006 (SYMTAB)             0x2f38
+ 0x000000000000000a (STRSZ)              18196 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000003 (PLTGOT)             0x1aaa10
+ 0x0000000000000002 (PLTRELSZ)           3312 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x1ba08
+ 0x0000000000000007 (RELA)               0xd350
+ 0x0000000000000008 (RELASZ)             59064 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x0000000000000018 (BIND_NOW)           
+ 0x000000006ffffffb (FLAGS_1)            Flags: NOW
+ 0x000000006ffffffe (VERNEED)            0xd250
+ 0x000000006fffffff (VERNEEDNUM)         5
+ 0x000000006ffffff0 (VERSYM)             0xcb3c
+ 0x000000006ffffff9 (RELACOUNT)          2383
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionProxy64.so =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionProxy64.so: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[sha1]=c0b120c6bdc78bf3b8a9b5783ad3f3b00fdba238, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          606480 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         11
+  Size of section headers:           64 (bytes)
+  Number of section headers:         30
+  Section header string table index: 29
+
+Dynamic section at offset 0x92770 contains 36 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libToolsInjectionMemoryAllocator.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000e (SONAME)             Library soname: [libToolsInjectionProxy64.so]
+ 0x000000000000000f (RPATH)              Library rpath: [$ORIGIN/InjectionDependencies]
+ 0x000000000000000c (INIT)               0x10cb8
+ 0x000000000000000d (FINI)               0x659d4
+ 0x0000000000000019 (INIT_ARRAY)         0x8dd80
+ 0x000000000000001b (INIT_ARRAYSZ)       56 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x8ddb8
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x2d0
+ 0x000000006ffffef5 (GNU_HASH)           0x748
+ 0x0000000000000005 (STRTAB)             0x15b0
+ 0x0000000000000006 (SYMTAB)             0x770
+ 0x000000000000000a (STRSZ)              2110 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000003 (PLTGOT)             0x939f0
+ 0x0000000000000002 (PLTRELSZ)           3408 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0xff68
+ 0x0000000000000007 (RELA)               0x2030
+ 0x0000000000000008 (RELASZ)             57144 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x0000000000000018 (BIND_NOW)           
+ 0x000000006ffffffb (FLAGS_1)            Flags: NOW
+ 0x000000006ffffffe (VERNEED)            0x1f20
+ 0x000000006fffffff (VERNEEDNUM)         5
+ 0x000000006ffffff0 (VERSYM)             0x1dee
+ 0x000000006ffffff9 (RELACOUNT)          2303
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionPython64.so =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionPython64.so: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[sha1]=352d44e376ffe2840d84308810872ee2211d934b, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          2332000 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         11
+  Size of section headers:           64 (bytes)
+  Number of section headers:         31
+  Section header string table index: 30
+
+Dynamic section at offset 0x236118 contains 37 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libToolsInjectionMemoryAllocator.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000e (SONAME)             Library soname: [libToolsInjectionPython64.so]
+ 0x000000000000000f (RPATH)              Library rpath: [$ORIGIN/InjectionDependencies]
+ 0x000000000000000c (INIT)               0x2ddb8
+ 0x000000000000000d (FINI)               0x1b06d0
+ 0x0000000000000019 (INIT_ARRAY)         0x2249c0
+ 0x000000000000001b (INIT_ARRAYSZ)       240 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x224ab0
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x2d0
+ 0x000000006ffffef5 (GNU_HASH)           0xb30
+ 0x0000000000000005 (STRTAB)             0x2500
+ 0x0000000000000006 (SYMTAB)             0xb98
+ 0x000000000000000a (STRSZ)              3685 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000003 (PLTGOT)             0x2363a8
+ 0x0000000000000002 (PLTRELSZ)           5808 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x2c708
+ 0x0000000000000007 (RELA)               0x3728
+ 0x0000000000000008 (RELASZ)             167904 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x0000000000000018 (BIND_NOW)           
+ 0x000000006ffffffb (FLAGS_1)            Flags: NOW
+ 0x000000006ffffffe (VERNEED)            0x3588
+ 0x000000006fffffff (VERNEEDNUM)         7
+ 0x000000006ffffff0 (VERSYM)             0x3366
+ 0x000000006ffffff9 (RELACOUNT)          6904
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionUCP64.so =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionUCP64.so: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[sha1]=d4bac121e2e3f334f0103ee319b196268ac002fa, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          799504 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         11
+  Size of section headers:           64 (bytes)
+  Number of section headers:         30
+  Section header string table index: 29
+
+Dynamic section at offset 0xc1760 contains 37 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libToolsInjectionMemoryAllocator.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000e (SONAME)             Library soname: [libToolsInjectionUCP64.so]
+ 0x000000000000000f (RPATH)              Library rpath: [$ORIGIN/InjectionDependencies]
+ 0x000000000000000c (INIT)               0x13430
+ 0x000000000000000d (FINI)               0x8e4c4
+ 0x0000000000000019 (INIT_ARRAY)         0xbcde8
+ 0x000000000000001b (INIT_ARRAYSZ)       48 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0xbce18
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x2d0
+ 0x000000006ffffef5 (GNU_HASH)           0x9a8
+ 0x0000000000000005 (STRTAB)             0x22d8
+ 0x0000000000000006 (SYMTAB)             0xc70
+ 0x000000000000000a (STRSZ)              3648 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000003 (PLTGOT)             0xc29f0
+ 0x0000000000000002 (PLTRELSZ)           3360 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x12710
+ 0x0000000000000007 (RELA)               0x3428
+ 0x0000000000000008 (RELASZ)             62184 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x0000000000000018 (BIND_NOW)           
+ 0x000000006ffffffb (FLAGS_1)            Flags: NOW
+ 0x000000006ffffffe (VERNEED)            0x32f8
+ 0x000000006fffffff (VERNEEDNUM)         6
+ 0x000000006ffffff0 (VERSYM)             0x3118
+ 0x000000006ffffff9 (RELACOUNT)          2513
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libcupti.so.13.5 =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libcupti.so.13.5: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[sha1]=3ffb33992c1b33970a485c476aa24e19a0e99306, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          7169224 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         10
+  Size of section headers:           64 (bytes)
+  Number of section headers:         32
+  Section header string table index: 31
+
+Dynamic section at offset 0x6710c8 contains 36 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000e (SONAME)             Library soname: [libcupti.so.13]
+ 0x0000000000000010 (SYMBOLIC)           0x0
+ 0x000000000000000c (INIT)               0x8e000
+ 0x000000000000000d (FINI)               0x496140
+ 0x0000000000000019 (INIT_ARRAY)         0x657f50
+ 0x000000000000001b (INIT_ARRAYSZ)       560 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x658180
+ 0x000000000000001c (FINI_ARRAYSZ)       24 (bytes)
+ 0x0000000000000004 (HASH)               0x298
+ 0x000000006ffffef5 (GNU_HASH)           0x13c0
+ 0x0000000000000005 (STRTAB)             0x5150
+ 0x0000000000000006 (SYMTAB)             0x1b68
+ 0x000000000000000a (STRSZ)              10277 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000003 (PLTGOT)             0x672fe8
+ 0x0000000000000002 (PLTRELSZ)           7536 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x8b4a0
+ 0x0000000000000007 (RELA)               0x8028
+ 0x0000000000000008 (RELASZ)             537720 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x000000006ffffffc (VERDEF)             0x7df8
+ 0x000000006ffffffd (VERDEFNUM)          2
+ 0x000000006ffffffe (VERNEED)            0x7e28
+ 0x000000006fffffff (VERNEEDNUM)         7
+ 0x000000006ffffff0 (VERSYM)             0x7976
+ 0x000000006ffffff9 (RELACOUNT)          22057
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libnvperf_grfx_host.so =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libnvperf_grfx_host.so: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[sha1]=12e60f560811e7b3a1ba6a0090c292ff88815267, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          34252320 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         12
+  Size of section headers:           64 (bytes)
+  Number of section headers:         31
+  Section header string table index: 30
+
+Dynamic section at offset 0x20a4de8 contains 34 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000e (SONAME)             Library soname: [libnvperf_grfx_host.so]
+ 0x0000000000000010 (SYMBOLIC)           0x0
+ 0x000000000000000c (INIT)               0x8b000
+ 0x000000000000000d (FINI)               0x6a4100
+ 0x0000000000000019 (INIT_ARRAY)         0x2063408
+ 0x000000000000001b (INIT_ARRAYSZ)       1072 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x2063838
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x338
+ 0x000000006ffffef5 (GNU_HASH)           0x14e8
+ 0x0000000000000005 (STRTAB)             0x5870
+ 0x0000000000000006 (SYMTAB)             0x1f70
+ 0x000000000000000a (STRSZ)              17837 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000003 (PLTGOT)             0x20a5fe8
+ 0x0000000000000002 (PLTRELSZ)           6024 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x897c0
+ 0x0000000000000007 (RELA)               0xa470
+ 0x0000000000000008 (RELASZ)             521040 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x000000006ffffffe (VERNEED)            0xa2e0
+ 0x000000006fffffff (VERNEEDNUM)         7
+ 0x000000006ffffff0 (VERSYM)             0x9e1e
+ 0x000000006ffffff9 (RELACOUNT)          21463
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libnvperf_host.so =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libnvperf_host.so: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[sha1]=191686e5d6530487b336b71e2a1b3329f793d762, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          34203232 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         12
+  Size of section headers:           64 (bytes)
+  Number of section headers:         31
+  Section header string table index: 30
+
+Dynamic section at offset 0x2098de8 contains 34 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000e (SONAME)             Library soname: [libnvperf_host.so]
+ 0x0000000000000010 (SYMBOLIC)           0x0
+ 0x000000000000000c (INIT)               0x8b000
+ 0x000000000000000d (FINI)               0x6b4850
+ 0x0000000000000019 (INIT_ARRAY)         0x2057428
+ 0x000000000000001b (INIT_ARRAYSZ)       1072 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x2057858
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x338
+ 0x000000006ffffef5 (GNU_HASH)           0x14e0
+ 0x0000000000000005 (STRTAB)             0x5850
+ 0x0000000000000006 (SYMTAB)             0x1f68
+ 0x000000000000000a (STRSZ)              17713 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000003 (PLTGOT)             0x2099fe8
+ 0x0000000000000002 (PLTRELSZ)           6024 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x89750
+ 0x0000000000000007 (RELA)               0xa3d0
+ 0x0000000000000008 (RELASZ)             521088 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x000000006ffffffe (VERNEED)            0xa240
+ 0x000000006fffffff (VERNEEDNUM)         7
+ 0x000000006ffffff0 (VERSYM)             0x9d82
+ 0x000000006ffffff9 (RELACOUNT)          21465
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libnvperf_target.so =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libnvperf_target.so: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, BuildID[sha1]=1b08e09bc9f38069d3cbedb0c68319e7996f595c, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          6279872 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         12
+  Size of section headers:           64 (bytes)
+  Number of section headers:         31
+  Section header string table index: 30
+
+Dynamic section at offset 0x5f8768 contains 34 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000e (SONAME)             Library soname: [libnvperf_target.so]
+ 0x0000000000000010 (SYMBOLIC)           0x0
+ 0x000000000000000c (INIT)               0x4d000
+ 0x000000000000000d (FINI)               0x4a6c70
+ 0x0000000000000019 (INIT_ARRAY)         0x5dc848
+ 0x000000000000001b (INIT_ARRAYSZ)       528 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x5dca58
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x338
+ 0x000000006ffffef5 (GNU_HASH)           0xe98
+ 0x0000000000000005 (STRTAB)             0x41e8
+ 0x0000000000000006 (SYMTAB)             0x1698
+ 0x000000000000000a (STRSZ)              13439 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000003 (PLTGOT)             0x5f9fe8
+ 0x0000000000000002 (PLTRELSZ)           4920 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x4b2a8
+ 0x0000000000000007 (RELA)               0x7b98
+ 0x0000000000000008 (RELASZ)             276240 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x000000006ffffffe (VERNEED)            0x7a08
+ 0x000000006fffffff (VERNEEDNUM)         7
+ 0x000000006ffffff0 (VERSYM)             0x7668
+ 0x000000006ffffff9 (RELACOUNT)          11301
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys: ELF 64-bit LSB executable, x86-64, version 1 (GNU/Linux), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=772bcb89587e3b9dfefa9dc2ce7dc6d6214e9413, for GNU/Linux 4.15.18, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 03 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - GNU
+  ABI Version:                       0
+  Type:                              EXEC (Executable file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x7a9350
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          93862848 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         13
+  Size of section headers:           64 (bytes)
+  Number of section headers:         36
+  Section header string table index: 35
+
+Dynamic section at offset 0x4ccb428 contains 39 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdw.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libcrypto.so.3]
+ 0x0000000000000001 (NEEDED)             Shared library: [libssl.so.3]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libcap.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libbpf.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libelf.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000f (RPATH)              Library rpath: [$ORIGIN]
+ 0x000000000000000c (INIT)               0x411000
+ 0x000000000000000d (FINI)               0x392e718
+ 0x0000000000000019 (INIT_ARRAY)         0x4f22058
+ 0x000000000000001b (INIT_ARRAYSZ)       7328 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x4f23cf8
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x400358
+ 0x000000006ffffef5 (GNU_HASH)           0x401a98
+ 0x0000000000000005 (STRTAB)             0x407610
+ 0x0000000000000006 (SYMTAB)             0x401b98
+ 0x000000000000000a (STRSZ)              12356 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000015 (DEBUG)              0x0
+ 0x0000000000000003 (PLTGOT)             0x50cbfe8
+ 0x0000000000000002 (PLTRELSZ)           21480 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x40b9d8
+ 0x0000000000000007 (RELA)               0x40b1b0
+ 0x0000000000000008 (RELASZ)             2088 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x000000006ffffffe (VERNEED)            0x40ade0
+ 0x000000006fffffff (VERNEEDNUM)         13
+ 0x000000006ffffff0 (VERSYM)             0x40a654
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys-launcher =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys-launcher: ELF 64-bit LSB executable, x86-64, version 1 (GNU/Linux), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=c068e2c41cea778fbd3bf281f5a486ad38935352, for GNU/Linux 4.15.18, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 03 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - GNU
+  ABI Version:                       0
+  Type:                              EXEC (Executable file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x414810
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          1544848 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         15
+  Size of section headers:           64 (bytes)
+  Number of section headers:         32
+  Section header string table index: 31
+
+Dynamic section at offset 0x177d40 contains 32 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000c (INIT)               0x405000
+ 0x000000000000000d (FINI)               0x507e60
+ 0x0000000000000019 (INIT_ARRAY)         0x566918
+ 0x000000000000001b (INIT_ARRAYSZ)       256 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x566a18
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x4003c8
+ 0x000000006ffffef5 (GNU_HASH)           0x400c10
+ 0x0000000000000005 (STRTAB)             0x402510
+ 0x0000000000000006 (SYMTAB)             0x400c38
+ 0x000000000000000a (STRSZ)              3062 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000015 (DEBUG)              0x0
+ 0x0000000000000003 (PLTGOT)             0x578fe8
+ 0x0000000000000002 (PLTRELSZ)           6072 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x4035d0
+ 0x0000000000000007 (RELA)               0x403528
+ 0x0000000000000008 (RELASZ)             168 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x000000006ffffffe (VERNEED)            0x403318
+ 0x000000006fffffff (VERNEEDNUM)         7
+ 0x000000006ffffff0 (VERSYM)             0x403106
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/dcgm/dcgm_plugin =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/dcgm/dcgm_plugin: ELF 64-bit LSB executable, x86-64, version 1 (GNU/Linux), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=878e353971c7c43e0be9c12bf89293cc68993928, for GNU/Linux 4.15.18, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 03 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - GNU
+  ABI Version:                       0
+  Type:                              EXEC (Executable file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x418a70
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          2081168 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         15
+  Size of section headers:           64 (bytes)
+  Number of section headers:         33
+  Section header string table index: 32
+
+Dynamic section at offset 0x1f9d48 contains 33 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libcuda.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000c (INIT)               0x404000
+ 0x000000000000000d (FINI)               0x584710
+ 0x0000000000000019 (INIT_ARRAY)         0x5ee530
+ 0x000000000000001b (INIT_ARRAYSZ)       296 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x5ee658
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x4003c8
+ 0x000000006ffffef5 (GNU_HASH)           0x4008e0
+ 0x0000000000000005 (STRTAB)             0x401b08
+ 0x0000000000000006 (SYMTAB)             0x400908
+ 0x000000000000000a (STRSZ)              2098 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000015 (DEBUG)              0x0
+ 0x0000000000000003 (PLTGOT)             0x5f9fe8
+ 0x0000000000000002 (PLTRELSZ)           4416 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x4026d8
+ 0x0000000000000007 (RELA)               0x402630
+ 0x0000000000000008 (RELASZ)             168 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x000000006ffffffe (VERNEED)            0x4024c0
+ 0x000000006fffffff (VERNEEDNUM)         7
+ 0x000000006ffffff0 (VERSYM)             0x40233a
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/nvml_metrics/nvml_plugin =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/nvml_metrics/nvml_plugin: ELF 64-bit LSB executable, x86-64, version 1 (GNU/Linux), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=c6ecf7d64c7d9a4d9f70238af3cb5bfa376b6a7d, for GNU/Linux 4.15.18, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 03 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - GNU
+  ABI Version:                       0
+  Type:                              EXEC (Executable file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x40b370
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          1118104 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         15
+  Size of section headers:           64 (bytes)
+  Number of section headers:         32
+  Section header string table index: 31
+
+Dynamic section at offset 0x10ed50 contains 32 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libnvidia-ml.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000c (INIT)               0x404000
+ 0x000000000000000d (FINI)               0x4c2e30
+ 0x0000000000000019 (INIT_ARRAY)         0x505ab0
+ 0x000000000000001b (INIT_ARRAYSZ)       72 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x505af8
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x4003c8
+ 0x000000006ffffef5 (GNU_HASH)           0x400860
+ 0x0000000000000005 (STRTAB)             0x401790
+ 0x0000000000000006 (SYMTAB)             0x400890
+ 0x000000000000000a (STRSZ)              1863 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000015 (DEBUG)              0x0
+ 0x0000000000000003 (PLTGOT)             0x50efe8
+ 0x0000000000000002 (PLTRELSZ)           3672 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x4021f8
+ 0x0000000000000007 (RELA)               0x402138
+ 0x0000000000000008 (RELASZ)             192 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x000000006ffffffe (VERNEED)            0x402018
+ 0x000000006fffffff (VERNEEDNUM)         6
+ 0x000000006ffffff0 (VERSYM)             0x401ed8
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/scada_metrics/scada_metrics =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/scada_metrics/scada_metrics: ELF 64-bit LSB executable, x86-64, version 1 (GNU/Linux), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=d977d1d63c80c0f8032719d1ac675b01370e04d8, for GNU/Linux 4.15.18, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 03 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - GNU
+  ABI Version:                       0
+  Type:                              EXEC (Executable file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x40dec0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          1300248 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         15
+  Size of section headers:           64 (bytes)
+  Number of section headers:         32
+  Section header string table index: 31
+
+Dynamic section at offset 0x13bd30 contains 32 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000c (INIT)               0x404000
+ 0x000000000000000d (FINI)               0x4e2390
+ 0x0000000000000019 (INIT_ARRAY)         0x531230
+ 0x000000000000001b (INIT_ARRAYSZ)       104 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x531298
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x4003c8
+ 0x000000006ffffef5 (GNU_HASH)           0x4008e8
+ 0x0000000000000005 (STRTAB)             0x401b50
+ 0x0000000000000006 (SYMTAB)             0x400908
+ 0x000000000000000a (STRSZ)              2291 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000015 (DEBUG)              0x0
+ 0x0000000000000003 (PLTGOT)             0x53bfe8
+ 0x0000000000000002 (PLTRELSZ)           4512 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x402810
+ 0x0000000000000007 (RELA)               0x402780
+ 0x0000000000000008 (RELASZ)             144 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x000000006ffffffe (VERNEED)            0x4025d0
+ 0x000000006fffffff (VERNEEDNUM)         7
+ 0x000000006ffffff0 (VERSYM)             0x402444
+ 0x0000000000000000 (NULL)               0x0
+
+===== /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/storage_metrics/storage_metrics =====
+/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/storage_metrics/storage_metrics: ELF 64-bit LSB executable, x86-64, version 1 (GNU/Linux), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=f9c0bbdd7b8169092447fe8cba3a9980fb4cc79f, for GNU/Linux 4.15.18, stripped
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 03 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - GNU
+  ABI Version:                       0
+  Type:                              EXEC (Executable file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x40d880
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          1201976 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         15
+  Size of section headers:           64 (bytes)
+  Number of section headers:         32
+  Section header string table index: 31
+
+Dynamic section at offset 0x121d58 contains 32 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000c (INIT)               0x404000
+ 0x000000000000000d (FINI)               0x4d6430
+ 0x0000000000000019 (INIT_ARRAY)         0x51ae20
+ 0x000000000000001b (INIT_ARRAYSZ)       88 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x51ae78
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x4003c8
+ 0x000000006ffffef5 (GNU_HASH)           0x4008b8
+ 0x0000000000000005 (STRTAB)             0x4019e8
+ 0x0000000000000006 (SYMTAB)             0x4008d8
+ 0x000000000000000a (STRSZ)              1953 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000015 (DEBUG)              0x0
+ 0x0000000000000003 (PLTGOT)             0x522fe8
+ 0x0000000000000002 (PLTRELSZ)           4200 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x4024f8
+ 0x0000000000000007 (RELA)               0x402468
+ 0x0000000000000008 (RELASZ)             144 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x000000006ffffffe (VERNEED)            0x4022f8
+ 0x000000006fffffff (VERNEEDNUM)         7
+ 0x000000006ffffff0 (VERSYM)             0x40218a
+ 0x0000000000000000 (NULL)               0x0

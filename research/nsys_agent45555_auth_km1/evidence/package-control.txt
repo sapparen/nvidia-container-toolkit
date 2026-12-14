@@ -1,0 +1,19 @@
+ new Debian package, version 2.0.
+ size 232894230 bytes: control archive=899 bytes.
+     160 bytes,     0 lines      changelog.Debian.gz
+     504 bytes,    13 lines      control
+     233 bytes,     2 lines   *  postinst             #!/bin/bash
+     111 bytes,     1 lines   *  prerm                #!/bin/bash
+ Package: nsight-systems-cli-2026.6.1
+ Version: 2026.6.1.251-266139333969v0
+ Section: devel
+ Priority: optional
+ Depends: libc6, libglib2.0-0
+ Provides: nsight-systems-cli
+ Architecture: amd64
+ Maintainer: Feedback <nsight-systems@nvidia.com>
+ Description: Nsight Systems is a statistical sampling profiler with tracing features.
+  It is designed to work with devices and devkits based on
+  NVIDIA Tegra SoCs (system-on-chip) or systems
+  based on the x86_64 processor architecture that
+  also include NVIDIA GPU(s).
