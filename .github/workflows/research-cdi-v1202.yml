@@ -1,0 +1,89 @@
+name: Research CDI v1.20.2
+
+on:
+  push:
+    branches:
+      - research/nvidia-cdi-v1.20.2-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      RELEASE_COMMIT: adbd28c39b60f8eb7e03115b5ac61e58703f0ce7
+    steps:
+      - name: Checkout research branch
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Prove release ancestry
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$RELEASE_COMMIT"
+          {
+            echo "workflow_head=$(git rev-parse HEAD)"
+            echo "release_parent=$(git rev-parse HEAD^)"
+            echo "release_tag=$(git describe --tags --exact-match "$RELEASE_COMMIT")"
+            git show -s --format='release_subject=%s%nrelease_author_date=%aI%nrelease_committer_date=%cI' "$RELEASE_COMMIT"
+          } | tee release-proof.txt
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.0'
+          cache: true
+
+      - name: Run focused released-source tests
+        shell: bash
+        run: |
+          set -o pipefail
+          go version | tee go-version.txt
+          go test -count=1 -timeout=30m \
+            ./cmd/nvidia-cdi-hook/... \
+            ./pkg/nvcdi/... \
+            ./internal/modifier/cdi/... \
+            ./internal/modifier/... 2>&1 | tee focused-go-test.log
+
+      - name: Inventory privileged path operations
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo '# cmd/nvidia-cdi-hook path and process sinks'
+            grep -RInE --include='*.go' 'os\.(Chmod|Chown|Lchown|Remove|RemoveAll|Rename|WriteFile|OpenFile|Create|CreateTemp|Stat|Lstat|Mkdir|MkdirAll)|filepath\.(Join|Clean|EvalSymlinks|Abs)|exec\.Command' cmd/nvidia-cdi-hook || true
+            echo
+            echo '# CDI spec generation and runtime-modifier path sinks'
+            grep -RInE --include='*.go' 'os\.(Chmod|Chown|Lchown|Remove|RemoveAll|Rename|WriteFile|OpenFile|Create|CreateTemp|Stat|Lstat|Mkdir|MkdirAll)|filepath\.(Join|Clean|EvalSymlinks|Abs)|exec\.Command' pkg/nvcdi internal/modifier cmd/nvidia-ctk/cdi deployments/systemd || true
+            echo
+            echo '# confinement APIs'
+            grep -RInE --include='*.go' 'os\.OpenRoot|OpenatInRoot|MkdirAllHandle|pathrs|securejoin|pivot_root|PivotRoot|O_NOFOLLOW|RESOLVE_' cmd/nvidia-cdi-hook pkg/nvcdi internal/modifier || true
+          } | tee privileged-path-audit.txt
+
+      - name: Archive exact released source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git archive --format=tar.gz --prefix=nvidia-container-toolkit-v1.20.2/ \
+            --output=nvidia-container-toolkit-v1.20.2-source.tar.gz "$RELEASE_COMMIT"
+          sha256sum nvidia-container-toolkit-v1.20.2-source.tar.gz | tee source-sha256.txt
+
+      - name: Upload research evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nvidia-cdi-v1.20.2-research-evidence
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            release-proof.txt
+            go-version.txt
+            focused-go-test.log
+            privileged-path-audit.txt
+            nvidia-container-toolkit-v1.20.2-source.tar.gz
+            source-sha256.txt
