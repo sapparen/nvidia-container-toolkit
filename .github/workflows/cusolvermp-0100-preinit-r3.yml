@@ -1,0 +1,367 @@
+name: cusolvermp-0100-preinit-r3
+
+on:
+  push:
+    branches:
+      - research/cusolvermp-0100-preinit-r3-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  artifact-analysis:
+    runs-on: ubuntu-24.04
+    container: ubuntu:26.04
+    timeout-minutes: 30
+    steps:
+      - name: Analyze exact released cuSOLVERMp 0.10.0.27368 package
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          umask 077
+
+          OUT="$GITHUB_WORKSPACE/cusolvermp-0100-r3-evidence"
+          RUNTIME="$OUT/runtime"
+          SAFE_HOME="$OUT/safe-home"
+          ATTACKER="$OUT/attacker-cwd"
+          REPO="https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64"
+          PKG="libcusolvermp0-cuda-12_0.10.0.27368-1_amd64.deb"
+          KEYRING="cuda-keyring_1.1-1_all.deb"
+          mkdir -p "$OUT" "$RUNTIME" "$SAFE_HOME" "$ATTACKER" "$OUT/elf"
+
+          {
+            date -u +%FT%TZ
+            uname -a
+            id
+            cat /etc/os-release
+          } > "$OUT/runner.txt"
+
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -qq
+          apt-get install -y --no-install-recommends \
+            ca-certificates curl gnupg binutils file strace jq gcc python3 util-linux \
+            diffutils findutils coreutils xz-utils >/dev/null
+
+          curl --fail --silent --show-error --location --retry 3 \
+            "$REPO/Packages.gz" -o "$OUT/Packages.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            "$REPO/$PKG" -o "$OUT/$PKG"
+          curl --fail --silent --show-error --location --retry 3 \
+            "$REPO/$KEYRING" -o "$OUT/$KEYRING"
+
+          python3 - "$OUT" "$PKG" "$KEYRING" "$REPO" <<'PY'
+          import gzip, hashlib, json, pathlib, sys
+          out = pathlib.Path(sys.argv[1])
+          wanted = sys.argv[2:4]
+          repo = sys.argv[4]
+          raw = gzip.open(out / "Packages.gz", "rt", encoding="utf-8", errors="replace").read()
+          stanzas = []
+          for stanza in raw.split("\n\n"):
+              fields, current = {}, None
+              for line in stanza.splitlines():
+                  if line.startswith((" ", "\t")) and current:
+                      fields[current] += "\n" + line
+                  elif ": " in line:
+                      current, value = line.split(": ", 1)
+                      fields[current] = value
+              if fields:
+                  stanzas.append(fields)
+          results = []
+          for name in wanted:
+              selected = next(
+                  (f for f in stanzas
+                   if f.get("Filename", "").endswith("/" + name)
+                   or f.get("Filename") == name),
+                  None,
+              )
+              actual = hashlib.sha256((out / name).read_bytes()).hexdigest()
+              entry = {
+                  "repository": repo,
+                  "filename_requested": name,
+                  "package": selected.get("Package") if selected else None,
+                  "version": selected.get("Version") if selected else None,
+                  "architecture": selected.get("Architecture") if selected else None,
+                  "repository_filename": selected.get("Filename") if selected else None,
+                  "sha256_expected": selected.get("SHA256") if selected else None,
+                  "sha256_actual": actual,
+                  "sha256_match": bool(selected) and selected.get("SHA256") == actual,
+                  "depends": selected.get("Depends", "") if selected else "",
+              }
+              results.append(entry)
+              if not entry["sha256_match"]:
+                  raise SystemExit(f"SHA256/provenance mismatch for {name}")
+          (out / "repository-provenance.json").write_text(
+              json.dumps(results, indent=2) + "\n"
+          )
+          PY
+
+          dpkg-deb --field "$OUT/$PKG" > "$OUT/package-control.txt"
+          dpkg-deb --contents "$OUT/$PKG" > "$OUT/package-contents.txt"
+          sha256sum "$OUT/$PKG" "$OUT/$KEYRING" > "$OUT/downloaded.sha256"
+
+          dpkg -i "$OUT/$KEYRING"
+          apt-get update -qq
+          apt-get install -y "$OUT/$PKG" > "$OUT/apt-install.txt" 2>&1
+          dpkg-query -W -f='${binary:Package}\t${Version}\t${Architecture}\n' \
+            | sort > "$OUT/installed-packages.txt"
+          apt-cache policy libcusolvermp0-cuda-12 > "$OUT/apt-policy.txt" || true
+          dpkg -L libcusolvermp0-cuda-12 > "$OUT/dpkg-files.txt"
+
+          LIB="$(find /usr /opt -type f -name 'libcusolverMp.so*' 2>/dev/null | sort | tail -n 1)"
+          if [ -z "$LIB" ]; then
+            echo "libcusolverMp.so not found after exact package installation" >&2
+            exit 1
+          fi
+          printf '%s\n' "$LIB" > "$OUT/selected-library.txt"
+
+          file "$LIB" > "$OUT/elf/file.txt"
+          sha256sum "$LIB" > "$OUT/elf/library.sha256"
+          readelf -hW "$LIB" > "$OUT/elf/elf-header.txt"
+          readelf -lW "$LIB" > "$OUT/elf/program-headers.txt"
+          readelf -dW "$LIB" > "$OUT/elf/dynamic-section.txt"
+          readelf -WsW "$LIB" > "$OUT/elf/dynamic-symbols.txt"
+          readelf -nW "$LIB" > "$OUT/elf/notes.txt" || true
+          objdump -T "$LIB" > "$OUT/elf/objdump-dynamic-symbols.txt" || true
+          strings -a -n 4 "$LIB" > "$OUT/elf/strings.txt"
+          ldd "$LIB" > "$OUT/elf/ldd.txt" 2>&1 || true
+          grep -Ei 'NEEDED|RPATH|RUNPATH|SONAME|FLAGS_1|BIND_NOW' \
+            "$OUT/elf/dynamic-section.txt" > "$OUT/elf/loader-metadata.txt" || true
+          grep -Ei 'GNU_RELRO|GNU_STACK|LOAD' \
+            "$OUT/elf/program-headers.txt" > "$OUT/elf/hardening-metadata.txt" || true
+          grep -E ' UND ' "$OUT/elf/dynamic-symbols.txt" \
+            | grep -Ei '(^|[^[:alnum:]_])(system|popen|fork|vfork|execve|execv|execvp|posix_spawn|dlopen|dlmopen|dlsym|getenv|secure_getenv|setenv|unsetenv|open|openat|fopen|freopen|mkstemp|mkostemp|tmpfile|tmpnam|realpath|readlink|symlink|rename|unlink|socket|connect|bind|listen|accept|shm_open|sem_open|memfd_create)(@|$)' \
+            > "$OUT/elf/sensitive-undefined-symbols.txt" || true
+          grep -Ei 'CUSOLVERMP_|NCCL_|NVSHMEM|CAL_|LD_LIBRARY_PATH|LD_PRELOAD|PLUGIN|plugin|/tmp/|/var/tmp/|/etc/|\.so([.0-9]*)([^[:alnum:]_]|$)|log[_ -]?file|mkstemp|tmpnam|socket|connect' \
+            "$OUT/elf/strings.txt" | head -n 2000 \
+            > "$OUT/elf/security-relevant-strings.txt" || true
+
+          cat > "$OUT/preinit-probe.c" <<'C'
+          #define _GNU_SOURCE
+          #include <dlfcn.h>
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <string.h>
+
+          typedef int (*logger_set_level_fn)(int);
+          typedef int (*logger_force_disable_fn)(void);
+          typedef int (*logger_open_file_fn)(const char *);
+
+          static void *must_symbol(void *h, const char *name) {
+              dlerror();
+              void *p = dlsym(h, name);
+              const char *e = dlerror();
+              printf("SYMBOL name=%s status=%s address=%p\n",
+                     name, e ? e : "OK", p);
+              return e ? NULL : p;
+          }
+
+          int main(int argc, char **argv) {
+              if (argc < 3) return 64;
+              const char *lib = argv[1];
+              const char *mode = argv[2];
+
+              dlerror();
+              void *h = dlopen(lib, RTLD_NOW | RTLD_LOCAL);
+              if (!h) {
+                  const char *e = dlerror();
+                  fprintf(stderr, "DLOPEN_ERROR=%s\n", e ? e : "unknown");
+                  return 65;
+              }
+              printf("DLOPEN_OK=%p\n", h);
+
+              void *get_version = must_symbol(h, "cusolverMpGetVersion");
+              logger_set_level_fn set_level =
+                  (logger_set_level_fn)must_symbol(h, "cusolverMpLoggerSetLevel");
+              logger_force_disable_fn force_disable =
+                  (logger_force_disable_fn)must_symbol(h, "cusolverMpLoggerForceDisable");
+              logger_open_file_fn open_file =
+                  (logger_open_file_fn)must_symbol(h, "cusolverMpLoggerOpenFile");
+
+              if (!strcmp(mode, "loader")) {
+                  printf("MODE=loader get_version=%p\n", get_version);
+              } else if (!strcmp(mode, "preinit")) {
+                  if (!set_level || !force_disable) return 66;
+                  int a = set_level(0);
+                  int b = force_disable();
+                  printf("MODE=preinit set_level_rc=%d force_disable_rc=%d\n", a, b);
+              } else if (!strcmp(mode, "explicit-log")) {
+                  if (argc != 4 || !open_file || !set_level || !force_disable) return 67;
+                  int a = open_file(argv[3]);
+                  int b = set_level(1);
+                  int c = force_disable();
+                  printf("MODE=explicit-log open_rc=%d set_level_rc=%d force_disable_rc=%d\n",
+                         a, b, c);
+              } else {
+                  return 68;
+              }
+
+              dlclose(h);
+              return 0;
+          }
+          C
+          gcc -O2 -Wall -Wextra -Werror \
+            -o "$OUT/preinit-probe" "$OUT/preinit-probe.c" -ldl
+
+          chown -R 10001:10001 "$RUNTIME" "$SAFE_HOME" "$ATTACKER"
+          chmod 700 "$RUNTIME" "$SAFE_HOME" "$ATTACKER"
+          printf 'CANARY\n' > "$ATTACKER/cusolvermp.conf"
+          printf 'CANARY\n' > "$ATTACKER/libcusolvermp_plugin.so"
+          chown 10001:10001 "$ATTACKER/"*
+
+          run_case() {
+            name="$1"
+            mode="$2"
+            shift 2
+            mkdir -p "$RUNTIME/$name"
+            chown 10001:10001 "$RUNTIME/$name"
+            before="$RUNTIME/$name/files-before.txt"
+            after="$RUNTIME/$name/files-after.txt"
+            find "$ATTACKER" "$SAFE_HOME" "$RUNTIME/$name" -xdev -printf '%m %u:%g %s %p\n' \
+              | sort > "$before"
+            chown 10001:10001 "$before"
+
+            set +e
+            (
+              cd "$ATTACKER"
+              setpriv --reuid=10001 --regid=10001 --clear-groups \
+                env -i \
+                  HOME="$SAFE_HOME" \
+                  XDG_CONFIG_HOME="$SAFE_HOME/.config" \
+                  XDG_CACHE_HOME="$SAFE_HOME/.cache" \
+                  TMPDIR="$RUNTIME/$name/tmp" \
+                  PATH="/usr/bin:/bin" \
+                  LANG=C \
+                  LC_ALL=C \
+                  "$@" \
+                  strace -ff -qq -s 1024 \
+                    -e trace=%file,%network,%process,%ipc \
+                    -o "$RUNTIME/$name/strace" \
+                    "$OUT/preinit-probe" "$LIB" "$mode" \
+                    "$RUNTIME/$name/explicit.log" \
+                    > "$RUNTIME/$name/stdout.txt" \
+                    2> "$RUNTIME/$name/stderr.txt"
+            )
+            rc=$?
+            set -e
+            printf '%s\n' "$rc" > "$RUNTIME/$name/exit-code.txt"
+            find "$ATTACKER" "$SAFE_HOME" "$RUNTIME/$name" -xdev -printf '%m %u:%g %s %p\n' \
+              | sort > "$after"
+            diff -u "$before" "$after" > "$RUNTIME/$name/files.diff" || true
+            chown -R 0:0 "$RUNTIME/$name"
+          }
+
+          mkdir -p "$RUNTIME/baseline_loader/tmp" "$RUNTIME/preinit_default/tmp" \
+                   "$RUNTIME/explicit_log_control/tmp"
+          chown -R 10001:10001 "$RUNTIME"
+
+          run_case baseline_loader loader
+          run_case preinit_default preinit
+          run_case explicit_log_control explicit-log
+
+          python3 - "$OUT" "$ATTACKER" <<'PY'
+          import json, pathlib, re, sys
+          out = pathlib.Path(sys.argv[1])
+          attacker = pathlib.Path(sys.argv[2])
+          runtime = out / "runtime"
+
+          cases = {}
+          for case in sorted(p for p in runtime.iterdir() if p.is_dir()):
+              traces = "\n".join(
+                  p.read_text(errors="replace")
+                  for p in sorted(case.glob("strace*"))
+                  if p.is_file()
+              )
+              stdout = (case / "stdout.txt").read_text(errors="replace") if (case / "stdout.txt").exists() else ""
+              stderr = (case / "stderr.txt").read_text(errors="replace") if (case / "stderr.txt").exists() else ""
+              rc = int((case / "exit-code.txt").read_text().strip())
+              network = [
+                  line for line in traces.splitlines()
+                  if re.search(r"\b(socket|connect|bind|listen|accept|sendto|recvfrom)\(", line)
+              ]
+              attacker_reads = [
+                  line for line in traces.splitlines()
+                  if str(attacker) in line
+                  and re.search(r"\b(open|openat|stat|statx|access|readlink)\(", line)
+                  and "preinit-probe" not in line
+              ]
+              write_opens = [
+                  line for line in traces.splitlines()
+                  if re.search(r"\b(open|openat)\(", line)
+                  and re.search(r"O_(WRONLY|RDWR|CREAT|TRUNC|APPEND)", line)
+              ]
+              child_execs = [
+                  line for line in traces.splitlines()
+                  if "execve(" in line and "preinit-probe" not in line
+              ]
+              cases[case.name] = {
+                  "exit_code": rc,
+                  "stdout": stdout,
+                  "stderr": stderr,
+                  "network_or_ipc_calls": network,
+                  "attacker_cwd_file_accesses": attacker_reads,
+                  "write_open_calls": write_opens,
+                  "unexpected_execve_calls": child_execs,
+                  "files_diff": (case / "files.diff").read_text(errors="replace")
+                      if (case / "files.diff").exists() else "",
+              }
+
+          default_names = ["baseline_loader", "preinit_default"]
+          dynamic_ok = all(cases[n]["exit_code"] == 0 for n in default_names)
+          default_network = any(cases[n]["network_or_ipc_calls"] for n in default_names)
+          default_attacker_reads = any(cases[n]["attacker_cwd_file_accesses"] for n in default_names)
+          default_execs = any(cases[n]["unexpected_execve_calls"] for n in default_names)
+          default_writes = any(cases[n]["write_open_calls"] for n in default_names)
+          explicit_control_created = (runtime / "explicit_log_control" / "explicit.log").exists()
+
+          if not dynamic_ok:
+              classification = "UNRESOLVED_DYNAMIC_EXECUTION_BLOCKED"
+          elif default_network or default_attacker_reads or default_execs or default_writes:
+              classification = "CANDIDATE_REQUIRES_AUTHORITY_AND_IMPACT_VALIDATION"
+          else:
+              classification = "BOUNDED_NEGATIVE_PREINIT_DEFAULTS"
+
+          provenance = json.loads((out / "repository-provenance.json").read_text())
+          result = {
+              "instruction_version": "v2.0-KM1",
+              "research_target": "NVIDIA cuSOLVERMp",
+              "exact_version": "0.10.0.27368-1",
+              "package": "libcusolvermp0-cuda-12",
+              "package_provenance": provenance,
+              "selected_library": (out / "selected-library.txt").read_text().strip(),
+              "test_uid": 10001,
+              "gpu_present": pathlib.Path("/dev/nvidiactl").exists(),
+              "default_cases_dynamic_ok": dynamic_ok,
+              "default_network_or_ipc_observed": default_network,
+              "default_attacker_cwd_access_observed": default_attacker_reads,
+              "default_child_process_observed": default_execs,
+              "default_write_open_observed": default_writes,
+              "explicit_log_control_created_file": explicit_control_created,
+              "classification": classification,
+              "qualification": "NO_REPORT_CREATED",
+              "scope_changed_proven": False,
+              "high_cia_proven": False,
+              "notes": [
+                  "The exact package and keyring were matched to NVIDIA repository metadata.",
+                  "Default cases used an empty environment except minimal process essentials.",
+                  "The explicit log path case is a negative/observability control and is not a vulnerability claim.",
+                  "A static string, import, loader attempt, caller-selected path, or same-authority effect is not promoted.",
+                  "Promotion requires released-product reachability, realistic attacker control, a separate security authority, high CIA, scope confirmation, and duplicate clearance."
+              ],
+              "cases": cases,
+          }
+          (out / "RESULT.json").write_text(json.dumps(result, indent=2) + "\n")
+          PY
+
+          find "$OUT" -type f ! -name SHA256SUMS.txt -print0 \
+            | sort -z | xargs -0 sha256sum > "$OUT/SHA256SUMS.txt"
+          jq . "$OUT/RESULT.json"
+
+      - name: Upload evidence even when analysis fails
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cusolvermp-0100-r3-evidence
+          path: cusolvermp-0100-r3-evidence
+          if-no-files-found: warn
+          retention-days: 7
