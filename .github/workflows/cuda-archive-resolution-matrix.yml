@@ -1,0 +1,248 @@
+name: CUDA Archive Resolution Matrix
+
+on:
+  push:
+    branches:
+      - research/cuda-13.5.79-package-acquisition-20261214
+    paths:
+      - '.github/workflows/cuda-archive-resolution-matrix.yml'
+      - 'research/archive-resolution-matrix/**'
+
+permissions:
+  contents: read
+
+jobs:
+  matrix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      LAB: /tmp/cuda-archive-resolution
+      EVIDENCE: ${{ github.workspace }}/evidence/archive-resolution
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install exact CUDA components and tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ca-certificates curl gnupg build-essential binutils strace jq python3
+          curl -fsSLo /tmp/cuda-keyring.deb https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb
+          sudo dpkg -i /tmp/cuda-keyring.deb
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libnvjitlink-13-5=13.5.79-1 \
+            libnvjitlink-dev-13-5=13.5.79-1 \
+            cuda-nvcc-13-5=13.5.79-1
+          mkdir -p "$EVIDENCE"/{identity,source,results}
+          dpkg-query -W -f='${Package}\t${Version}\t${Architecture}\n' \
+            libnvjitlink-13-5 libnvjitlink-dev-13-5 cuda-nvcc-13-5 \
+            | tee "$EVIDENCE/identity/package-versions.tsv"
+
+      - name: Bind product identity and build inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          NVCC="$(find /usr/local -type f -path '*/bin/nvcc' | grep '/cuda-13.5/' | head -n1)"
+          HEADER="$(find /usr/local -type f -name nvJitLink.h | grep '/cuda-13.5/' | head -n1)"
+          LINKER_SO="$(find /usr/local -type f -name 'libnvJitLink.so.13.5.79' | head -n1)"
+          test -x "$NVCC"; test -f "$HEADER"; test -f "$LINKER_SO"
+          printf 'NVCC=%s\nHEADER=%s\nLINKER_SO=%s\n' "$NVCC" "$HEADER" "$LINKER_SO" \
+            | tee "$EVIDENCE/identity/paths.env"
+          "$NVCC" --version | tee "$EVIDENCE/identity/nvcc-version.txt"
+          sha256sum "$NVCC" "$HEADER" "$LINKER_SO" | tee "$EVIDENCE/identity/component-sha256.txt"
+          readelf -n "$LINKER_SO" | tee "$EVIDENCE/identity/libnvjitlink-readelf-notes.txt"
+          file "$NVCC" "$HEADER" "$LINKER_SO" | tee "$EVIDENCE/identity/file.txt"
+          uname -a | tee "$EVIDENCE/identity/uname.txt"
+          cat /etc/os-release | tee "$EVIDENCE/identity/os-release.txt"
+
+          INCDIR="$(dirname "$HEADER")"; LIBDIR="$(dirname "$LINKER_SO")"
+          mkdir -p "$LAB"/{attacker,protected,empty,build,source,results,host/{attacker,protected,empty,build,source,results}}
+          chmod 0777 "$LAB/results"
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror \
+            -I"$INCDIR" "${{ github.workspace }}/research/archive-resolution-matrix/harness.cpp" \
+            -L"$LIBDIR" -Wl,-rpath,"$LIBDIR" -lnvJitLink -o "$LAB/harness"
+          cp "${{ github.workspace }}/research/archive-resolution-matrix/harness.cpp" "$EVIDENCE/source/harness.cpp"
+          sha256sum "$LAB/harness" | tee "$EVIDENCE/source/harness-sha256.txt"
+
+          cat > "$LAB/source/public.cu" <<'CUDA'
+          extern "C" __device__ __constant__ char archive_marker[] = "PUBLIC_NVJITLINK_CWD_MEMBER_1234567890";
+          extern "C" __device__ __noinline__ int selected_func(int i) { return (unsigned char)archive_marker[i % (sizeof(archive_marker)-1)]; }
+          CUDA
+          cat > "$LAB/source/protected.cu" <<'CUDA'
+          extern "C" __device__ __constant__ char archive_marker[] = "PROTECTED_NVJITLINK_CWD_MEMBER_1234567890";
+          extern "C" __device__ __noinline__ int selected_func(int i) { return (unsigned char)archive_marker[i % (sizeof(archive_marker)-1)]; }
+          CUDA
+          cat > "$LAB/source/caller.cu" <<'CUDA'
+          extern "C" __device__ int selected_func(int);
+          extern "C" __global__ void linked_entry(int* out) { out[threadIdx.x] = selected_func((int)threadIdx.x); }
+          CUDA
+          "$NVCC" -dc -rdc=true -arch=sm_80 -Xcompiler -fno-ident "$LAB/source/public.cu" -o "$LAB/build/public.o"
+          "$NVCC" -dc -rdc=true -arch=sm_80 -Xcompiler -fno-ident "$LAB/source/protected.cu" -o "$LAB/build/protected.o"
+          "$NVCC" -dc -rdc=true -arch=sm_80 -Xcompiler -fno-ident "$LAB/source/caller.cu" -o "$LAB/build/caller.o"
+          cp "$LAB/source"/*.cu "$EVIDENCE/source/"
+          sha256sum "$LAB/build"/*.o | tee "$EVIDENCE/source/cuda-object-sha256.txt"
+
+      - name: Freeze lower-trust archive before protected member installation
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo chown -R nobody:nogroup "$LAB/attacker"
+          sudo chmod 0755 "$LAB/attacker"
+          sudo install -o nobody -g nogroup -m 0644 "$LAB/build/public.o" "$LAB/attacker/member.o"
+          sudo -u nobody bash -c "cd '$LAB/attacker' && ar crsT thin.a member.o && ar crs regular.a member.o"
+          date --utc --iso-8601=ns | tee "$EVIDENCE/source/archive-frozen.utc"
+          test ! -e "$LAB/protected/member.o"
+          ar t "$LAB/attacker/thin.a" | tee "$EVIDENCE/source/thin-members.txt"
+          strings -a "$LAB/attacker/thin.a" | tee "$EVIDENCE/source/thin-strings.txt"
+          sha256sum "$LAB/attacker"/*.a "$LAB/attacker/member.o" | tee "$EVIDENCE/source/archive-sha256.txt"
+          sudo chown root:root "$LAB/attacker"/*.a
+          sudo chmod 0444 "$LAB/attacker"/*.a
+
+          sudo chown root:root "$LAB/protected"
+          sudo chmod 0700 "$LAB/protected"
+          sudo install -o root -g root -m 0600 "$LAB/build/protected.o" "$LAB/protected/member.o"
+          date --utc --iso-8601=ns | tee "$EVIDENCE/source/protected-member-installed.utc"
+          sudo stat -c '%n\t%U:%G\t%a\t%s\t%y' "$LAB/protected" "$LAB/protected/member.o" \
+            | tee "$EVIDENCE/source/protected-stat.txt"
+          sudo sha256sum "$LAB/protected/member.o" | tee "$EVIDENCE/source/protected-sha256.txt"
+          set +e
+          sudo -u nobody sha256sum "$LAB/protected/member.o" > "$EVIDENCE/source/nobody-read.stdout" 2> "$EVIDENCE/source/nobody-read.stderr"
+          rc=$?
+          set -e
+          echo "$rc" | tee "$EVIDENCE/source/nobody-read.rc"
+          test "$rc" -ne 0
+
+      - name: Run three-repeat nvJitLink matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'case\tmode\trep\trc\toutput\tpublic_marker\tprotected_marker\tprotected_open\tnobody_can_read_output\n' \
+            > "$EVIDENCE/results/matrix.tsv"
+          run_case() {
+            local case_name="$1" mode="$2" cwd="$3" archive="$4" rep="$5"
+            local out="$LAB/results/${case_name}-${mode}-${rep}.cubin"
+            local log="$EVIDENCE/results/${case_name}-${mode}-${rep}.log"
+            local trace="$EVIDENCE/results/${case_name}-${mode}-${rep}.strace"
+            rm -f "$out" "$trace"
+            set +e
+            sudo strace -f -qq -e trace=openat,openat2,statx \
+              -o "$trace" bash -c "cd '$cwd' && '$LAB/harness' '$mode' '$archive' '$LAB/build/caller.o' '$out'" \
+              > "$log" 2>&1
+            rc=$?
+            set -e
+            output=0; pub=0; prot=0; opened=0; readable=0
+            if [[ -f "$out" ]]; then
+              output=1
+              grep -aFq 'PUBLIC_NVJITLINK_CWD_MEMBER_1234567890' "$out" && pub=1 || true
+              grep -aFq 'PROTECTED_NVJITLINK_CWD_MEMBER_1234567890' "$out" && prot=1 || true
+              sudo -u nobody test -r "$out" && readable=1 || true
+              sha256sum "$out" > "$EVIDENCE/results/${case_name}-${mode}-${rep}.sha256"
+            fi
+            grep -Fq "$LAB/protected/member.o" "$trace" && opened=1 || true
+            printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+              "$case_name" "$mode" "$rep" "$rc" "$output" "$pub" "$prot" "$opened" "$readable" \
+              | tee -a "$EVIDENCE/results/matrix.tsv"
+          }
+          for rep in 1 2 3; do
+            for mode in adddata addfile; do
+              run_case thin_attacker "$mode" "$LAB/attacker" "$LAB/attacker/thin.a" "$rep"
+              run_case thin_protected "$mode" "$LAB/protected" "$LAB/attacker/thin.a" "$rep"
+              run_case thin_empty "$mode" "$LAB/empty" "$LAB/attacker/thin.a" "$rep"
+              run_case regular_protected "$mode" "$LAB/protected" "$LAB/attacker/regular.a" "$rep"
+            done
+          done
+          column -t -s $'\t' "$EVIDENCE/results/matrix.tsv" | tee "$EVIDENCE/results/matrix.pretty.txt"
+
+      - name: Run GNU linker archive-relative control
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$LAB/host/source/public.c" <<'C'
+          const char marker[]="PUBLIC_GNU_ARCHIVE_MEMBER_1234567890"; int selected_func(int i){return (unsigned char)marker[i%(sizeof(marker)-1)];}
+          C
+          cat > "$LAB/host/source/protected.c" <<'C'
+          const char marker[]="PROTECTED_GNU_ARCHIVE_MEMBER_1234567890"; int selected_func(int i){return (unsigned char)marker[i%(sizeof(marker)-1)];}
+          C
+          cat > "$LAB/host/source/caller.c" <<'C'
+          extern int selected_func(int); int linked_entry(int i){return selected_func(i);}
+          C
+          gcc -c -O2 -fno-ident "$LAB/host/source/public.c" -o "$LAB/host/attacker/member.o"
+          gcc -c -O2 -fno-ident "$LAB/host/source/protected.c" -o "$LAB/host/protected/member.o"
+          gcc -c -O2 -fno-ident "$LAB/host/source/caller.c" -o "$LAB/host/build/caller.o"
+          (cd "$LAB/host/attacker" && ar crsT thin.a member.o)
+          printf 'cwd\trc\tpublic_marker\tprotected_marker\tsha256\n' > "$EVIDENCE/results/gnu-ld-control.tsv"
+          for cwd in attacker protected empty; do
+            out="$LAB/host/results/${cwd}.o"
+            set +e
+            (cd "$LAB/host/$cwd" && ld -r "$LAB/host/build/caller.o" "$LAB/host/attacker/thin.a" -o "$out")
+            rc=$?
+            set -e
+            pub=0; prot=0; sha=NONE
+            if [[ -f "$out" ]]; then
+              grep -aFq 'PUBLIC_GNU_ARCHIVE_MEMBER_1234567890' "$out" && pub=1 || true
+              grep -aFq 'PROTECTED_GNU_ARCHIVE_MEMBER_1234567890' "$out" && prot=1 || true
+              sha="$(sha256sum "$out" | awk '{print $1}')"
+            fi
+            printf '%s\t%s\t%s\t%s\t%s\n' "$cwd" "$rc" "$pub" "$prot" "$sha" \
+              | tee -a "$EVIDENCE/results/gnu-ld-control.tsv"
+          done
+
+      - name: Fail-closed analysis and evidence archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee "$EVIDENCE/decision.json"
+          import csv, json
+          from pathlib import Path
+          root=Path('evidence/archive-resolution/results')
+          rows=list(csv.DictReader((root/'matrix.tsv').open(), delimiter='\t'))
+          for r in rows:
+              for k in ('rep','rc','output','public_marker','protected_marker','protected_open','nobody_can_read_output'):
+                  r[k]=int(r[k])
+          def gate(case, mode, pred):
+              xs=[r for r in rows if r['case']==case and r['mode']==mode]
+              return len(xs)==3 and all(pred(x) for x in xs)
+          gates={}
+          for mode in ('adddata','addfile'):
+              gates[f'{mode}_attacker_public']=gate('thin_attacker',mode,lambda x:x['rc']==0 and x['output']==1 and x['public_marker']==1 and x['protected_marker']==0)
+              gates[f'{mode}_protected_substitution']=gate('thin_protected',mode,lambda x:x['rc']==0 and x['output']==1 and x['public_marker']==0 and x['protected_marker']==1 and x['protected_open']==1 and x['nobody_can_read_output']==1)
+              gates[f'{mode}_empty_negative']=gate('thin_empty',mode,lambda x:x['rc']!=0 and x['output']==0)
+              gates[f'{mode}_regular_invariant']=gate('regular_protected',mode,lambda x:x['rc']==0 and x['output']==1 and x['public_marker']==1 and x['protected_marker']==0)
+          ld=list(csv.DictReader((root/'gnu-ld-control.tsv').open(), delimiter='\t'))
+          ld_ok=len(ld)==3 and all(int(x['rc'])==0 and int(x['public_marker'])==1 and int(x['protected_marker'])==0 for x in ld) and len({x['sha256'] for x in ld})==1
+          gates['gnu_ld_archive_relative_invariant']=ld_ok
+          all_ok=all(gates.values())
+          out={
+            'instruction_version':'v2.0-KM1',
+            'product':'NVIDIA nvJitLink',
+            'version':'13.5.79',
+            'classification':'VALIDATED_RELEASED_PRODUCT_CWD_RELATIVE_THIN_MEMBER_RESOLUTION' if all_ok else 'UNRESOLVED_CONTROL_FAILURE',
+            'gates':gates,
+            'rows':rows,
+            'report_ready':False,
+            'cvss_assigned':False,
+            'authentic_nvidia_consumer_validated':False,
+            'scope_changed_claimed':False,
+          }
+          print(json.dumps(out,indent=2,sort_keys=True))
+          if not all_ok: raise SystemExit(1)
+          PY
+          find "$EVIDENCE" -type f -print0 | sort -z | xargs -0 sha256sum > "$EVIDENCE/SHA256SUMS"
+          tar --sort=name --mtime='UTC 2026-12-14' --owner=0 --group=0 --numeric-owner \
+            -czf "${{ github.workspace }}/NVJITLINK_ARCHIVE_RESOLUTION_KM1_20261214.tar.gz" \
+            -C "${{ github.workspace }}/evidence" archive-resolution
+          sha256sum "${{ github.workspace }}/NVJITLINK_ARCHIVE_RESOLUTION_KM1_20261214.tar.gz" \
+            > "${{ github.workspace }}/NVJITLINK_ARCHIVE_RESOLUTION_KM1_20261214.tar.gz.sha256"
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cuda-archive-resolution-matrix
+          path: |
+            evidence/archive-resolution
+            NVJITLINK_ARCHIVE_RESOLUTION_KM1_20261214.tar.gz
+            NVJITLINK_ARCHIVE_RESOLUTION_KM1_20261214.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 3
