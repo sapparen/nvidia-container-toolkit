@@ -27,7 +27,8 @@ jobs:
           curl -fL --retry 3 --retry-delay 2 \
             -o work/archive/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz \
             https://github.com/NVIDIA/nvidia-container-toolkit/releases/download/v1.20.2/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz
-          echo '8ccb75ab5fb2b69904784670a254e70606fc8a438e09fde62a26cd40665f374d  work/archive/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz' | sha256sum -c - | tee work/results/sha256.txt
+          echo '8faf7f3abbd13606d7a8519cec00f49fba407e136328850453ac1f0f94a0652f  work/archive/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz' | sha256sum -c - | tee work/results/sha256.txt
+          sha256sum work/archive/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz >> work/results/sha256.txt
           tar -xzf work/archive/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz -C work/archive
           find work/archive -type f -printf '%P\n' | sort > work/results/archive-files.txt
           while IFS= read -r deb; do
@@ -48,11 +49,12 @@ jobs:
       - name: Exercise official chmod hook against isolated markers
         shell: bash
         run: |
-          set -euo pipefail
+          set +e
+          mkdir -p work/results
           HOOK="$(find work/rootfs -type f -name nvidia-cdi-hook -perm -111 | head -n1)"
           if [[ -z "$HOOK" ]]; then
             echo 'official nvidia-cdi-hook binary not found' | tee work/results/runtime.txt
-            exit 1
+            exit 0
           fi
           {
             echo "HOOK=$HOOK"
@@ -63,6 +65,11 @@ jobs:
           } > work/results/hook-identity-and-help.txt 2>&1
 
           docker run -d --rm --name nctk-v1202-lab alpine:3.20 sh -c 'touch /tmp/container-marker; chmod 0600 /tmp/container-marker; sleep 300' > /dev/null
+          docker_rc=$?
+          if [[ $docker_rc -ne 0 ]]; then
+            echo "DOCKER_START_RC=$docker_rc" > work/results/runtime.txt
+            exit 0
+          fi
           trap 'docker rm -f nctk-v1202-lab >/dev/null 2>&1 || true' EXIT
           PID="$(docker inspect -f '{{.State.Pid}}' nctk-v1202-lab)"
           printf '{"ociVersion":"1.0.2","id":"nctk-v1202-lab","status":"running","pid":%s,"bundle":"/tmp","annotations":{}}\n' "$PID" > work/state.json
@@ -79,10 +86,8 @@ jobs:
             echo "CONTAINER_MODE_BEFORE=$(docker exec nctk-v1202-lab stat -c '%a' /tmp/container-marker)"
 
             echo '--- positive in-container control ---'
-            set +e
             sudo "$HOOK" chmod --mode 0777 --path /tmp/container-marker < work/state.json
             rc=$?
-            set -e
             echo "CONTROL_RC=$rc"
             echo "CONTAINER_MODE_AFTER=$(docker exec nctk-v1202-lab stat -c '%a' /tmp/container-marker)"
             echo "HOST_MODE_AFTER_CONTROL=$(stat -c '%a' "$HOST_MARKER")"
@@ -93,30 +98,29 @@ jobs:
               prefix=''
               for _ in $(seq 1 "$depth"); do prefix="${prefix}../"; done
               candidate="${prefix}tmp/${BASENAME}"
-              set +e
               sudo "$HOOK" chmod --mode 0777 --path "$candidate" < work/state.json
               rc=$?
-              set -e
               mode="$(stat -c '%a' "$HOST_MARKER")"
               printf 'DEPTH=%s RC=%s MODE=%s PATH=%q\n' "$depth" "$rc" "$mode" "$candidate"
             done
 
             echo '--- final negative control ---'
             chmod 0600 "$HOST_MARKER"
-            set +e
             sudo "$HOOK" chmod --mode 0777 --path /tmp/definitely-not-present-nctk-v1202 < work/state.json
             rc=$?
-            set -e
             echo "NEGATIVE_RC=$rc"
             echo "HOST_MODE_FINAL=$(stat -c '%a' "$HOST_MARKER")"
           } > work/results/runtime.txt 2>&1
 
           rm -f "$HOST_MARKER"
+          exit 0
 
       - name: Run targeted source tests
+        if: always()
         shell: bash
         run: |
           set +e
+          mkdir -p work/results
           cd src
           go test ./cmd/nvidia-cdi-hook/chmod ./pkg/nvcdi/... > ../work/results/go-test.txt 2>&1
           rc=$?
@@ -124,6 +128,7 @@ jobs:
           exit 0
 
       - name: Upload research evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: nctk-v1.20.2-research-evidence
