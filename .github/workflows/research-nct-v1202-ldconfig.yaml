@@ -32,9 +32,10 @@ jobs:
           rm -rf /tmp/nct-dist /tmp/nct-root
           mkdir -p /tmp/nct-dist /tmp/nct-root
           tar -xzf /tmp/nct-v1.20.2.tar.gz -C /tmp/nct-dist
-          while IFS= read -r -d '' deb; do
-            dpkg-deb --extract "$deb" /tmp/nct-root
-          done < <(find /tmp/nct-dist -type f -name '*.deb' -print0)
+          DEB="$(find /tmp/nct-dist -type f -path '*/ubuntu18.04/amd64/nvidia-container-toolkit-base_*.deb' -print -quit)"
+          test -n "$DEB"
+          echo "RELEASE_DEB=$DEB"
+          dpkg-deb --extract "$DEB" /tmp/nct-root
           HOOK="$(find /tmp/nct-root -type f -name nvidia-cdi-hook -perm /111 -print -quit)"
           test -n "$HOOK"
           echo "HOOK=$HOOK" >> "$GITHUB_ENV"
