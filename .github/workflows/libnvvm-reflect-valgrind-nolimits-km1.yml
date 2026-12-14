@@ -1,0 +1,145 @@
+name: libNVVM reflect Valgrind no-limits KM1
+
+on:
+  push:
+    branches:
+      - research-libnvvm-13.5.79-reflect-operand-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: libnvvm-reflect-valgrind-nolimits-km1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      HARNESS: research/libnvvm_reflect_operand_km1/harness.py
+      OUT: research/libnvvm_reflect_operand_km1/evidence/valgrind-nolimits
+      NVVM_VERSION: "13.5.79"
+      WHEEL_SHA: 6344a46b0d656b8a895ccce0e6e8d0d367b323dccaa6d8c3b0018d6d06c7caa9
+      LIB_SHA: 2ed123395ddb65aa20403f84dce922d5a0951bbe40d5b57fd42a9cb842665bde
+      BUILD_ID: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Valgrind and exact released libNVVM
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq valgrind binutils
+          mkdir -p /tmp/wheel
+          python -m pip download --no-deps --only-binary=:all: \
+            --extra-index-url https://pypi.nvidia.com \
+            "nvidia-nvvm==${NVVM_VERSION}" --dest /tmp/wheel
+          WHEEL="$(find /tmp/wheel -maxdepth 1 -name '*.whl' -print -quit)"
+          test "$(sha256sum "$WHEEL" | awk '{print $1}')" = "$WHEEL_SHA"
+          python -m pip install --no-deps "$WHEEL"
+          LIB="$(python - <<'PY'
+          import glob, os, site
+          files=[]
+          for root in list(site.getsitepackages())+[site.getusersitepackages()]:
+              files += glob.glob(os.path.join(root, '**', 'libnvvm.so*'), recursive=True)
+          resolved=sorted({os.path.realpath(p) for p in files if os.path.isfile(p)})
+          exact=[p for p in resolved if p.endswith('libnvvm.so.4.0.0')]
+          if not resolved: raise SystemExit('libnvvm not found')
+          print((exact or resolved)[0])
+          PY
+          )"
+          test "$(sha256sum "$LIB" | awk '{print $1}')" = "$LIB_SHA"
+          test "$(readelf -n "$LIB" | awk '/Build ID/{print $3; exit}')" = "$BUILD_ID"
+          echo "LIBNVVM=$LIB" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$(dirname "$LIB"):${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+
+      - name: Run representative cases without Python resource-limit writes
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf "$OUT"
+          mkdir -p "$OUT"
+          ulimit -c 0
+          ulimit -f 65536
+          cases=(null external_global function_pointer empty_cstring wrong_return_ptr)
+          for case in "${cases[@]}"; do
+            set +e
+            timeout 150s valgrind \
+              --tool=memcheck --leak-check=no --track-origins=yes \
+              --num-callers=50 --error-exitcode=97 \
+              --log-file="$OUT/${case}.valgrind.txt" \
+              python - "$HARNESS" "$LIBNVVM" "$case" "$OUT/${case}.child.json" <<'PY'
+          import importlib.util, os, sys
+          from pathlib import Path
+          harness, library, case, output = sys.argv[1:]
+          spec = importlib.util.spec_from_file_location('h', harness)
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          module.apply_child_limits = lambda: None
+          os.environ['NVVM_REFLECT_DIAGNOSTIC_TOOL'] = '1'
+          raise SystemExit(module.run_child(library, case, Path(output)))
+          PY
+            rc=$?
+            set -e
+            printf '%s\n' "$rc" > "$OUT/${case}.rc"
+            test -f "$OUT/${case}.valgrind.txt"
+            head -c 1048576 "$OUT/${case}.valgrind.txt" > "$OUT/${case}.tmp"
+            mv "$OUT/${case}.tmp" "$OUT/${case}.valgrind.txt"
+          done
+
+      - name: Build diagnostic summary
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, json, os, re
+          from pathlib import Path
+          root=Path(os.environ['OUT'])
+          rows=[]
+          for p in sorted(root.glob('*.rc')):
+              case=p.stem
+              raw=(root/f'{case}.valgrind.txt').read_bytes()
+              text=raw.decode(errors='replace')
+              summary=re.search(r'ERROR SUMMARY: (\d+) errors', text)
+              rows.append({
+                  'case':case,
+                  'returncode':int(p.read_text().strip()),
+                  'error_summary':int(summary.group(1)) if summary else None,
+                  'invalid_read': 'Invalid read' in text,
+                  'invalid_write': 'Invalid write' in text,
+                  'uninitialised': 'uninitialised' in text.lower(),
+                  'sigsegv': 'SIGSEGV' in text or 'signal 11' in text.lower(),
+                  'child_result_present':(root/f'{case}.child.json').is_file(),
+                  'log_sha256':hashlib.sha256(raw).hexdigest(),
+              })
+          result={
+              'instruction_version':'v2.0-KM1',
+              'root_key':'LIBNVVM13_5_79-NVVM-REFLECT-CONSTANT-OPERAND',
+              'package_version':os.environ['NVVM_VERSION'],
+              'library_sha256':os.environ['LIB_SHA'],
+              'build_id':os.environ['BUILD_ID'],
+              'python_resource_limits':'disabled only inside dedicated Valgrind process; outer timeout/core/file limits retained',
+              'cases':rows,
+          }
+          (root/'SUMMARY.json').write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
+          print(json.dumps(result,indent=2,sort_keys=True))
+          PY
+
+      - name: Upload immutable evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-reflect-valgrind-nolimits-${{ github.run_id }}
+          path: research/libnvvm_reflect_operand_km1/evidence/valgrind-nolimits/
+          if-no-files-found: error
+          retention-days: 30
