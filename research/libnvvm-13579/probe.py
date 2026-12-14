@@ -34,9 +34,13 @@ MAX_RESULT = 64 << 20
 MEM_LIMIT = 4 << 30
 CHILD_TIMEOUT = 15
 
-VALID_SIMPLE = b'''source_filename = "case.ll"\ntarget triple = "nvptx64-nvidia-cuda"\ndefine void @kernel() {\nentry:\n  ret void\n}\n'''
-VALID_OPAQUE = VALID_SIMPLE + b'''!nvvm.annotations = !{!0}\n!0 = !{ptr @kernel, !"kernel", i32 1}\n'''
-VALID_TYPED = VALID_SIMPLE + b'''!nvvm.annotations = !{!0}\n!0 = !{void ()* @kernel, !"kernel", i32 1}\n'''
+DATA_LAYOUT = b'target datalayout = "e-p:64:64:64-i1:8:8-i8:8:8-i16:16:16-i32:32:32-i64:64:64-i128:128:128-f32:32:32-f64:64:64-v16:16:16-v32:32:32-v64:64:64-v128:128:128-n16:32:64"\n'
+MODULE_PREFIX = b'source_filename = "case.ll"\n' + DATA_LAYOUT + b'target triple = "nvptx64-nvidia-cuda"\n'
+VERSION_METADATA = b'!nvvmir.version = !{!9000}\n!9000 = !{i32 2, i32 0, i32 3, i32 1}\n'
+VALID_SIMPLE = MODULE_PREFIX + b'define void @kernel() {\nentry:\n  ret void\n}\n' + VERSION_METADATA
+VALID_TYPED = MODULE_PREFIX + b'define void @kernel() {\nentry:\n  ret void\n}\n!nvvm.annotations = !{!0}\n!0 = !{void ()* @kernel, !"kernel", i32 1}\n' + VERSION_METADATA
+# Opaque pointers are a matched negative control for compute_75; NVIDIA documents them for Blackwell+ only.
+VALID_OPAQUE = MODULE_PREFIX + b'define void @kernel() {\nentry:\n  ret void\n}\n!nvvm.annotations = !{!0}\n!0 = !{ptr @kernel, !"kernel", i32 1}\n' + VERSION_METADATA
 
 
 @dataclass
@@ -116,6 +120,7 @@ def acquire(work: Path, out: Path) -> tuple[Path, dict[str, Any]]:
     libs = sorted(p for p in root.rglob("libnvvm.so*") if p.is_file())
     if not libs:
         raise RuntimeError("libnvvm.so not found in exact package")
+    # Prefer the versioned regular file over a symlink.
     lib = sorted(libs, key=lambda p: (p.is_symlink(), len(p.name), p.name))[0]
     meta = {
         "repository": REPO,
@@ -195,11 +200,14 @@ def child(args: argparse.Namespace) -> int:
     result["create_rc"] = int(lib.nvvmCreateProgram(ctypes.byref(prog)))
     if result["create_rc"] != 0:
         print(json.dumps(result, sort_keys=True)); return 0
-    raw = ctypes.create_string_buffer(max(1, len(data)))
+    # NVIDIA's official text-IR sample allocates and passes the trailing NUL byte.
+    module_size = len(data) + 1
+    raw = ctypes.create_string_buffer(module_size)
     if data:
         ctypes.memmove(raw, data, len(data))
+    result["module_size_with_nul"] = module_size
     try:
-        add = int(lib.nvvmAddModuleToProgram(prog, ctypes.cast(raw, ctypes.c_void_p), len(data), b"case.ll"))
+        add = int(lib.nvvmAddModuleToProgram(prog, ctypes.cast(raw, ctypes.c_void_p), module_size, b"case.ll"))
         result.update(add_rc=add, add_error=errstr(lib, add), log_after_add=log_text(lib, prog))
         if add != 0:
             print(json.dumps(result, sort_keys=True)); return 0
@@ -226,12 +234,12 @@ def child(args: argparse.Namespace) -> int:
 def cases() -> list[Case]:
     out = [
         Case("control-valid-simple", "control", VALID_SIMPLE),
-        Case("control-valid-opaque-metadata", "control", VALID_OPAQUE),
+        Case("control-expected-invalid-opaque-compute75", "control", VALID_OPAQUE),
         Case("control-valid-typed-metadata", "control", VALID_TYPED),
         Case("control-invalid-syntax", "control", b"not LLVM IR\n"),
         Case("control-empty", "control", b""),
     ]
-    base = VALID_OPAQUE
+    base = VALID_TYPED
     for n in (1, 2, 4, 8, 16, 32, 64, 96, len(base)//2, len(base)-2, len(base)-1):
         out.append(Case(f"truncate-{n}", "truncation", base[:n]))
     for p in (0, 1, 8, 32, len(base)//2, len(base)-1, len(base)):
@@ -247,8 +255,8 @@ def cases() -> list[Case]:
         if len(data) <= MAX_INPUT: out.append(Case(f"nested-array-{depth}", "nesting", data))
     for count in (1, 16, 128, 512, 2048):
         refs = ", ".join(f"!{i}" for i in range(count))
-        nodes = "\n".join(f'!{i} = !{{ptr @kernel, !"kernel", i32 1}}' for i in range(count))
-        data = VALID_SIMPLE + f"!nvvm.annotations = !{{{refs}}}\n{nodes}\n".encode()
+        nodes = "\n".join(f'!{i} = !{{void ()* @kernel, !"kernel", i32 1}}' for i in range(count))
+        data = MODULE_PREFIX + b'define void @kernel() { ret void }\n' + f"!nvvm.annotations = !{{{refs}}}\n{nodes}\n".encode() + VERSION_METADATA
         if len(data) <= MAX_INPUT: out.append(Case(f"metadata-{count}", "metadata", data))
     for n in (256, 4096, 65536, 262144):
         out.append(Case(f"symbol-{n}", "long-token", b'target triple = "nvptx64-nvidia-cuda"\ndefine void @' + b"k"*n + b'() { ret void }\n'))
@@ -336,10 +344,17 @@ def orchestrate(args: argparse.Namespace) -> int:
             vr = run_one(Path(__file__).resolve(), lib, c, "verify", p); results.append(vr)
             if vr.anomaly: candidates.append({"case": c.name, "family": c.family, "action": "verify", "initial": asdict(vr), "index": i})
             if vr.parsed and vr.parsed.get("verify_rc") == 0:
-                if c.family == "control": valid_controls.append(c.name)
+                if c.name in {"control-valid-simple", "control-valid-typed-metadata"}:
+                    valid_controls.append(c.name)
                 for opt in (0, 3):
                     cr = run_one(Path(__file__).resolve(), lib, c, "compile", p, opt); cr.action = f"compile-opt{opt}"; results.append(cr)
                     if cr.anomaly: candidates.append({"case": c.name, "family": c.family, "action": cr.action, "initial": asdict(cr), "index": i})
+        with (out / "executions-initial.jsonl").open("w") as f:
+            for x in results:
+                f.write(json.dumps(asdict(x), sort_keys=True) + "\n")
+        (out / "positive-control-diagnostics.json").write_text(
+            json.dumps([asdict(x) for x in results if x.family == "control"], indent=2, sort_keys=True) + "\n"
+        )
         if not valid_controls:
             raise RuntimeError("positive-control failure: no nominal module verified")
         reproduced = []
