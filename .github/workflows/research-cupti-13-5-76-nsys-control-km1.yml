@@ -1,0 +1,278 @@
+name: research-cupti-13-5-76-nsys-control-km1
+
+on:
+  push:
+    branches:
+      - research-cupti-13-5-76-nsys-control-km1-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  trace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      REPO_BASE: https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64
+      PACKAGE_FILE: cuda-cupti-13-5_13.5.76-1_amd64.deb
+      EXPECTED_SHA256: cde51cc3dbcdd5166ed881bca96e9b27871a521e9c5b48600d77fd24ea53ad16
+      TARGET_ENV: NSYS_CONTROL_CUPTI_FEATURES
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Acquire exact released binary and trace the candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gdb strace binutils gcc
+          mkdir -p out/root out/traces out/static
+
+          curl --fail --location --silent --show-error \
+            --retry 5 --retry-all-errors --retry-delay 2 \
+            "$REPO_BASE/$PACKAGE_FILE" -o "out/$PACKAGE_FILE"
+          ACTUAL_SHA256="$(sha256sum "out/$PACKAGE_FILE" | awk '{print $1}')"
+          test "$ACTUAL_SHA256" = "$EXPECTED_SHA256"
+          printf '%s  %s\n' "$ACTUAL_SHA256" "$PACKAGE_FILE" > out/package-sha256.txt
+          dpkg-deb --extract "out/$PACKAGE_FILE" out/root
+
+          LIB="$PWD/out/root/usr/local/cuda-13.5/targets/x86_64-linux/lib/libcupti.so.2026.4.1"
+          test -f "$LIB"
+          test "$(sha256sum "$LIB" | awk '{print $1}')" = "b89dcd027ed181f3ba142532882a9e7187d1af16619e94728b9ebe5fdb141c1a"
+          printf '%s  %s\n' "$(sha256sum "$LIB" | awk '{print $1}')" "libcupti.so.2026.4.1" > out/libcupti-sha256.txt
+          cp "$LIB" out/libcupti.so.2026.4.1
+          readelf -W -h -l -S -d -n "$LIB" > out/static/readelf.txt
+          readelf -W -s "$LIB" > out/static/dynsym.txt
+          objdump -d -M intel --no-show-raw-insn "$LIB" > out/static/disassembly.txt
+
+          cat > out/harness.c <<'EOF'
+          #define _GNU_SOURCE
+          #include <dlfcn.h>
+          #include <stdint.h>
+          #include <stdio.h>
+          #include <stdlib.h>
+
+          typedef int (*fn_get_version)(uint32_t *);
+          typedef int (*fn_get_timestamp)(uint64_t *);
+          typedef int (*fn_get_last_error)(void);
+          typedef int (*fn_activity_kind)(int);
+          typedef int (*fn_activity_flush)(uint32_t);
+          typedef int (*fn_finalize)(void);
+          typedef void (*callback_t)(void *, unsigned int, unsigned int, const void *);
+          typedef int (*fn_subscribe)(void **, callback_t, void *);
+          typedef int (*fn_unsubscribe)(void *);
+
+          static void callback(void *userdata, unsigned int domain, unsigned int cbid, const void *data) {
+              (void)userdata; (void)domain; (void)cbid; (void)data;
+          }
+
+          static void *sym(void *handle, const char *name) {
+              dlerror();
+              void *p = dlsym(handle, name);
+              const char *e = dlerror();
+              printf("symbol %-28s %s\n", name, e ? e : "present");
+              return e ? NULL : p;
+          }
+
+          int main(int argc, char **argv) {
+              if (argc != 2) {
+                  fprintf(stderr, "usage: %s /path/to/libcupti.so\n", argv[0]);
+                  return 2;
+              }
+              const char *value = getenv("NSYS_CONTROL_CUPTI_FEATURES");
+              printf("candidate_env=%s\n", value ? value : "<unset>");
+              void *h = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+              if (!h) {
+                  fprintf(stderr, "dlopen failed: %s\n", dlerror());
+                  return 3;
+              }
+              printf("dlopen=success\n");
+
+              fn_get_version get_version = (fn_get_version)sym(h, "cuptiGetVersion");
+              fn_get_timestamp get_timestamp = (fn_get_timestamp)sym(h, "cuptiGetTimestamp");
+              fn_get_last_error get_last_error = (fn_get_last_error)sym(h, "cuptiGetLastError");
+              fn_activity_kind activity_enable = (fn_activity_kind)sym(h, "cuptiActivityEnable");
+              fn_activity_kind activity_disable = (fn_activity_kind)sym(h, "cuptiActivityDisable");
+              fn_activity_flush activity_flush = (fn_activity_flush)sym(h, "cuptiActivityFlushAll");
+              fn_subscribe subscribe_fn = (fn_subscribe)sym(h, "cuptiSubscribe");
+              fn_unsubscribe unsubscribe_fn = (fn_unsubscribe)sym(h, "cuptiUnsubscribe");
+              fn_finalize finalize_fn = (fn_finalize)sym(h, "cuptiFinalize");
+
+              if (get_version) {
+                  uint32_t version = 0;
+                  int r = get_version(&version);
+                  printf("cuptiGetVersion result=%d version=%u\n", r, version);
+              }
+              if (get_timestamp) {
+                  uint64_t ts = 0;
+                  int r = get_timestamp(&ts);
+                  printf("cuptiGetTimestamp result=%d timestamp=%llu\n", r, (unsigned long long)ts);
+              }
+              if (get_last_error) {
+                  printf("cuptiGetLastError result=%d\n", get_last_error());
+              }
+              if (subscribe_fn) {
+                  void *subscriber = NULL;
+                  int r = subscribe_fn(&subscriber, callback, NULL);
+                  printf("cuptiSubscribe result=%d handle=%p\n", r, subscriber);
+                  if (r == 0 && subscriber && unsubscribe_fn) {
+                      printf("cuptiUnsubscribe result=%d\n", unsubscribe_fn(subscriber));
+                  }
+              }
+              if (activity_enable) {
+                  for (int kind = 0; kind <= 4; ++kind) {
+                      int r = activity_enable(kind);
+                      printf("cuptiActivityEnable kind=%d result=%d\n", kind, r);
+                      if (r == 0 && activity_disable) {
+                          printf("cuptiActivityDisable kind=%d result=%d\n", kind, activity_disable(kind));
+                      }
+                  }
+              }
+              if (activity_flush) {
+                  printf("cuptiActivityFlushAll result=%d\n", activity_flush(0));
+              }
+              if (finalize_fn) {
+                  printf("cuptiFinalize result=%d\n", finalize_fn());
+              }
+              dlclose(h);
+              return 0;
+          }
+          EOF
+          gcc -O0 -g -Wall -Wextra -Werror out/harness.c -ldl -o out/harness
+
+          cat > out/static/xref.py <<'PY'
+          import re
+          from pathlib import Path
+
+          binary = Path('out/libcupti.so.2026.4.1').read_bytes()
+          needle = b'NSYS_CONTROL_CUPTI_FEATURES\x00'
+          offsets = []
+          pos = 0
+          while True:
+              pos = binary.find(needle, pos)
+              if pos < 0:
+                  break
+              offsets.append(pos)
+              pos += 1
+
+          sections = []
+          for line in Path('out/static/readelf.txt').read_text(errors='replace').splitlines():
+              m = re.match(r'\s*\[\s*\d+\]\s+(\S+)\s+\S+\s+([0-9a-fA-F]+)\s+([0-9a-fA-F]+)\s+([0-9a-fA-F]+)', line)
+              if m:
+                  name, addr, off, size = m.groups()
+                  sections.append((name, int(addr, 16), int(off, 16), int(size, 16)))
+
+          vaddrs = []
+          out_lines = [f'FILE_OFFSETS={[hex(x) for x in offsets]}']
+          for off in offsets:
+              matched = None
+              for name, addr, sec_off, size in sections:
+                  if sec_off <= off < sec_off + size:
+                      matched = (name, addr + (off - sec_off))
+                      break
+              out_lines.append(f'OFFSET={off:#x} SECTION={matched[0] if matched else "<none>"} VADDR={matched[1]:#x}' if matched else f'OFFSET={off:#x} SECTION=<none>')
+              if matched:
+                  vaddrs.append(matched[1])
+
+          disasm = Path('out/static/disassembly.txt').read_text(errors='replace').splitlines()
+          hits = []
+          for i, line in enumerate(disasm):
+              m = re.search(r'#\s*([0-9a-fA-F]+)', line)
+              if not m:
+                  continue
+              target = int(m.group(1), 16)
+              if any(v <= target < v + len(needle) for v in vaddrs):
+                  hits.append(i)
+          out_lines.append(f'DIRECT_RIP_XREF_COUNT={len(hits)}')
+          for ordinal, i in enumerate(hits, 1):
+              out_lines.append(f'\n=== XREF {ordinal} disassembly line {i + 1} ===')
+              out_lines.extend(disasm[max(0, i - 30):min(len(disasm), i + 45)])
+          Path('out/static/nsys-control-xrefs.txt').write_text('\n'.join(out_lines) + '\n')
+          print('\n'.join(out_lines[:4]))
+          PY
+          python3 out/static/xref.py
+          rm -f out/static/disassembly.txt
+
+          cat > out/gdb-env-accessor.py <<'PY'
+          import gdb
+
+          target = 'NSYS_CONTROL_CUPTI_FEATURES'
+
+          class EnvBreakpoint(gdb.Breakpoint):
+              def __init__(self, spec, label):
+                  super().__init__(spec, internal=False)
+                  self.label = label
+              def stop(self):
+                  try:
+                      arg = gdb.selected_frame().read_register('rdi')
+                      value = arg.string()
+                      if value == target:
+                          gdb.write(f'MATCH_ACCESSOR={self.label} ARG={value}\n')
+                          gdb.execute('bt 20')
+                  except Exception as exc:
+                      gdb.write(f'ACCESSOR_READ_ERROR={self.label}:{exc}\n')
+                  return False
+
+          EnvBreakpoint('getenv', 'getenv')
+          EnvBreakpoint('secure_getenv', 'secure_getenv')
+          PY
+          cat > out/gdb.cmd <<'EOF'
+          set pagination off
+          set confirm off
+          set breakpoint pending on
+          set environment NSYS_CONTROL_CUPTI_FEATURES 1
+          source out/gdb-env-accessor.py
+          run
+          EOF
+          timeout 60s gdb -q -nx -batch -x out/gdb.cmd --args out/harness "$LIB" > out/traces/gdb-accessor.txt 2>&1 || true
+
+          for case_name in unset zero one malformed; do
+            case "$case_name" in
+              unset) env_cmd=(env -u NSYS_CONTROL_CUPTI_FEATURES) ;;
+              zero) env_cmd=(env NSYS_CONTROL_CUPTI_FEATURES=0) ;;
+              one) env_cmd=(env NSYS_CONTROL_CUPTI_FEATURES=1) ;;
+              malformed) env_cmd=(env NSYS_CONTROL_CUPTI_FEATURES=not-a-number) ;;
+            esac
+            timeout 30s "${env_cmd[@]}" out/harness "$LIB" > "out/traces/harness-$case_name.txt" 2>&1 || true
+            timeout 30s "${env_cmd[@]}" strace -ff -qq -s 256 -yy \
+              -e trace=%file,%process,%network,%ipc \
+              -o "out/traces/strace-$case_name" out/harness "$LIB" \
+              > "out/traces/strace-harness-$case_name.txt" 2>&1 || true
+          done
+
+          {
+            echo "PACKAGE_SHA256=$ACTUAL_SHA256"
+            echo "LIBCUPTI_SHA256=$(sha256sum "$LIB" | awk '{print $1}')"
+            echo "TARGET_ENV=$TARGET_ENV"
+            echo "GDB_MATCHES=$(grep -c '^MATCH_ACCESSOR=' out/traces/gdb-accessor.txt || true)"
+            echo "GETENV_MATCHES=$(grep -c '^MATCH_ACCESSOR=getenv' out/traces/gdb-accessor.txt || true)"
+            echo "SECURE_GETENV_MATCHES=$(grep -c '^MATCH_ACCESSOR=secure_getenv' out/traces/gdb-accessor.txt || true)"
+            grep '^DIRECT_RIP_XREF_COUNT=' out/static/nsys-control-xrefs.txt || true
+          } | tee out/RESULT.txt
+
+          {
+            echo '## CUPTI 13.5.76 NSYS control trace'
+            echo
+            echo '```text'
+            cat out/RESULT.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload bounded evidence and released target binary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cupti-13-5-76-nsys-control-km1
+          path: |
+            out/package-sha256.txt
+            out/libcupti-sha256.txt
+            out/libcupti.so.2026.4.1
+            out/RESULT.txt
+            out/static/readelf.txt
+            out/static/dynsym.txt
+            out/static/nsys-control-xrefs.txt
+            out/traces/*
+            out/harness.c
+          if-no-files-found: error
+          retention-days: 7
