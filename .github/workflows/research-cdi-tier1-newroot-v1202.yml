@@ -16,13 +16,14 @@ jobs:
       - name: Check out exact v1.20.2 research branch
         uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
 
       - name: Verify release ancestry and research-only delta
         shell: bash
         run: |
           set -euxo pipefail
           git show -s --format='HEAD=%H PARENTS=%P SUBJECT=%s' HEAD
+          git cat-file -e adbd28c39b60f8eb7e03115b5ac61e58703f0ce7^{commit}
           git diff --name-status adbd28c39b60f8eb7e03115b5ac61e58703f0ce7..HEAD
           test "$(git merge-base HEAD adbd28c39b60f8eb7e03115b5ac61e58703f0ce7)" = adbd28c39b60f8eb7e03115b5ac61e58703f0ce7
 
