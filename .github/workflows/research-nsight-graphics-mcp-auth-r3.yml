@@ -1,0 +1,183 @@
+name: Research Nsight Graphics MCP auth boundary R3
+
+on:
+  push:
+    branches:
+      - research/nsight-graphics-mcp-auth-r3-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PKG_URL: https://developer.nvidia.com/downloads/assets/tools/secure/nsight-graphics/2026_4_1/linux_x64/nvidia_nsight_graphics_2026.4.1.26327-linux_x64.deb
+      PKG_SHA256: 2b3ff6f3fa603104242dade94a2ee7ced6a280a09c0fa4e249fc949bdb360613
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - name: Run exact-binary authorization matrix
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p out/package out/cases root auth
+          printf 'started_utc=%s\n' "$(date -u +%FT%TZ)" > out/runtime.txt
+          uname -a >> out/runtime.txt
+          id >> out/runtime.txt
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            libegl1 libopengl0 libgl1 libvulkan1 libx11-xcb1 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-render-util0 libxcb-util1 libxcb-xinerama0 libxcb-xinput0 \
+            libxcb-xkb1 libxkbcommon-x11-0 libxcb-dri2-0 \
+            strace iproute2 curl file binutils > out/package/apt-install.txt
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 --max-time 1200 \
+            --output package.deb "$PKG_URL"
+          printf '%s  package.deb\n' "$PKG_SHA256" | sha256sum -c - | tee out/package/sha256-check.txt
+          dpkg-deb -I package.deb > out/package/control.txt
+          dpkg-deb -x package.deb root
+          base="$(find root/opt/nvidia -type f -path '*/host/linux-desktop-nomad-x64/ngfx-mcp' -printf '%h\n' | head -n1)"
+          test -n "$base"
+          bin="$base/ngfx-mcp"
+          sha256sum "$bin" "$base/ngfx-mcp.bin" > out/package/component-sha256.txt
+          env LD_LIBRARY_PATH="$base" ldd "$base/ngfx-mcp.bin" > out/package/ldd-runtime.txt
+          if grep -q 'not found' out/package/ldd-runtime.txt; then
+            cat out/package/ldd-runtime.txt >&2
+            exit 91
+          fi
+          set +e
+          timeout 20s "$bin" --help >out/help.stdout 2>out/help.stderr
+          printf '%s\n' "$?" >out/help.rc
+          set -e
+
+          good='0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+          bad='fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210'
+          umask 077
+          printf '%s\n' "$good" > auth/valid.secret
+          printf '%s' "$good" > auth/no-newline.secret
+          printf '%s\r\n' "$good" > auth/crlf.secret
+          printf '%s\n' "${good^^}" > auth/uppercase.secret
+          printf '%s\n' "${good:0:63}" > auth/short.secret
+          printf '%sX\n' "$good" > auth/trailing.secret
+          printf '{"token":"%s"}\n' "$good" > auth/json.secret
+          cp auth/valid.secret auth/mode644.secret; chmod 0644 auth/mode644.secret
+          cp auth/valid.secret auth/hardlink-base.secret; ln auth/hardlink-base.secret auth/hardlink.secret
+          ln -s valid.secret auth/symlink.secret
+          mkdir auth/directory.secret
+          sudo cp auth/valid.secret auth/root-owned.secret
+          sudo chown root:root auth/root-owned.secret
+          sudo chmod 0600 auth/root-owned.secret
+          stat -c '%n type=%F mode=%a uid=%u gid=%g links=%h' auth/* > out/token-fixtures.txt
+
+          probe_startup() {
+            local name="$1"; shift
+            "$bin" --profile workflow "$@" >"out/cases/${name}.stdout" 2>"out/cases/${name}.stderr" &
+            local pid=$!
+            printf '%s\n' "$pid" >"out/cases/${name}.pid"
+            sleep 2
+            if kill -0 "$pid" 2>/dev/null; then echo 1 >"out/cases/${name}.alive_after_2s"; else echo 0 >"out/cases/${name}.alive_after_2s"; fi
+            ss -H -ltnp >"out/cases/${name}.ss" 2>&1 || true
+            kill -TERM "$pid" 2>/dev/null || true
+            sleep 0.3
+            kill -KILL "$pid" 2>/dev/null || true
+            set +e; wait "$pid"; printf '%s\n' "$?" >"out/cases/${name}.rc"; set -e
+          }
+
+          probe_startup no-auth
+          probe_startup uppercase --auth-token-file "$PWD/auth/uppercase.secret"
+          probe_startup short --auth-token-file "$PWD/auth/short.secret"
+          probe_startup trailing --auth-token-file "$PWD/auth/trailing.secret"
+          probe_startup json --auth-token-file "$PWD/auth/json.secret"
+          probe_startup mode644 --auth-token-file "$PWD/auth/mode644.secret"
+          probe_startup symlink --auth-token-file "$PWD/auth/symlink.secret"
+          probe_startup directory --auth-token-file "$PWD/auth/directory.secret"
+          probe_startup root-owned --auth-token-file "$PWD/auth/root-owned.secret"
+          probe_startup hardlink --auth-token-file "$PWD/auth/hardlink.secret"
+          probe_startup crlf --auth-token-file "$PWD/auth/crlf.secret"
+          probe_startup no-newline --auth-token-file "$PWD/auth/no-newline.secret"
+
+          "$bin" --profile workflow --auth-token-file "$PWD/auth/valid.secret" \
+            >out/cases/valid.stdout 2>out/cases/valid.stderr &
+          server_pid=$!
+          trap 'kill -KILL "$server_pid" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 120); do
+            ss -H -ltnp >out/cases/valid.ss 2>&1 || true
+            if grep -q ':7661 ' out/cases/valid.ss; then break; fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then break; fi
+            sleep 0.25
+          done
+          ps -efww >out/cases/valid.ps
+          pgrep -af 'ngfx-mcp' >out/cases/valid.pgrep || true
+          ss -H -ltnp >out/cases/valid.ss 2>&1 || true
+          kill -0 "$server_pid"
+          grep -q '127.0.0.1:7661' out/cases/valid.ss
+          if grep -Eq '(^|[[:space:]])(0\.0\.0\.0|\[::\]):7661' out/cases/valid.ss; then exit 92; fi
+
+          python3 - <<'PY'
+          import json, pathlib, re, subprocess
+          out=pathlib.Path('out/cases')
+          good='0123456789abcdef'*4
+          bad='fedcba9876543210'*4
+          payload=json.dumps({'jsonrpc':'2.0','id':1,'method':'initialize','params':{'protocolVersion':'2025-11-25','capabilities':{},'clientInfo':{'name':'km1-probe','version':'1'}}})
+          cases={
+            'none':[],
+            'wrong':['-H',f'Authorization: Bearer {bad}'],
+            'prefix63':['-H',f'Authorization: Bearer {good[:63]}'],
+            'suffix':['-H',f'Authorization: Bearer X{good}'],
+            'uppercase_token':['-H',f'Authorization: Bearer {good.upper()}'],
+            'basic':['-H',f'Authorization: Basic {good}'],
+            'proxy_only':['-H',f'Proxy-Authorization: Bearer {good}'],
+            'x_authorization':['-H',f'X-Authorization: Bearer {good}'],
+            'forwarded_authorization':['-H',f'X-Forwarded-Authorization: Bearer {good}'],
+            'cookie':['-H',f'Cookie: Authorization=Bearer%20{good}'],
+            'query':[],
+            'bearer_lowercase':['-H',f'Authorization: bearer {good}'],
+            'extra_space':['-H',f'Authorization: Bearer  {good}'],
+            'duplicate_bad_good':['-H',f'Authorization: Bearer {bad}','-H',f'Authorization: Bearer {good}'],
+            'duplicate_good_bad':['-H',f'Authorization: Bearer {good}','-H',f'Authorization: Bearer {bad}'],
+            'correct':['-H',f'Authorization: Bearer {good}']}
+          rows=[]
+          for method in ('GET','POST'):
+            for path in ('/mcp','/','/server/discover','/health'):
+              for name,hdrs in cases.items():
+                suffix=f'?access_token={good}' if name=='query' else ''
+                cmd=['curl','--silent','--show-error','--include','--max-time','5','--request',method,
+                     '-H','Content-Type: application/json','-H','Accept: application/json, text/event-stream',*hdrs]
+                if method=='POST': cmd += ['--data-binary',payload]
+                cmd += [f'http://127.0.0.1:7661{path}{suffix}']
+                p=subprocess.run(cmd,text=True,capture_output=True)
+                label=f'{method}.{path.strip("/").replace("/","_") or "root"}.{name}'
+                (out/f'http.{label}.txt').write_text(p.stdout+'\n[CURL_STDERR]\n'+p.stderr)
+                m=re.match(r'HTTP/\S+\s+(\d+)',p.stdout)
+                rows.append((method,path,name,p.returncode,m.group(1) if m else '',len(p.stdout)))
+          with (out/'http-matrix.tsv').open('w') as f:
+            f.write('method\tpath\tcase\tcurl_rc\thttp_status\tresponse_bytes\n')
+            for row in rows: f.write('\t'.join(map(str,row))+'\n')
+          PY
+
+          kill -TERM "$server_pid" 2>/dev/null || true
+          sleep 1
+          kill -KILL "$server_pid" 2>/dev/null || true
+          set +e; wait "$server_pid"; printf '%s\n' "$?" >out/cases/valid.rc; set -e
+          trap - EXIT
+
+          probe_startup explicit-unauth --allow-unauthenticated
+          set +e
+          timeout 8s strace -ff -s 256 -o out/cases/symlink.strace \
+            -e trace=openat,openat2,newfstatat,statx,read,readlink,readlinkat \
+            "$bin" --profile workflow --auth-token-file "$PWD/auth/symlink.secret" \
+            >out/cases/symlink-strace.stdout 2>out/cases/symlink-strace.stderr
+          printf '%s\n' "$?" >out/cases/symlink-strace.rc
+          set -e
+          find out -type f -print0 | sort -z | xargs -0 sha256sum >out/EVIDENCE_SHA256SUMS.txt
+          printf 'completed_utc=%s\n' "$(date -u +%FT%TZ)" >>out/runtime.txt
+
+      - name: Upload bounded evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsight-graphics-2026.4.1-mcp-auth-discovery-r3
+          path: out
+          if-no-files-found: error
+          retention-days: 14
