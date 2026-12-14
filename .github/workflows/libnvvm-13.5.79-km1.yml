@@ -27,6 +27,8 @@ jobs:
             %r = add i32 %a, %b
             ret i32 %r
           }
+          !nvvmir.version = !{!0}
+          !0 = !{i32 2, i32 0, i32 3, i32 2}
           '''
 
           def fetch(url, path):
