@@ -1,0 +1,91 @@
+name: nvJitLink 13.5.79 file-helper boundary
+
+on:
+  push:
+    branches:
+      - research/nvjitlink-13.5.79-file-helper-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out isolated research branch
+        uses: actions/checkout@v4
+
+      - name: Install bounded observation dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential binutils file strace curl ca-certificates
+
+      - name: Acquire exact official NVIDIA packages
+        run: |
+          set -euo pipefail
+          base_url='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64'
+          runtime='libnvjitlink-13-5_13.5.79-1_amd64.deb'
+          development='libnvjitlink-dev-13-5_13.5.79-1_amd64.deb'
+          mkdir -p .research/packages .research/package-root .research/package-evidence
+          for package in "$runtime" "$development"; do
+            curl --fail --location --retry 3 --retry-all-errors \
+              "$base_url/$package" -o ".research/packages/$package"
+          done
+          sha256sum .research/packages/*.deb | LC_ALL=C sort \
+            > .research/package-evidence/package-sha256.txt
+          for package in .research/packages/*.deb; do
+            {
+              printf '\n===== %s : INFO =====\n' "$package"
+              dpkg-deb --info "$package"
+              printf '\n===== %s : CONTENTS =====\n' "$package"
+              dpkg-deb --contents "$package"
+            } >> .research/package-evidence/package-metadata.txt
+            dpkg-deb --extract "$package" .research/package-root
+          done
+          find .research/package-root -printf '%p\t%y\t%m\t%s\t%l\n' | LC_ALL=C sort \
+            > .research/package-evidence/package-files.tsv
+
+      - name: Run authentic in-memory link and syscall matrix
+        run: |
+          set -euo pipefail
+          chmod 0755 .research/nvjitlink-13579-file-helper/run_probe.sh
+          .research/nvjitlink-13579-file-helper/run_probe.sh \
+            "$GITHUB_WORKSPACE/.research/package-root" \
+            "$GITHUB_WORKSPACE/.research/evidence"
+          cp .research/package-evidence/* .research/evidence/raw/
+          {
+            printf 'workflow_commit=%s\n' "$GITHUB_SHA"
+            printf 'runner_os=%s\n' "$RUNNER_OS"
+            printf 'runner_arch=%s\n' "$RUNNER_ARCH"
+            printf 'repository=%s\n' "$GITHUB_REPOSITORY"
+            printf 'ref=%s\n' "$GITHUB_REF"
+          } > .research/evidence/raw/workflow-provenance.txt
+          printf '\n===== CASE RESULTS =====\n'
+          for case_root in .research/evidence/cases/*; do
+            printf '\n--- %s ---\n' "$(basename "$case_root")"
+            cat "$case_root/case-summary.txt"
+            printf '[stdout]\n'
+            cat "$case_root/stdout.log"
+            printf '[stderr]\n'
+            cat "$case_root/stderr.log"
+            printf '[tripwire]\n'
+            cat "$case_root/tripwire.log"
+            printf '[execve]\n'
+            cat "$case_root/execve.log"
+            printf '[write-intent first 80]\n'
+            head -80 "$case_root/write-intent.log"
+          done
+
+      - name: Upload immutable research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvjitlink-13579-file-helper-km1-${{ github.sha }}
+          path: |
+            .research/evidence
+            .research/package-evidence
+          if-no-files-found: warn
+          retention-days: 14
