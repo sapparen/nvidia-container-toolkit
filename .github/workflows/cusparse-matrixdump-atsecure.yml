@@ -1,0 +1,450 @@
+name: cusparse-matrixdump-atsecure
+
+on:
+  push:
+    branches:
+      - research/cusparse-matrixdump-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate cuSPARSE matrix dump under AT_SECURE
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          EVIDENCE=/tmp/cusparse-evidence
+          WHEELS=/tmp/cusparse-wheels
+          sudo rm -rf "$EVIDENCE" "$WHEELS" /opt/cusparse-test \
+            /tmp/cusparse-baseline /tmp/cusparse-noenv /tmp/cusparse-setuid \
+            /tmp/cusparse-attack /tmp/cusparse-negative \
+            /tmp/cusparse-protected /tmp/cusparse-sync
+          mkdir -p "$EVIDENCE" "$WHEELS"
+          exec > >(tee -a "$EVIDENCE/full-run.log") 2>&1
+
+          echo "=== runner ==="
+          date -u
+          uname -a
+          cat /etc/os-release
+
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc binutils strace file
+
+          echo "=== acquire exact released packages ==="
+          python3 -m pip download --only-binary=:all: --dest "$WHEELS" \
+            nvidia-cusparse==12.9.8.2 \
+            nvidia-cuda-runtime==13.5.76
+          sha256sum "$WHEELS"/* | tee "$EVIDENCE/wheel-sha256.txt"
+
+          python3 -m pip install --no-index --find-links "$WHEELS" \
+            nvidia-cusparse==12.9.8.2 \
+            nvidia-cuda-runtime==13.5.76
+
+          python3 - <<'PY' | tee "$EVIDENCE/package-metadata.txt"
+          import importlib.metadata as m
+          import pathlib, site
+          for name in ("nvidia-cusparse", "nvidia-cuda-runtime", "nvidia-nvjitlink"):
+              try:
+                  print(f"{name}={m.version(name)}")
+              except m.PackageNotFoundError:
+                  print(f"{name}=NOT_INSTALLED")
+          for root in site.getsitepackages():
+              print(f"SITE={root}")
+              for p in sorted(pathlib.Path(root).glob("nvidia/*/lib/lib*.so*")):
+                  print(p)
+          PY
+
+          SITE="$(python3 - <<'PY'
+          import site
+          print(site.getsitepackages()[0])
+          PY
+          )"
+          CUSPARSE_INC="$SITE/nvidia/cusparse/include"
+          CUDART_INC="$SITE/nvidia/cuda_runtime/include"
+
+          test -f "$CUSPARSE_INC/cusparse.h"
+          test -f "$CUDART_INC/cuda_runtime_api.h"
+
+          sudo install -d -o root -g root -m 0755 /opt/cusparse-test/lib /opt/cusparse-test/bin
+          while IFS= read -r -d '' f; do
+            sudo cp -L "$f" "/opt/cusparse-test/lib/$(basename "$f")"
+          done < <(find "$SITE/nvidia" \( -type f -o -type l \) -path '*/lib/lib*.so*' -print0)
+          sudo chown -R root:root /opt/cusparse-test
+          sudo find /opt/cusparse-test -type d -exec chmod 0755 {} +
+          sudo find /opt/cusparse-test/lib -type f -exec chmod 0644 {} +
+
+          echo "=== installed ELF inventory ==="
+          find /opt/cusparse-test/lib -maxdepth 1 -type f -printf '%f %s\n' | sort | tee "$EVIDENCE/elf-inventory.txt"
+
+          CUSPARSE_SO="$(find /opt/cusparse-test/lib -maxdepth 1 -type f -name 'libcusparse.so.12*' | sort | head -n1)"
+          test -n "$CUSPARSE_SO"
+          file "$CUSPARSE_SO" | tee "$EVIDENCE/libcusparse-file.txt"
+          sha256sum "$CUSPARSE_SO" | tee "$EVIDENCE/libcusparse-sha256.txt"
+          readelf -n "$CUSPARSE_SO" | grep -A2 -B2 -i 'Build ID' | tee "$EVIDENCE/libcusparse-buildid.txt" || true
+          readelf -d "$CUSPARSE_SO" | tee "$EVIDENCE/libcusparse-dynamic.txt"
+
+          cat >/tmp/cusparse-harness.c <<'EOF_C'
+          #define _GNU_SOURCE
+          #include <cusparse.h>
+          #include <sys/auxv.h>
+          #include <sys/types.h>
+          #include <unistd.h>
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <string.h>
+          #include <limits.h>
+          #include <errno.h>
+
+          static int create_descriptors(const char *phase) {
+              int csr_offsets[2] = {0, 1};
+              int csr_columns[1] = {0};
+              float csr_values[1] = {1.0f};
+              cusparseSpMatDescr_t csr = NULL;
+              cusparseStatus_t csr_status = cusparseCreateCsr(
+                  &csr,
+                  1, 1, 1,
+                  csr_offsets,
+                  csr_columns,
+                  csr_values,
+                  CUSPARSE_INDEX_32I,
+                  CUSPARSE_INDEX_32I,
+                  CUSPARSE_INDEX_BASE_ZERO,
+                  CUDA_R_32F);
+              printf("phase=%s api=cusparseCreateCsr status=%d\n", phase, (int)csr_status);
+              fflush(stdout);
+              if (csr != NULL) {
+                  cusparseStatus_t destroy_status = cusparseDestroySpMat(csr);
+                  printf("phase=%s api=cusparseDestroySpMat(csr) status=%d\n",
+                         phase, (int)destroy_status);
+                  fflush(stdout);
+              }
+
+              int coo_rows[1] = {0};
+              int coo_columns[1] = {0};
+              float coo_values[1] = {1.0f};
+              cusparseSpMatDescr_t coo = NULL;
+              cusparseStatus_t coo_status = cusparseCreateCoo(
+                  &coo,
+                  1, 1, 1,
+                  coo_rows,
+                  coo_columns,
+                  coo_values,
+                  CUSPARSE_INDEX_32I,
+                  CUSPARSE_INDEX_BASE_ZERO,
+                  CUDA_R_32F);
+              printf("phase=%s api=cusparseCreateCoo status=%d\n", phase, (int)coo_status);
+              fflush(stdout);
+              if (coo != NULL) {
+                  cusparseStatus_t destroy_status = cusparseDestroySpMat(coo);
+                  printf("phase=%s api=cusparseDestroySpMat(coo) status=%d\n",
+                         phase, (int)destroy_status);
+                  fflush(stdout);
+              }
+
+              return (csr_status == CUSPARSE_STATUS_SUCCESS &&
+                      coo_status == CUSPARSE_STATUS_SUCCESS) ? 0 : 2;
+          }
+
+          static int pause_between_phases(void) {
+              const char *sync = getenv("CUSPARSE_TEST_SYNC");
+              const char *two_phase = getenv("CUSPARSE_TEST_TWO_PHASE");
+              if (two_phase == NULL || strcmp(two_phase, "1") != 0 || sync == NULL) {
+                  return 0;
+              }
+
+              char ready[PATH_MAX];
+              char go[PATH_MAX];
+              if (snprintf(ready, sizeof(ready), "%s/phase1.ready", sync) >= (int)sizeof(ready) ||
+                  snprintf(go, sizeof(go), "%s/phase2.go", sync) >= (int)sizeof(go)) {
+                  fprintf(stderr, "sync path too long\n");
+                  return 3;
+              }
+
+              FILE *fp = fopen(ready, "wx");
+              if (fp == NULL) {
+                  fprintf(stderr, "fopen(%s) failed: %s\n", ready, strerror(errno));
+                  return 3;
+              }
+              fprintf(fp, "pid=%ld ruid=%ld euid=%ld at_secure=%lu\n",
+                      (long)getpid(), (long)getuid(), (long)geteuid(),
+                      getauxval(AT_SECURE));
+              fclose(fp);
+              printf("phase1_ready=%s waiting_for=%s\n", ready, go);
+              fflush(stdout);
+
+              for (int i = 0; i < 3000; ++i) {
+                  if (access(go, F_OK) == 0) {
+                      printf("phase2_released=%s\n", go);
+                      fflush(stdout);
+                      return 0;
+                  }
+                  usleep(10000);
+              }
+              fprintf(stderr, "timeout waiting for %s\n", go);
+              return 3;
+          }
+
+          int main(void) {
+              const char *raw = getenv("CUSPARSE_STORE_INPUT_MATRIX");
+              const char *secure = secure_getenv("CUSPARSE_STORE_INPUT_MATRIX");
+              printf("pid=%ld ruid=%ld euid=%ld at_secure=%lu raw_env=%s secure_env=%s\n",
+                     (long)getpid(), (long)getuid(), (long)geteuid(),
+                     getauxval(AT_SECURE),
+                     raw != NULL ? raw : "<null>",
+                     secure != NULL ? secure : "<null>");
+              fflush(stdout);
+
+              int first = create_descriptors("one");
+              int pause_status = pause_between_phases();
+              if (pause_status != 0) {
+                  return pause_status;
+              }
+
+              const char *two_phase = getenv("CUSPARSE_TEST_TWO_PHASE");
+              int second = 0;
+              if (two_phase != NULL && strcmp(two_phase, "1") == 0) {
+                  second = create_descriptors("two");
+              }
+              return (first == 0 && second == 0) ? 0 : 2;
+          }
+          EOF_C
+
+          gcc -O0 -g -Wall -Wextra \
+            -I"$CUSPARSE_INC" -I"$CUDART_INC" \
+            /tmp/cusparse-harness.c "$CUSPARSE_SO" \
+            -Wl,-rpath,/opt/cusparse-test/lib \
+            -Wl,--disable-new-dtags \
+            -o /tmp/cusparse-harness
+
+          sudo install -o root -g root -m 0755 /tmp/cusparse-harness /opt/cusparse-test/bin/harness-normal
+          sudo install -o root -g root -m 4755 /tmp/cusparse-harness /opt/cusparse-test/bin/harness-setuid
+
+          echo "=== harness metadata ==="
+          ls -l /opt/cusparse-test/bin | tee "$EVIDENCE/harness-ls.txt"
+          file /opt/cusparse-test/bin/harness-setuid | tee "$EVIDENCE/harness-file.txt"
+          readelf -d /opt/cusparse-test/bin/harness-setuid | tee "$EVIDENCE/harness-dynamic.txt"
+          ldd /opt/cusparse-test/bin/harness-setuid | tee "$EVIDENCE/harness-ldd.txt"
+
+          sudo useradd -m -s /bin/bash attacker 2>/dev/null || true
+          id attacker | tee "$EVIDENCE/attacker-id.txt"
+
+          sudo install -d -o attacker -g attacker -m 0700 \
+            /tmp/cusparse-baseline /tmp/cusparse-noenv /tmp/cusparse-setuid \
+            /tmp/cusparse-attack /tmp/cusparse-negative
+          sudo install -d -o root -g root -m 0700 /tmp/cusparse-protected
+          sudo install -d -o root -g root -m 0755 /tmp/cusparse-sync
+
+          snapshot() {
+            local dir="$1"
+            echo "--- snapshot: $dir ---"
+            sudo find "$dir" -mindepth 1 -maxdepth 1 \
+              -printf '%y %f size=%s mode=%m owner=%u:%g link=%l\n' | sort || true
+          }
+
+          echo "=== control A: non-setuid, environment present ==="
+          set +e
+          sudo -u attacker bash -c \
+            'cd /tmp/cusparse-baseline && env CUSPARSE_STORE_INPUT_MATRIX=1 /opt/cusparse-test/bin/harness-normal' \
+            >"$EVIDENCE/control-a-normal-env.log" 2>&1
+          CONTROL_A_RC=$?
+          set -e
+          cat "$EVIDENCE/control-a-normal-env.log"
+          echo "CONTROL_A_RC=$CONTROL_A_RC"
+          snapshot /tmp/cusparse-baseline | tee "$EVIDENCE/control-a-files.txt"
+
+          echo "=== control B: setuid, environment absent ==="
+          set +e
+          sudo -u attacker bash -c \
+            'cd /tmp/cusparse-noenv && env -u CUSPARSE_STORE_INPUT_MATRIX /opt/cusparse-test/bin/harness-setuid' \
+            >"$EVIDENCE/control-b-setuid-noenv.log" 2>&1
+          CONTROL_B_RC=$?
+          set -e
+          cat "$EVIDENCE/control-b-setuid-noenv.log"
+          echo "CONTROL_B_RC=$CONTROL_B_RC"
+          snapshot /tmp/cusparse-noenv | tee "$EVIDENCE/control-b-files.txt"
+
+          echo "=== control C: setuid, environment present ==="
+          set +e
+          sudo -u attacker bash -c \
+            'cd /tmp/cusparse-setuid && env CUSPARSE_STORE_INPUT_MATRIX=1 /opt/cusparse-test/bin/harness-setuid' \
+            >"$EVIDENCE/control-c-setuid-env.log" 2>&1
+          CONTROL_C_RC=$?
+          set -e
+          cat "$EVIDENCE/control-c-setuid-env.log"
+          echo "CONTROL_C_RC=$CONTROL_C_RC"
+          snapshot /tmp/cusparse-setuid | tee "$EVIDENCE/control-c-files.txt"
+
+          echo "=== decisive test: two-phase setuid symlink substitution ==="
+          printf 'ORIGINAL_PROTECTED_CONTENT\n' | sudo tee /tmp/cusparse-protected/target >/dev/null
+          sudo chown root:root /tmp/cusparse-protected/target
+          sudo chmod 0600 /tmp/cusparse-protected/target
+          ATTACK_BEFORE="$(sudo sha256sum /tmp/cusparse-protected/target | awk '{print $1}')"
+          echo "ATTACK_BEFORE=$ATTACK_BEFORE"
+
+          set +e
+          sudo -u attacker bash -c \
+            'cd /tmp/cusparse-attack && env CUSPARSE_STORE_INPUT_MATRIX=1 CUSPARSE_TEST_TWO_PHASE=1 CUSPARSE_TEST_SYNC=/tmp/cusparse-sync /opt/cusparse-test/bin/harness-setuid' \
+            >"$EVIDENCE/decisive-harness.log" 2>&1 &
+          LAUNCH_PID=$!
+          set -e
+
+          READY=0
+          for _ in $(seq 1 1000); do
+            if sudo test -f /tmp/cusparse-sync/phase1.ready; then
+              READY=1
+              break
+            fi
+            sleep 0.02
+          done
+          echo "READY=$READY"
+          if [[ "$READY" -eq 1 ]]; then
+            sudo cat /tmp/cusparse-sync/phase1.ready | tee "$EVIDENCE/phase1-ready.txt"
+            snapshot /tmp/cusparse-attack | tee "$EVIDENCE/decisive-phase1-files.txt"
+
+            sudo -u attacker env ATTACK_DIR=/tmp/cusparse-attack TARGET=/tmp/cusparse-protected/target \
+              python3 - <<'PY' >"$EVIDENCE/symlink-setup.log" 2>&1
+          import os
+          import pathlib
+          import re
+
+          attack = pathlib.Path(os.environ["ATTACK_DIR"])
+          target = os.environ["TARGET"]
+          observed = sorted(p.name for p in attack.iterdir())
+          print("OBSERVED=" + repr(observed))
+
+          candidates = set(observed)
+          for name in observed:
+              matches = list(re.finditer(r"\d+", name))
+              for match in matches:
+                  value = int(match.group(0))
+                  width = len(match.group(0))
+                  for delta in (1, 2, 3, 4):
+                      replacement = str(value + delta).zfill(width)
+                      candidates.add(name[:match.start()] + replacement + name[match.end():])
+
+          for p in list(attack.iterdir()):
+              p.unlink()
+
+          for name in sorted(candidates):
+              if name in ("", ".", "..") or "/" in name:
+                  continue
+              path = attack / name
+              try:
+                  os.symlink(target, path)
+                  print("SYMLINK=" + name)
+              except FileExistsError:
+                  pass
+          PY
+            cat "$EVIDENCE/symlink-setup.log"
+            snapshot /tmp/cusparse-attack | tee "$EVIDENCE/decisive-symlinks.txt"
+            sudo touch /tmp/cusparse-sync/phase2.go
+          else
+            echo "phase-one ready marker not observed" | tee "$EVIDENCE/decisive-blocker.txt"
+            sudo kill "$LAUNCH_PID" 2>/dev/null || true
+          fi
+
+          set +e
+          wait "$LAUNCH_PID"
+          DECISIVE_RC=$?
+          set -e
+          echo "DECISIVE_RC=$DECISIVE_RC"
+          cat "$EVIDENCE/decisive-harness.log" || true
+          snapshot /tmp/cusparse-attack | tee "$EVIDENCE/decisive-final-files.txt"
+
+          ATTACK_AFTER="$(sudo sha256sum /tmp/cusparse-protected/target | awk '{print $1}')"
+          echo "ATTACK_AFTER=$ATTACK_AFTER"
+          sudo stat -c 'target mode=%a owner=%U:%G size=%s' /tmp/cusparse-protected/target | tee "$EVIDENCE/target-stat.txt"
+          sudo od -An -tx1 -v /tmp/cusparse-protected/target | head -n 20 | tee "$EVIDENCE/target-hex.txt"
+
+          if [[ "$ATTACK_BEFORE" != "$ATTACK_AFTER" ]]; then
+            TARGET_MODIFIED=YES
+          else
+            TARGET_MODIFIED=NO
+          fi
+          echo "TARGET_MODIFIED=$TARGET_MODIFIED"
+
+          echo "=== negative symlink control: setuid, environment absent ==="
+          printf 'NEGATIVE_CONTROL_ORIGINAL\n' | sudo tee /tmp/cusparse-protected/target >/dev/null
+          sudo chown root:root /tmp/cusparse-protected/target
+          sudo chmod 0600 /tmp/cusparse-protected/target
+          NEG_BEFORE="$(sudo sha256sum /tmp/cusparse-protected/target | awk '{print $1}')"
+
+          sudo find /tmp/cusparse-attack -maxdepth 1 -type l -printf '%f\n' \
+            | while IFS= read -r name; do
+                sudo -u attacker ln -s /tmp/cusparse-protected/target "/tmp/cusparse-negative/$name"
+              done
+          snapshot /tmp/cusparse-negative | tee "$EVIDENCE/negative-symlinks.txt"
+
+          set +e
+          sudo -u attacker bash -c \
+            'cd /tmp/cusparse-negative && env -u CUSPARSE_STORE_INPUT_MATRIX /opt/cusparse-test/bin/harness-setuid' \
+            >"$EVIDENCE/negative-harness.log" 2>&1
+          NEG_RC=$?
+          set -e
+          cat "$EVIDENCE/negative-harness.log"
+          echo "NEG_RC=$NEG_RC"
+          NEG_AFTER="$(sudo sha256sum /tmp/cusparse-protected/target | awk '{print $1}')"
+          if [[ "$NEG_BEFORE" == "$NEG_AFTER" ]]; then
+            NEGATIVE_UNCHANGED=YES
+          else
+            NEGATIVE_UNCHANGED=NO
+          fi
+          echo "NEGATIVE_UNCHANGED=$NEGATIVE_UNCHANGED"
+
+          BASELINE_FILES="$(sudo find /tmp/cusparse-baseline -maxdepth 1 -type f | wc -l)"
+          NOENV_FILES="$(sudo find /tmp/cusparse-noenv -maxdepth 1 -type f | wc -l)"
+          SETUID_ROOT_FILES="$(sudo find /tmp/cusparse-setuid -maxdepth 1 -type f -user root | wc -l)"
+          AT_SECURE_CONFIRMED=NO
+          if grep -q 'at_secure=1' "$EVIDENCE/control-c-setuid-env.log" "$EVIDENCE/decisive-harness.log"; then
+            AT_SECURE_CONFIRMED=YES
+          fi
+          SECURE_GETENV_NULL=NO
+          if grep -q 'secure_env=<null>' "$EVIDENCE/control-c-setuid-env.log" "$EVIDENCE/decisive-harness.log"; then
+            SECURE_GETENV_NULL=YES
+          fi
+
+          if [[ "$TARGET_MODIFIED" == YES && "$NEGATIVE_UNCHANGED" == YES && "$AT_SECURE_CONFIRMED" == YES ]]; then
+            CLASSIFICATION=TECHNICALLY_VALIDATED_PROTECTED_FILE_MODIFICATION
+          elif [[ "$SETUID_ROOT_FILES" -eq 0 && "$TARGET_MODIFIED" == NO ]]; then
+            CLASSIFICATION=FALSIFIED_OR_NOT_REACHED_NO_SETUID_DUMP
+          elif [[ "$SETUID_ROOT_FILES" -gt 0 && "$TARGET_MODIFIED" == NO ]]; then
+            CLASSIFICATION=PARTIAL_PRIVILEGED_FILE_CREATION_WITHOUT_PROTECTED_TARGET_MODIFICATION
+          else
+            CLASSIFICATION=UNRESOLVED
+          fi
+
+          {
+            echo "PRODUCT=nvidia-cusparse"
+            echo "VERSION=12.9.8.2"
+            echo "ROOT=NVIDIA-cuSPARSE-12.9.8.2::CUSPARSE_STORE_INPUT_MATRIX::Linux-AT_SECURE-predictable-output-symlink-write"
+            echo "CONTROL_A_RC=$CONTROL_A_RC"
+            echo "CONTROL_B_RC=$CONTROL_B_RC"
+            echo "CONTROL_C_RC=$CONTROL_C_RC"
+            echo "DECISIVE_RC=$DECISIVE_RC"
+            echo "NEG_RC=$NEG_RC"
+            echo "BASELINE_FILES=$BASELINE_FILES"
+            echo "NOENV_FILES=$NOENV_FILES"
+            echo "SETUID_ROOT_FILES=$SETUID_ROOT_FILES"
+            echo "AT_SECURE_CONFIRMED=$AT_SECURE_CONFIRMED"
+            echo "SECURE_GETENV_NULL=$SECURE_GETENV_NULL"
+            echo "TARGET_MODIFIED=$TARGET_MODIFIED"
+            echo "NEGATIVE_UNCHANGED=$NEGATIVE_UNCHANGED"
+            echo "CLASSIFICATION=$CLASSIFICATION"
+          } | tee "$EVIDENCE/RESULT.txt"
+
+      - name: Upload validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cusparse-matrixdump-atsecure-evidence
+          path: /tmp/cusparse-evidence
+          if-no-files-found: warn
+          retention-days: 7
