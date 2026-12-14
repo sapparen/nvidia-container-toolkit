@@ -51,7 +51,7 @@ jobs:
           done
           sudo chown -R "$(id -u):$(id -g)" "$EXTRACT"
           chmod -R u+rwX "$EXTRACT"
-          HOOK=$(find "$EXTRACT" -type f -name nvidia-cdi-hook -perm /111 | head -n1)
+          HOOK=$(find "$EXTRACT" -type f -name nvidia-cdi-hook -perm /111 -print -quit)
           test -n "$HOOK"
           {
             echo "hook=$HOOK"
@@ -136,9 +136,7 @@ jobs:
 
           as --64 "$WORK/interpreter.S" -o "$WORK/interpreter.o"
           ld -shared -z noexecstack -e _start -o "$ROOTFS/evil/interp" "$WORK/interpreter.o"
-          cat > "$WORK/dynamic-target.c" <<'C'
-          int main(void) { return 0; }
-          C
+          printf 'int main(void) { return 0; }\n' > "$WORK/dynamic-target.c"
           gcc -O2 -o "$WORK/dynamic-target" "$WORK/dynamic-target.c" -Wl,--dynamic-linker=/evil/interp
           {
             file "$WORK/dynamic-target" "$ROOTFS/evil/interp"
@@ -172,7 +170,15 @@ jobs:
           }
           JSON
 
+          # OCI runtimes make the mount tree private before pivot_root. Mirror that
+          # condition explicitly so a host-shared mount does not produce EINVAL.
+          sudo mount --make-rprivate /
           sudo mount --bind "$ROOTFS" "$ROOTFS"
+          sudo mount --make-private "$ROOTFS"
+          {
+            findmnt -o TARGET,SOURCE,FSTYPE,PROPAGATION -T /
+            findmnt -o TARGET,SOURCE,FSTYPE,PROPAGATION -T "$ROOTFS"
+          } | tee "$EVID/mount-propagation.txt"
           cleanup() { sudo umount -l "$ROOTFS" 2>/dev/null || true; }
           trap cleanup EXIT
 
@@ -247,7 +253,8 @@ jobs:
               continue
             fi
             f=$(file -b "$WORK/matrix/${safe}.ldconfig" | tr '\t\n' '  ')
-            interp=$(readelf -l "$WORK/matrix/${safe}.ldconfig" 2>/dev/null | sed -n 's/.*Requesting program interpreter: \(.*\)]/\1/p' | head -n1)
+            interp=$(readelf -l "$WORK/matrix/${safe}.ldconfig" 2>/dev/null | sed -n 's/.*Requesting program interpreter: \(.*\)]/\1/p' || true)
+            interp=${interp%%$'\n'*}
             [[ -n "$interp" ]] || interp='NONE'
             digest=$(sha256sum "$WORK/matrix/${safe}.ldconfig" | awk '{print $1}')
             printf '%s\tok\t%s\t%s\t%s\t%s\n' "$image" "$copied" "$f" "$interp" "$digest" >> "$EVID/ldconfig-platform-matrix.tsv"
