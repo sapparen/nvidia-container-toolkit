@@ -1,0 +1,58 @@
+name: cuEST 0.3.0 verified binary export
+
+on:
+  push:
+    branches:
+      - research/cuest-cache-static-20261214-km1
+    paths:
+      - .github/workflows/cuest-cache-binary.yml
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify exact NVIDIA library package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p cuest-binary/out cuest-binary/root
+          cd cuest-binary
+          base='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64'
+          curl -fsSL "$base/Packages.gz" -o Packages.gz
+          gzip -dc Packages.gz > Packages
+          python3 - <<'PY'
+          from pathlib import Path
+          for stanza in Path('Packages').read_text(errors='replace').split('\n\n'):
+              d={}
+              for line in stanza.splitlines():
+                  if ': ' in line:
+                      k,v=line.split(': ',1); d[k]=v
+              if d.get('Package') == 'libcuest0-cuda-13' and d.get('Version') == '0.3.0.1-1':
+                  Path('selection.tsv').write_text(f"{d['Filename']}\t{d['SHA256']}\t{d['Size']}\n")
+                  break
+          else:
+              raise SystemExit('exact package unavailable')
+          PY
+          IFS=$'\t' read -r filename expected size < selection.tsv
+          curl -fsSL "$base/$(basename "$filename")" -o libcuest.deb
+          actual=$(sha256sum libcuest.deb | awk '{print $1}')
+          test "$actual" = "$expected"
+          dpkg-deb -x libcuest.deb root
+          lib=$(find root -type f -name 'libcuest.so.0.3.0' -print -quit)
+          test -n "$lib"
+          cp -- "$lib" out/libcuest.so.0.3.0
+          sha256sum out/libcuest.so.0.3.0 > out/libcuest.so.0.3.0.sha256
+          printf 'package=libcuest0-cuda-13\nversion=0.3.0.1-1\npackage_sha256=%s\npackage_size=%s\nsource=%s/%s\n' "$actual" "$size" "$base" "$(basename "$filename")" > out/PROVENANCE.txt
+          file out/libcuest.so.0.3.0 >> out/PROVENANCE.txt
+      - name: Upload verified public binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: cuest-0.3.0-verified-binary
+          path: cuest-binary/out/
+          if-no-files-found: error
+          retention-days: 7
