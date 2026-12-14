@@ -1,0 +1,217 @@
+name: libNVVM 13.5.79 verifier crash triage
+
+on:
+  push:
+    branches:
+      - research/cdi-tier1-upstream-7b842d1-20261214
+    paths:
+      - .github/workflows/libnvvm-crash-triage.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  triage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Install debugger tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq gdb valgrind
+          gdb --version | head -1
+          valgrind --version
+
+      - name: Fetch exact released libNVVM and construct reproducers
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=/tmp/libnvvm-triage
+          mkdir -p "$work/root" "$work/logs"
+          url=https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64/libnvvm-13-5_13.5.79-1_amd64.deb
+          curl -fL --retry 4 --retry-all-errors "$url" -o "$work/libnvvm.deb"
+          sha256sum "$work/libnvvm.deb" | tee "$work/logs/package.sha256"
+          dpkg-deb -x "$work/libnvvm.deb" "$work/root"
+          libdir="$work/root/usr/local/cuda-13.5/nvvm/lib64"
+          libdevice="$work/root/usr/local/cuda-13.5/nvvm/libdevice/libdevice.10.bc"
+          header="$work/root/usr/local/cuda-13.5/nvvm/include/nvvm.h"
+          ln -sf libnvvm.so.4.0.0 "$libdir/libnvvm.so.4"
+          sha256sum "$libdir/libnvvm.so.4.0.0" "$libdevice" "$header" | tee "$work/logs/components.sha256"
+          readelf -n "$libdir/libnvvm.so.4.0.0" > "$work/logs/readelf-notes.txt"
+          ldd "$libdir/libnvvm.so.4.0.0" > "$work/logs/ldd.txt"
+
+          cat > "$work/valid.ll" <<'IR'
+          target datalayout = "e-p:64:64:64-i1:8:8-i8:8:8-i16:16:16-i32:32:32-i64:64:64-i128:128:128-f32:32:32-f64:64:64-v16:16:16-v32:32:32-v64:64:64-v128:128:128-n16:32:64"
+          target triple = "nvptx64-nvidia-cuda"
+
+          define void @kernel() {
+          entry:
+            ret void
+          }
+
+          !nvvm.annotations = !{!0}
+          !nvvmir.version = !{!1}
+          !0 = !{void ()* @kernel, !"kernel", i32 1}
+          !1 = !{i32 2, i32 0, i32 3, i32 2}
+          IR
+
+          cat > "$work/main.ll" <<'IR'
+          target datalayout = "e-p:64:64:64-i1:8:8-i8:8:8-i16:16:16-i32:32:32-i64:64:64-i128:128:128-f32:32:32-f64:64:64-v16:16:16-v32:32:32-v64:64:64-v128:128:128-n16:32:64"
+          target triple = "nvptx64-nvidia-cuda"
+
+          declare double @__nv_sin(double)
+
+          define void @kernel(double addrspace(1)* %out) {
+          entry:
+            %v = call double @__nv_sin(double 1.000000e+00)
+            store double %v, double addrspace(1)* %out
+            ret void
+          }
+
+          !nvvm.annotations = !{!0}
+          !nvvmir.version = !{!1}
+          !0 = !{void (double addrspace(1)*)* @kernel, !"kernel", i32 1}
+          !1 = !{i32 2, i32 0, i32 3, i32 2}
+          IR
+
+          python3 - <<'PY'
+          from pathlib import Path
+          w=Path('/tmp/libnvvm-triage')
+          b=bytearray((w/'valid.ll').read_bytes())
+          assert b[24] == ord(':')
+          b[24] ^= 1
+          (w/'text-flip-24-xor1.ll').write_bytes(b)
+          src=Path('/tmp/libnvvm-triage/root/usr/local/cuda-13.5/nvvm/libdevice/libdevice.10.bc').read_bytes()
+          for offset,mask in ((4,1),(16,8),(2906,8)):
+              m=bytearray(src)
+              m[offset] ^= mask
+              (w/f'libdevice-flip-{offset}-xor{mask}.bc').write_bytes(m)
+          PY
+
+          cat > "$work/harness.c" <<'C'
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <string.h>
+          #include "nvvm.h"
+
+          static unsigned char *readall(const char *path, size_t *size) {
+              FILE *f=fopen(path,"rb");
+              if(!f){perror("fopen");exit(2);}
+              if(fseek(f,0,SEEK_END)){perror("fseek");exit(2);}
+              long n=ftell(f); if(n<0){perror("ftell");exit(2);} rewind(f);
+              unsigned char *b=malloc(n ? (size_t)n : 1); if(!b){perror("malloc");exit(2);}
+              if(n && fread(b,1,(size_t)n,f)!=(size_t)n){perror("fread");exit(2);}
+              fclose(f); *size=(size_t)n; return b;
+          }
+          static void mark(const char *s){fprintf(stderr,"%s\n",s);fflush(stderr);}
+          static void printlog(nvvmProgram p){
+              size_t n=0; nvvmResult r=nvvmGetProgramLogSize(p,&n);
+              fprintf(stderr,"logsize rc=%d n=%zu\n",r,n);fflush(stderr);
+              if(r==NVVM_SUCCESS && n){char *b=calloc(1,n);r=nvvmGetProgramLog(p,b);fprintf(stderr,"log rc=%d: %s\n",r,b);free(b);}
+          }
+          int main(int argc,char **argv){
+              if(argc!=4){fprintf(stderr,"usage: %s text|lazy input main.ll\n",argv[0]);return 2;}
+              size_t n=0; unsigned char *input=readall(argv[2],&n);
+              nvvmProgram p=NULL; mark("before create"); nvvmResult r=nvvmCreateProgram(&p);
+              fprintf(stderr,"after create rc=%d p=%p\n",r,(void*)p);fflush(stderr);
+              if(!strcmp(argv[1],"text")){
+                  mark("before add");r=nvvmAddModuleToProgram(p,(const char*)input,n,"repro.ll");
+                  fprintf(stderr,"after add rc=%d\n",r);fflush(stderr);
+              }else if(!strcmp(argv[1],"lazy")){
+                  mark("before lazyadd");r=nvvmLazyAddModuleToProgram(p,(const char*)input,n,"repro.bc");
+                  fprintf(stderr,"after lazyadd rc=%d\n",r);fflush(stderr);
+                  size_t m=0;unsigned char *mainbuf=readall(argv[3],&m);
+                  mark("before main add");r=nvvmAddModuleToProgram(p,(const char*)mainbuf,m,"main.ll");
+                  fprintf(stderr,"after main add rc=%d\n",r);fflush(stderr);
+              }else{return 2;}
+              const char *opts[]={"-arch=compute_75","-opt=0"};
+              mark("before verify");r=nvvmVerifyProgram(p,2,opts);
+              fprintf(stderr,"after verify rc=%d\n",r);fflush(stderr);printlog(p);
+              mark("before compile");r=nvvmCompileProgram(p,2,opts);
+              fprintf(stderr,"after compile rc=%d\n",r);fflush(stderr);printlog(p);
+              mark("before destroy");r=nvvmDestroyProgram(&p);
+              fprintf(stderr,"after destroy rc=%d\n",r);fflush(stderr);
+              return 0;
+          }
+          C
+
+          gcc -O0 -g -fno-omit-frame-pointer -rdynamic "$work/harness.c" \
+            -I"$(dirname "$header")" -L"$libdir" -Wl,-rpath,"$libdir" \
+            -l:libnvvm.so.4.0.0 -ldl -lpthread -o "$work/harness"
+          file "$work/harness" > "$work/logs/harness-file.txt"
+          ldd "$work/harness" > "$work/logs/harness-ldd.txt"
+
+      - name: Run baselines and debugger triage
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=/tmp/libnvvm-triage
+          export MALLOC_CHECK_=3
+          export MALLOC_PERTURB_=165
+          export GLIBC_TUNABLES=glibc.malloc.check=3:glibc.malloc.tcache_count=0
+
+          set +e
+          "$work/harness" text "$work/valid.ll" "$work/main.ll" > "$work/logs/baseline-text.txt" 2>&1
+          echo $? > "$work/logs/baseline-text.exit"
+          "$work/harness" lazy "$work/root/usr/local/cuda-13.5/nvvm/libdevice/libdevice.10.bc" "$work/main.ll" > "$work/logs/baseline-lazy.txt" 2>&1
+          echo $? > "$work/logs/baseline-lazy.exit"
+          set -e
+
+          run_gdb() {
+            local name=$1 mode=$2 input=$3
+            set +e
+            gdb -q -nx -batch \
+              -ex 'set pagination off' \
+              -ex 'set print thread-events off' \
+              -ex 'handle SIGSEGV stop print nopass' \
+              -ex 'handle SIGABRT stop print nopass' \
+              -ex 'handle SIGBUS stop print nopass' \
+              -ex run \
+              -ex 'info program' \
+              -ex 'info registers' \
+              -ex 'thread apply all bt full' \
+              -ex 'x/16i $pc-32' \
+              --args "$work/harness" "$mode" "$input" "$work/main.ll" \
+              > "$work/logs/gdb-$name.txt" 2>&1
+            echo $? > "$work/logs/gdb-$name.exit"
+            set -e
+          }
+
+          run_gdb text-flip24 text "$work/text-flip-24-xor1.ll"
+          run_gdb bc-flip4 lazy "$work/libdevice-flip-4-xor1.bc"
+          run_gdb bc-flip16 lazy "$work/libdevice-flip-16-xor8.bc"
+          run_gdb bc-flip2906 lazy "$work/libdevice-flip-2906-xor8.bc"
+
+          run_valgrind() {
+            local name=$1 mode=$2 input=$3
+            set +e
+            timeout 180 valgrind --tool=memcheck --error-limit=no --track-origins=yes \
+              --num-callers=50 --trace-children=no --log-file="$work/logs/valgrind-$name.txt" \
+              "$work/harness" "$mode" "$input" "$work/main.ll" \
+              > "$work/logs/valgrind-$name.program.txt" 2>&1
+            echo $? > "$work/logs/valgrind-$name.exit"
+            set -e
+          }
+
+          run_valgrind text-flip24 text "$work/text-flip-24-xor1.ll"
+          run_valgrind bc-flip4 lazy "$work/libdevice-flip-4-xor1.bc"
+          run_valgrind bc-flip16 lazy "$work/libdevice-flip-16-xor8.bc"
+
+          sha256sum "$work"/valid.ll "$work"/main.ll "$work"/text-flip-24-xor1.ll \
+            "$work"/libdevice-flip-4-xor1.bc "$work"/libdevice-flip-16-xor8.bc \
+            "$work"/libdevice-flip-2906-xor8.bc > "$work/logs/reproducers.sha256"
+          grep -R -nE 'Program received signal|SIGSEGV|SIGABRT|Invalid read|Invalid write|Address 0x|Expected<T>|Malformed block|before verify|after verify' \
+            "$work/logs" > "$work/logs/key-lines.txt" || true
+          cat "$work/logs/key-lines.txt"
+
+      - name: Upload triage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-13.5.79-verifier-triage
+          path: /tmp/libnvvm-triage/logs
+          if-no-files-found: error
+          retention-days: 14
