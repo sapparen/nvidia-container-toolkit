@@ -37,9 +37,16 @@ jobs:
 
           git -C upstream show --no-patch --format=fuller HEAD > "$ROOT/metadata/commit.txt"
           git -C upstream ls-tree -r --full-tree HEAD > "$ROOT/metadata/tree.txt"
-          git -C upstream ls-files -z \
-            | (cd upstream && xargs -0 sha256sum) \
-            > "$ROOT/metadata/tracked-files.sha256"
+          (
+            cd upstream
+            while IFS= read -r -d '' path; do
+              if [[ -f "$path" ]]; then
+                sha256sum "$path"
+              else
+                printf 'GITLINK\t%s\n' "$path"
+              fi
+            done < <(git ls-files -z)
+          ) > "$ROOT/metadata/tracked-files.sha256"
           git -C upstream archive \
             --format=tar.gz \
             --prefix="nvidia-container-toolkit-${EXPECTED}/" \
