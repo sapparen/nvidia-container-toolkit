@@ -1,0 +1,108 @@
+name: nsight-aftermath-2026.3-decoder-km1-research-v3
+
+"on":
+  push:
+    branches:
+      - research/nsight-aftermath-2026.3-decoder-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  decoder-boundary-matrix-v3:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout immutable research branch
+        uses: actions/checkout@v4
+
+      - name: Reconstruct corrected exact-release lab
+        id: research
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          ROOT="$RUNNER_TEMP/aftermath-km1-v3"
+          mkdir -p "$ROOT"
+          export LAB_ROOT="$ROOT"
+          python3 - <<'PY'
+          import base64, gzip, hashlib, os
+          from pathlib import Path
+
+          source = Path('.github/workflows/nsight-aftermath-2026.3-decoder-km1.yml').read_text()
+          begin = '          cat > "$ROOT/lab.py.gz.b64" <<\'B64\'\n'
+          start = source.index(begin) + len(begin)
+          end = source.index('\n          B64', start)
+          payload = ''.join(source[start:end].split())
+          raw = gzip.decompress(base64.b64decode(payload))
+
+          include = b'#include <GFSDK_Aftermath_GpuCrashDump.h>\n'
+          if raw.count(include) != 1:
+              raise SystemExit('unexpected decoder include count')
+          corrected = raw.replace(
+              include,
+              include + b'#include <GFSDK_Aftermath_GpuCrashDumpDecoding.h>\n',
+              1,
+          )
+          replacements = {
+              b'and pv_api.get("create_rc") == 0': b'and pv_api.get("create_rc") == 1',
+              b'and pg_api.get("create_rc") == 0': b'and pg_api.get("create_rc") == 1',
+              b'and pv_api.get("base_rc") == 0': b'and pv_api.get("base_rc") == 1',
+              b'and pg_api.get("base_rc") == 0': b'and pg_api.get("base_rc") == 1',
+              b'if (not case["expected_valid"] and api.get("create_rc") == 0):':
+                  b'if (not case["expected_valid"] and api.get("create_rc") == 1):',
+          }
+          for old, new in replacements.items():
+              if corrected.count(old) != 1:
+                  raise SystemExit(f'unexpected success-code check count for {old!r}')
+              corrected = corrected.replace(old, new, 1)
+
+          expected = '8a4136538fcec264b2d8623ea4ceab7c1da3e8f436a235ac262fe22e2ede9488'
+          actual = hashlib.sha256(corrected).hexdigest()
+          if actual != expected:
+              raise SystemExit(f'corrected lab hash mismatch: {actual}')
+          Path(os.environ['LAB_ROOT'], 'lab.py').write_bytes(corrected)
+          Path(os.environ['LAB_ROOT'], 'lab_source_sha256.txt').write_text(actual + '  lab.py\n')
+          PY
+          python3 "$ROOT/lab.py"
+          RC=$?
+          echo "$RC" > "$ROOT/lab_exit_code.txt"
+          exit "$RC"
+
+      - name: Upload immutable research evidence v3
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsight-aftermath-2026.3-decoder-km1-v3-evidence
+          path: ${{ runner.temp }}/aftermath-km1-v3
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish concise summary
+        if: always()
+        shell: bash
+        run: |
+          ROOT="$RUNNER_TEMP/aftermath-km1-v3"
+          {
+            echo "## Nsight Aftermath 2026.3 decoder KM1 research v3"
+            if [[ -f "$ROOT/status.json" ]]; then
+              echo '```json'
+              cat "$ROOT/status.json"
+              echo '```'
+            else
+              echo "status.json missing"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail closed on incomplete setup or anomaly
+        if: always()
+        shell: bash
+        run: |
+          ROOT="$RUNNER_TEMP/aftermath-km1-v3"
+          test -f "$ROOT/lab_exit_code.txt" || exit 10
+          RC="$(cat "$ROOT/lab_exit_code.txt")"
+          if [[ "$RC" != "0" ]]; then
+            echo "Research gate exit code: $RC"
+            exit "$RC"
+          fi
