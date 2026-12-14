@@ -1,0 +1,307 @@
+name: GPT56SOL NVIDIA CTK gated-device authz probe
+
+on:
+  push:
+    branches:
+      - gpt56sol-cdi-hook-probe-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  gated-device-authz-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Clone exact upstream tag and build isolated device-root
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          OUT="$RUNNER_TEMP/nvidia-ctk-gated-authz-evidence"
+          SRC="$RUNNER_TEMP/nvidia-container-toolkit-v1.20.2"
+          DEVROOT="$RUNNER_TEMP/isolated-device-root"
+          mkdir -p "$OUT" "$DEVROOT/dev/infiniband" "$DEVROOT/run/udev" "$DEVROOT/etc"
+
+          git clone --depth 1 --branch v1.20.2 \
+            https://github.com/NVIDIA/nvidia-container-toolkit.git "$SRC"
+          cd "$SRC"
+          {
+            date -u +'%Y-%m-%dT%H:%M:%SZ'
+            git rev-parse HEAD
+            git describe --tags --always --dirty
+            go version
+            id
+            uname -a
+          } > "$OUT/identity.txt"
+
+          sudo mknod "$DEVROOT/dev/gdrdrv" c 1 3
+          sudo mknod "$DEVROOT/dev/nvidia-fs0" c 1 3
+          sudo mknod "$DEVROOT/dev/infiniband/rdma_cm" c 1 3
+          sudo mknod "$DEVROOT/dev/infiniband/uverbs0" c 1 3
+          sudo mknod "$DEVROOT/dev/nvidia-nvswitch0" c 1 3
+          sudo mknod "$DEVROOT/dev/nvidia-nvswitchctl" c 1 3
+          printf '{}\n' | sudo tee "$DEVROOT/etc/cufile.json" >/dev/null
+          sudo chmod -R a+rX "$DEVROOT"
+          sudo chmod 0666 \
+            "$DEVROOT/dev/gdrdrv" \
+            "$DEVROOT/dev/nvidia-fs0" \
+            "$DEVROOT/dev/infiniband/rdma_cm" \
+            "$DEVROOT/dev/infiniband/uverbs0" \
+            "$DEVROOT/dev/nvidia-nvswitch0" \
+            "$DEVROOT/dev/nvidia-nvswitchctl"
+          sudo chown -R "$(id -u):$(id -g)" "$DEVROOT"
+          find "$DEVROOT" -xdev -printf '%M %u:%g %t %s %p -> %l\n' | sort \
+            > "$OUT/isolated-device-root.txt"
+
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+          echo "SRC=$SRC" >> "$GITHUB_ENV"
+          echo "DEVROOT=$DEVROOT" >> "$GITHUB_ENV"
+
+      - name: Add exact positive, negative, and causal controls
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cd "$SRC"
+          cat > internal/modifier/research_gated_authz_test.go <<'GOEOF'
+          package modifier
+
+          import (
+              "bytes"
+              "encoding/json"
+              "os"
+              "path/filepath"
+              "testing"
+
+              "github.com/opencontainers/runtime-spec/specs-go"
+              testlog "github.com/sirupsen/logrus/hooks/test"
+              "github.com/stretchr/testify/require"
+
+              config "github.com/NVIDIA/nvidia-container-toolkit/api/config/v1"
+              "github.com/NVIDIA/nvidia-container-toolkit/internal/config/image"
+              "github.com/NVIDIA/nvidia-container-toolkit/internal/lookup/root"
+          )
+
+          type researchGatedCaseResult struct {
+              Name               string          `json:"name"`
+              Unprivileged       bool            `json:"unprivileged"`
+              VisibleDevices     []string        `json:"visible_devices"`
+              AutomaticRequests  []string        `json:"automatic_requests"`
+              GatedRequests      []string        `json:"gated_requests"`
+              ExpectedHostPaths  []string        `json:"expected_host_paths"`
+              ResultingOCISpec   json.RawMessage `json:"resulting_oci_spec"`
+          }
+
+          type researchGatedResult struct {
+              ProductVersion               string                    `json:"product_version"`
+              SourceCommit                 string                    `json:"source_commit"`
+              PositiveCases                []researchGatedCaseResult `json:"positive_cases"`
+              FeatureAbsentGatedRequests   []string                  `json:"feature_absent_gated_requests"`
+              EnvRejectedVisibleDevices    []string                  `json:"env_rejected_visible_devices"`
+              EnvRejectedModifierWasNil    bool                      `json:"env_rejected_modifier_was_nil"`
+              VoidVisibleDevices           []string                  `json:"void_visible_devices"`
+              VoidModifierWasNil           bool                      `json:"void_modifier_was_nil"`
+          }
+
+          func makeResearchImage(t *testing.T, env []string, acceptUnprivileged bool) image.CUDA {
+              t.Helper()
+              img, err := image.NewCUDAImageFromSpec(
+                  &specs.Spec{Process: &specs.Process{Env: env}},
+                  image.WithAcceptEnvvarUnprivileged(acceptUnprivileged),
+              )
+              require.NoError(t, err)
+              require.False(t, img.IsPrivileged(), "test OCI spec must remain unprivileged")
+              return img
+          }
+
+          func TestResearchGatedDeviceAuthorizationFlow(t *testing.T) {
+              logger, _ := testlog.NewNullLogger()
+              devRoot := os.Getenv("RESEARCH_DEV_ROOT")
+              resultPath := os.Getenv("RESEARCH_RESULT")
+              require.NotEmpty(t, devRoot)
+              require.NotEmpty(t, resultPath)
+
+              cfg := &config.Config{}
+              cfg.NVIDIACTKConfig.Path = "/usr/bin/nvidia-cdi-hook"
+              cfg.NVIDIAContainerRuntimeConfig.Modes.CSV.MountSpecPath = filepath.Join(devRoot, "missing-csv-dir")
+              driver := root.New(root.WithDriverRoot(devRoot), root.WithDevRoot(devRoot))
+
+              cases := []struct {
+                  name          string
+                  featureEnv    string
+                  expectedMode  string
+                  expectedPaths []string
+              }{
+                  {
+                      name:          "gdrcopy",
+                      featureEnv:    "NVIDIA_GDRCOPY=enabled",
+                      expectedMode:  "mode=gdrcopy",
+                      expectedPaths: []string{"/dev/gdrdrv"},
+                  },
+                  {
+                      name:          "gds",
+                      featureEnv:    "NVIDIA_GDS=enabled",
+                      expectedMode:  "mode=gds",
+                      expectedPaths: []string{"/dev/nvidia-fs0", "/run/udev", "/etc/cufile.json"},
+                  },
+                  {
+                      name:          "mofed",
+                      featureEnv:    "NVIDIA_MOFED=enabled",
+                      expectedMode:  "mode=mofed",
+                      expectedPaths: []string{"/dev/infiniband/rdma_cm", "/dev/infiniband/uverbs0"},
+                  },
+                  {
+                      name:          "nvswitch",
+                      featureEnv:    "NVIDIA_NVSWITCH=enabled",
+                      expectedMode:  "mode=nvswitch",
+                      expectedPaths: []string{"/dev/nvidia-nvswitch0", "/dev/nvidia-nvswitchctl"},
+                  },
+              }
+
+              result := researchGatedResult{
+                  ProductVersion: "1.20.2",
+                  SourceCommit:   "adbd28c39b60f8eb7e03115b5ac61e58703f0ce7",
+              }
+
+              for _, tc := range cases {
+                  t.Run(tc.name, func(t *testing.T) {
+                      img := makeResearchImage(
+                          t,
+                          []string{"NVIDIA_VISIBLE_DEVICES=none", tc.featureEnv},
+                          true,
+                      )
+                      require.Equal(t, []string{"none"}, img.VisibleDevices())
+
+                      automatic := newCDIDeviceRequestor(logger, &img, automaticDeviceKind).DeviceRequests()
+                      require.Equal(t, []string{"runtime.nvidia.com/gpu=none"}, automatic)
+
+                      gated := withUniqueDevices(gatedDevices(img)).DeviceRequests()
+                      require.Equal(t, []string{tc.expectedMode}, gated)
+
+                      f := createFactory(
+                          WithLogger(logger),
+                          WithConfig(cfg),
+                          WithDriver(driver),
+                          WithImage(&img),
+                      )
+                      m, err := f.newAutomaticCDISpecModifier(gated)
+                      require.NoError(t, err)
+                      require.NotNil(t, m)
+
+                      output := &specs.Spec{Process: &specs.Process{}}
+                      require.NoError(t, m.Modify(output))
+                      encoded, err := json.MarshalIndent(output, "", "  ")
+                      require.NoError(t, err)
+                      for _, expectedPath := range tc.expectedPaths {
+                          require.Truef(
+                              t,
+                              bytes.Contains(encoded, []byte(expectedPath)),
+                              "resulting OCI spec did not contain expected path %q: %s",
+                              expectedPath,
+                              encoded,
+                          )
+                      }
+
+                      result.PositiveCases = append(result.PositiveCases, researchGatedCaseResult{
+                          Name:              tc.name,
+                          Unprivileged:      !img.IsPrivileged(),
+                          VisibleDevices:    img.VisibleDevices(),
+                          AutomaticRequests: automatic,
+                          GatedRequests:     gated,
+                          ExpectedHostPaths: tc.expectedPaths,
+                          ResultingOCISpec:  encoded,
+                      })
+                  })
+              }
+
+              featureAbsent := makeResearchImage(t, []string{"NVIDIA_VISIBLE_DEVICES=none"}, true)
+              result.FeatureAbsentGatedRequests = withUniqueDevices(gatedDevices(featureAbsent)).DeviceRequests()
+              require.Empty(t, result.FeatureAbsentGatedRequests)
+
+              envRejected := makeResearchImage(
+                  t,
+                  []string{"NVIDIA_VISIBLE_DEVICES=none", "NVIDIA_GDRCOPY=enabled"},
+                  false,
+              )
+              result.EnvRejectedVisibleDevices = envRejected.VisibleDevices()
+              require.Empty(t, result.EnvRejectedVisibleDevices)
+              envRejectedFactory := createFactory(
+                  WithLogger(logger),
+                  WithConfig(cfg),
+                  WithDriver(driver),
+                  WithImage(&envRejected),
+              )
+              envRejectedModifier, err := envRejectedFactory.newCDIModifier(true)
+              require.NoError(t, err)
+              result.EnvRejectedModifierWasNil = envRejectedModifier == nil
+              require.True(t, result.EnvRejectedModifierWasNil)
+
+              voidImage := makeResearchImage(
+                  t,
+                  []string{"NVIDIA_VISIBLE_DEVICES=void", "NVIDIA_GDRCOPY=enabled"},
+                  true,
+              )
+              result.VoidVisibleDevices = voidImage.VisibleDevices()
+              require.Empty(t, result.VoidVisibleDevices)
+              voidFactory := createFactory(
+                  WithLogger(logger),
+                  WithConfig(cfg),
+                  WithDriver(driver),
+                  WithImage(&voidImage),
+              )
+              voidModifier, err := voidFactory.newCDIModifier(true)
+              require.NoError(t, err)
+              result.VoidModifierWasNil = voidModifier == nil
+              require.True(t, result.VoidModifierWasNil)
+
+              encodedResult, err := json.MarshalIndent(result, "", "  ")
+              require.NoError(t, err)
+              require.NoError(t, os.WriteFile(resultPath, append(encodedResult, '\n'), 0o644))
+          }
+          GOEOF
+
+          gofmt -w internal/modifier/research_gated_authz_test.go
+          cp internal/modifier/research_gated_authz_test.go "$OUT/"
+
+      - name: Run exact product-code probe
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cd "$SRC"
+          export RESEARCH_DEV_ROOT="$DEVROOT"
+          export RESEARCH_RESULT="$OUT/GATED-DEVICE-AUTHZ-RESULT.json"
+          set +e
+          go test ./internal/modifier \
+            -count=1 \
+            -run '^TestResearchGatedDeviceAuthorizationFlow$' \
+            -v > "$OUT/GATED-DEVICE-AUTHZ-TEST.txt" 2>&1
+          TEST_RC=$?
+          set -e
+          printf 'test_rc=%s\n' "$TEST_RC" > "$OUT/GATED-DEVICE-AUTHZ-RETURN-CODE.txt"
+          cat "$OUT/GATED-DEVICE-AUTHZ-TEST.txt"
+          test "$TEST_RC" -eq 0
+
+      - name: Preserve exact source slices and integrity manifest
+        if: always()
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$OUT/source"
+          cp "$SRC/internal/modifier/cdi.go" "$OUT/source/"
+          cp "$SRC/internal/modifier/factory.go" "$OUT/source/"
+          cp "$SRC/internal/config/image/cuda_image.go" "$OUT/source/"
+          cp "$SRC/pkg/nvcdi/gated.go" "$OUT/source/"
+          cp "$SRC/internal/discover/gdrcopy.go" "$OUT/source/"
+          cp "$SRC/internal/discover/gds.go" "$OUT/source/"
+          cp "$SRC/internal/discover/mofed.go" "$OUT/source/"
+          cp "$SRC/internal/discover/nvswitch.go" "$OUT/source/"
+          cd "$OUT"
+          find . -type f ! -name MANIFEST.sha256 -print0 | sort -z | xargs -0 sha256sum > MANIFEST.sha256
+
+      - name: Upload isolated evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvidia-ctk-1.20.2-gated-device-authz-probe
+          path: ${{ runner.temp }}/nvidia-ctk-gated-authz-evidence
+          if-no-files-found: error
+          retention-days: 7
