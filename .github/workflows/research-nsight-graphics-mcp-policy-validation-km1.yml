@@ -1,0 +1,439 @@
+name: Research Nsight Graphics MCP policy validation KM1
+
+on:
+  push:
+    branches:
+      - research/nsight-graphics-mcp-policy-validation-km1-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      PKG_URL: https://developer.nvidia.com/downloads/assets/tools/secure/nsight-graphics/2026_4_1/linux_x64/nvidia_nsight_graphics_2026.4.1.26327-linux_x64.deb
+      PKG_SHA256: 2b3ff6f3fa603104242dade94a2ee7ced6a280a09c0fa4e249fc949bdb360613
+      BIN_SHA256: 2e344a594d84400205a30a45e1e653a306a2c51a4845354ae1223e31e30408ba
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - name: Validate managed identities permissions and owner lifetime
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          ulimit -c 0
+          mkdir -p out/package out/valid out/invalid out/owner-exit root auth policies control
+          printf 'started_utc=%s\n' "$(date -u +%FT%TZ)" > out/runtime.txt
+          uname -a >> out/runtime.txt
+          id >> out/runtime.txt
+          printf 'workflow_shell_pid=%s parent_pid=%s\n' "$$" "$PPID" >> out/runtime.txt
+
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            libegl1 libopengl0 libgl1 libvulkan1 libx11-xcb1 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-render-util0 libxcb-util1 libxcb-xinerama0 libxcb-xinput0 \
+            libxcb-xkb1 libxkbcommon-x11-0 libxcb-dri2-0 \
+            iproute2 curl file binutils jq python3 procps util-linux \
+            > out/package/apt-install.txt
+
+          curl --fail --location --retry 3 --retry-all-errors \
+            --connect-timeout 30 --max-time 1200 \
+            --output package.deb "$PKG_URL"
+          printf '%s  package.deb\n' "$PKG_SHA256" | sha256sum -c - \
+            | tee out/package/sha256-check.txt
+          dpkg-deb -I package.deb > out/package/control.txt
+          dpkg-deb -x package.deb root
+
+          base="$(find root/opt/nvidia -type f -path '*/host/linux-desktop-nomad-x64/ngfx-mcp' -printf '%h\n' | head -n1)"
+          test -n "$base"
+          bin="$base/ngfx-mcp"
+          bin_real="$base/ngfx-mcp.bin"
+          printf '%s  %s\n' "$BIN_SHA256" "$bin_real" | sha256sum -c - \
+            | tee out/package/binary-sha256-check.txt
+          sha256sum "$bin" "$bin_real" > out/package/component-sha256.txt
+          cp "$bin" out/package/ngfx-mcp-wrapper.txt
+          env LD_LIBRARY_PATH="$base" ldd "$bin_real" > out/package/ldd-runtime.txt
+          if grep -q 'not found' out/package/ldd-runtime.txt; then
+            cat out/package/ldd-runtime.txt >&2
+            exit 91
+          fi
+
+          primary_token='1111111111111111111111111111111111111111111111111111111111111111'
+          secondary_token='2222222222222222222222222222222222222222222222222222222222222222'
+          wrong_token='3333333333333333333333333333333333333333333333333333333333333333'
+          printf '%s\n' "$primary_token" > auth/primary.secret
+          printf '%s\n' "$secondary_token" > auth/secondary.secret
+          printf '%s\n' "$primary_token" > auth/duplicate-primary.secret
+          cp auth/secondary.secret auth/secondary-mode644.secret
+          chmod 0644 auth/secondary-mode644.secret
+          ln -s secondary.secret auth/secondary-symlink.secret
+          chmod 0600 auth/primary.secret auth/secondary.secret auth/duplicate-primary.secret
+
+          cat > make_policy.py <<'PY'
+          import json, pathlib, sys
+          path, owner, secondary = sys.argv[1], int(sys.argv[2]), str(pathlib.Path(sys.argv[3]).resolve())
+          policy = {
+              'schemaVersion': 1,
+              'clientId': 'managed-primary',
+              'principalId': 'principal:primary',
+              'permissions': ['mcp:discover', 'mcp:tool:ngfx_get_api_manifest'],
+              'additionalClients': [{
+                  'clientId': 'managed-secondary',
+                  'principalId': 'principal:secondary',
+                  'permissions': ['mcp:discover', 'mcp:resources:read', 'mcp:tool:ngfx_list_artifacts'],
+                  'tokenFile': secondary,
+              }],
+              'ownerProcessId': owner,
+          }
+          pathlib.Path(path).write_text(json.dumps(policy, separators=(',', ':')) + '\n')
+          PY
+
+          cat > mcp_matrix.py <<'PY'
+          import json, pathlib, re, subprocess, sys
+
+          out = pathlib.Path(sys.argv[1])
+          port = int(sys.argv[2])
+          primary, secondary, wrong = sys.argv[3:6]
+          out.mkdir(parents=True, exist_ok=True)
+          rows = []
+
+          def request(label, token, payload, sid=None):
+              cmd = ['curl','--silent','--show-error','--include','--http1.1',
+                     '--connect-timeout','2','--max-time','8','--request','POST',
+                     '-H','Content-Type: application/json',
+                     '-H','Accept: application/json, text/event-stream']
+              if token is not None:
+                  cmd += ['-H', f'Authorization: Bearer {token}']
+              if sid:
+                  cmd += ['-H', f'Mcp-Session-Id: {sid}']
+              cmd += ['--data-binary', json.dumps(payload, separators=(',', ':')),
+                      f'http://127.0.0.1:{port}/mcp']
+              p = subprocess.run(cmd, text=True, capture_output=True)
+              raw = p.stdout + '\n[CURL_STDERR]\n' + p.stderr + f'\n[CURL_RC]={p.returncode}\n'
+              (out / f'{label}.txt').write_text(raw)
+              status_m = re.search(r'^HTTP/\S+\s+(\d+)', p.stdout, re.M)
+              sid_m = re.search(r'^mcp-session-id:\s*([^\r\n]+)', p.stdout, re.I | re.M)
+              events = []
+              for line in p.stdout.splitlines():
+                  if line.startswith('data:'):
+                      value = line[5:].strip()
+                      if value.startswith('{'):
+                          try: events.append(json.loads(value))
+                          except Exception: pass
+              classification = 'no-json-event'
+              if events:
+                  event = events[-1]
+                  if 'error' in event:
+                      classification = 'jsonrpc-error'
+                  elif isinstance(event.get('result'), dict) and event['result'].get('isError') is True:
+                      classification = 'tool-error'
+                  elif 'result' in event:
+                      classification = 'result'
+                  else:
+                      classification = 'other-json'
+              row = {
+                  'label': label,
+                  'curlRc': p.returncode,
+                  'httpStatus': int(status_m.group(1)) if status_m else None,
+                  'sessionId': sid_m.group(1).strip() if sid_m else None,
+                  'classification': classification,
+                  'events': events,
+              }
+              rows.append(row)
+              return row
+
+          def initialize(label, token, client_name):
+              return request(label, token, {
+                  'jsonrpc':'2.0','id':1,'method':'initialize','params':{
+                      'protocolVersion':'2025-11-25','capabilities':{},
+                      'clientInfo':{'name':client_name,'version':'1'}}})
+
+          def notify(label, token, sid):
+              return request(label, token, {'jsonrpc':'2.0','method':'notifications/initialized'}, sid)
+
+          def tools_list(label, token, sid):
+              return request(label, token, {'jsonrpc':'2.0','id':2,'method':'tools/list','params':{}}, sid)
+
+          def tool_call(label, token, sid, name, arguments=None):
+              return request(label, token, {'jsonrpc':'2.0','id':3,'method':'tools/call','params':{
+                  'name':name,'arguments':arguments or {}}}, sid)
+
+          def resources_list(label, token, sid):
+              return request(label, token, {'jsonrpc':'2.0','id':4,'method':'resources/list','params':{}}, sid)
+
+          p = initialize('primary.initialize', primary, 'managed-primary')
+          s = initialize('secondary.initialize', secondary, 'managed-secondary')
+          initialize('wrong.initialize', wrong, 'wrong-client')
+          initialize('missing.initialize', None, 'missing-client')
+          psid, ssid = p.get('sessionId'), s.get('sessionId')
+
+          if psid:
+              notify('primary.initialized-notification', primary, psid)
+              tools_list('primary.tools-list', primary, psid)
+              tool_call('primary.allowed-manifest', primary, psid, 'ngfx_get_api_manifest')
+              tool_call('primary.denied-list-artifacts', primary, psid, 'ngfx_list_artifacts')
+              resources_list('primary.denied-resources-list', primary, psid)
+              tool_call('primary.denied-get-schema', primary, psid, 'ngfx_get_schema')
+              tool_call('primary-session.secondary-token.list-artifacts', secondary, psid, 'ngfx_list_artifacts')
+              tool_call('primary-session.secondary-token.manifest', secondary, psid, 'ngfx_get_api_manifest')
+              tool_call('primary-session.wrong-token.manifest', wrong, psid, 'ngfx_get_api_manifest')
+              tool_call('primary-session.missing-token.manifest', None, psid, 'ngfx_get_api_manifest')
+
+          if ssid:
+              notify('secondary.initialized-notification', secondary, ssid)
+              tools_list('secondary.tools-list', secondary, ssid)
+              tool_call('secondary.allowed-list-artifacts', secondary, ssid, 'ngfx_list_artifacts')
+              resources_list('secondary.allowed-resources-list', secondary, ssid)
+              tool_call('secondary.denied-manifest', secondary, ssid, 'ngfx_get_api_manifest')
+              tool_call('secondary-session.primary-token.manifest', primary, ssid, 'ngfx_get_api_manifest')
+              tool_call('secondary-session.primary-token.list-artifacts', primary, ssid, 'ngfx_list_artifacts')
+              tool_call('secondary-session.wrong-token.list-artifacts', wrong, ssid, 'ngfx_list_artifacts')
+              tool_call('secondary-session.missing-token.list-artifacts', None, ssid, 'ngfx_list_artifacts')
+
+          (out / 'matrix-summary.json').write_text(json.dumps(rows, indent=2, sort_keys=True) + '\n')
+          PY
+
+          owner_pid="$$"
+          python3 make_policy.py "$PWD/policies/valid.json" "$owner_pid" "$PWD/auth/secondary.secret"
+          chmod 0600 policies/valid.json
+          stat -c '%n type=%F mode=%a uid=%u gid=%g links=%h' auth/* policies/valid.json \
+            > out/fixture-stat.txt
+          cp policies/valid.json out/valid/valid-policy.json
+
+          "$bin" --profile workflow --transport http --port 7661 \
+            --auth-token-file "$PWD/auth/primary.secret" \
+            --auth-policy-file "$PWD/policies/valid.json" \
+            --debug-log "$PWD/out/valid/server-debug.log" --debug-log-detail full \
+            >out/valid/server.stdout 2>out/valid/server.stderr &
+          valid_pid=$!
+          printf '%s\n' "$valid_pid" > out/valid/server.pid
+          valid_ready=0
+          for _ in $(seq 1 120); do
+            ss -H -ltnp > out/valid/server.ss 2>&1 || true
+            if grep -q '127.0.0.1:7661' out/valid/server.ss; then valid_ready=1; break; fi
+            if ! kill -0 "$valid_pid" 2>/dev/null; then break; fi
+            sleep 0.1
+          done
+          printf '%s\n' "$valid_ready" > out/valid/listener
+          ps -efww > out/valid/server.ps
+          pgrep -af 'ngfx-mcp' > out/valid/server.pgrep || true
+          if [[ -r "/proc/$valid_pid/status" ]]; then
+            cat "/proc/$valid_pid/status" > out/valid/server.proc-status
+          fi
+          if [[ "$valid_ready" == 1 ]]; then
+            python3 mcp_matrix.py out/valid/http 7661 "$primary_token" "$secondary_token" "$wrong_token"
+          fi
+          kill -TERM "$valid_pid" 2>/dev/null || true
+          pkill -TERM -P "$valid_pid" 2>/dev/null || true
+          sleep 0.5
+          kill -KILL "$valid_pid" 2>/dev/null || true
+          pkill -KILL -P "$valid_pid" 2>/dev/null || true
+          set +e
+          wait "$valid_pid"
+          printf '%s\n' "$?" > out/valid/server.rc
+          set -e
+
+          sleep 60 & sibling_pid=$!
+          set +e
+          bash -c 'exit 0' & dead_pid=$!
+          wait "$dead_pid"
+          set -e
+          python3 - "$owner_pid" "$PPID" "$sibling_pid" "$dead_pid" "$PWD/auth" "$PWD/policies" <<'PY'
+          import json, pathlib, sys
+          owner, parent, sibling, dead = map(int, sys.argv[1:5])
+          auth = pathlib.Path(sys.argv[5]).resolve()
+          out = pathlib.Path(sys.argv[6]) / 'invalid'
+          out.mkdir(parents=True, exist_ok=True)
+          base = {
+              'schemaVersion': 1,
+              'clientId': 'managed-primary',
+              'principalId': 'principal:primary',
+              'permissions': ['mcp:discover', 'mcp:tool:ngfx_get_api_manifest'],
+              'additionalClients': [{
+                  'clientId': 'managed-secondary',
+                  'principalId': 'principal:secondary',
+                  'permissions': ['mcp:discover', 'mcp:resources:read', 'mcp:tool:ngfx_list_artifacts'],
+                  'tokenFile': str(auth / 'secondary.secret'),
+              }],
+              'ownerProcessId': owner,
+          }
+          def write(name, obj):
+              (out / name).write_text(json.dumps(obj, separators=(',', ':')) + '\n')
+          p = dict(base); p['unexpected'] = True; write('unknown-field.json', p)
+          p = dict(base); p['schemaVersion'] = 2; write('schema-v2.json', p)
+          p = dict(base); p['permissions'] = ['mcp:*']; write('wildcard.json', p)
+          p = dict(base); p['permissions'] = ['mcp:discover','mcp:discover']; write('duplicate-grant.json', p)
+          p = dict(base); p['permissions'] = []; write('empty-permissions.json', p)
+          p = json.loads(json.dumps(base)); p['additionalClients'][0]['tokenFile'] = str(auth / 'secondary-mode644.secret'); write('additional-mode644.json', p)
+          p = json.loads(json.dumps(base)); p['additionalClients'][0]['tokenFile'] = str(auth / 'secondary-symlink.secret'); write('additional-symlink.json', p)
+          p = json.loads(json.dumps(base)); p['additionalClients'][0]['tokenFile'] = str(auth / 'duplicate-primary.secret'); write('duplicate-token.json', p)
+          p = json.loads(json.dumps(base)); p['additionalClients'][0]['clientId'] = p['clientId']; write('duplicate-client-id.json', p)
+          p = json.loads(json.dumps(base)); p['additionalClients'][0]['principalId'] = p['principalId']; write('duplicate-principal-id.json', p)
+          for name, pid in [('wrong-parent.json', parent), ('wrong-sibling.json', sibling), ('dead-owner.json', dead), ('zero-owner.json', 0)]:
+              p = dict(base); p['ownerProcessId'] = pid; write(name, p)
+          # Deliberately duplicated JSON key with a narrow first value and broader second value.
+          dup = '{"schemaVersion":1,"clientId":"managed-primary","principalId":"principal:primary",' \
+                '"permissions":["mcp:discover"],"permissions":["mcp:discover","mcp:tool:ngfx_get_api_manifest"],' \
+                '"additionalClients":[],"ownerProcessId":%d}\n' % owner
+          (out / 'duplicate-json-key.json').write_text(dup)
+          PY
+          chmod 0600 policies/invalid/*.json
+
+          probe_policy() {
+            local name="$1"
+            local policy="$2"
+            local dir="out/invalid/$name"
+            mkdir -p "$dir"
+            "$bin" --profile workflow --transport http --port 7670 \
+              --auth-token-file "$PWD/auth/primary.secret" \
+              --auth-policy-file "$policy" \
+              >"$dir/server.stdout" 2>"$dir/server.stderr" &
+            local pid=$!
+            printf '%s\n' "$pid" >"$dir/server.pid"
+            local listener=0
+            for _ in $(seq 1 35); do
+              ss -H -ltnp >"$dir/server.ss" 2>&1 || true
+              if grep -q '127.0.0.1:7670' "$dir/server.ss"; then listener=1; break; fi
+              if ! kill -0 "$pid" 2>/dev/null; then break; fi
+              sleep 0.1
+            done
+            printf '%s\n' "$listener" >"$dir/listener"
+            ps -efww >"$dir/server.ps"
+            kill -TERM "$pid" 2>/dev/null || true
+            pkill -TERM -P "$pid" 2>/dev/null || true
+            sleep 0.2
+            kill -KILL "$pid" 2>/dev/null || true
+            pkill -KILL -P "$pid" 2>/dev/null || true
+            set +e
+            wait "$pid"
+            printf '%s\n' "$?" >"$dir/server.rc"
+            set -e
+          }
+
+          while IFS= read -r -d '' p; do
+            probe_policy "$(basename "$p" .json)" "$PWD/$p"
+          done < <(find policies/invalid -maxdepth 1 -type f -name '*.json' -print0 | sort -z)
+          kill "$sibling_pid" 2>/dev/null || true
+          wait "$sibling_pid" 2>/dev/null || true
+
+          cat > owner-launcher.sh <<'SH'
+          #!/usr/bin/env bash
+          set -Eeuo pipefail
+          umask 077
+          python3 "$MAKE_POLICY" "$POLICY" "$$" "$SECONDARY"
+          chmod 0600 "$POLICY"
+          printf '%s\n' "$$" > "$OUTDIR/launcher.pid"
+          nohup "$BIN" --profile workflow --transport http --port "$PORT" \
+            --auth-token-file "$PRIMARY" --auth-policy-file "$POLICY" \
+            --debug-log "$OUTDIR/server-debug.log" --debug-log-detail full \
+            </dev/null >"$OUTDIR/server.stdout" 2>"$OUTDIR/server.stderr" &
+          child=$!
+          printf '%s\n' "$child" > "$OUTDIR/server.pid"
+          ready=0
+          for _ in $(seq 1 120); do
+            ss -H -ltnp > "$OUTDIR/server.ss" 2>&1 || true
+            if grep -q "127.0.0.1:$PORT" "$OUTDIR/server.ss"; then ready=1; break; fi
+            if ! kill -0 "$child" 2>/dev/null; then break; fi
+            sleep 0.1
+          done
+          printf '%s\n' "$ready" > "$OUTDIR/listener-before-exit"
+          touch "$CONTROL/ready"
+          while [[ ! -e "$CONTROL/exit-now" ]]; do sleep 0.02; done
+          exit 0
+          SH
+          chmod 0700 owner-launcher.sh
+
+          owner_port=7662
+          rm -f control/ready control/exit-now
+          env BIN="$bin" PRIMARY="$PWD/auth/primary.secret" SECONDARY="$PWD/auth/secondary.secret" \
+            POLICY="$PWD/policies/owner-exit.json" OUTDIR="$PWD/out/owner-exit" \
+            CONTROL="$PWD/control" MAKE_POLICY="$PWD/make_policy.py" PORT="$owner_port" \
+            bash "$PWD/owner-launcher.sh" &
+          launcher_pid=$!
+          printf '%s\n' "$launcher_pid" > out/owner-exit/outer-observed-launcher.pid
+          for _ in $(seq 1 150); do
+            [[ -e control/ready ]] && break
+            kill -0 "$launcher_pid" 2>/dev/null || break
+            sleep 0.1
+          done
+          if [[ -e control/ready ]] && [[ "$(cat out/owner-exit/listener-before-exit 2>/dev/null || echo 0)" == 1 ]]; then
+            curl --silent --show-error --include --http1.1 --connect-timeout 2 --max-time 8 \
+              --request POST -H 'Content-Type: application/json' \
+              -H 'Accept: application/json, text/event-stream' \
+              -H "Authorization: Bearer $primary_token" \
+              --data-binary '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"owner-lifetime-probe","version":"1"}}}' \
+              "http://127.0.0.1:$owner_port/mcp" > out/owner-exit/before-exit.initialize.txt 2> out/owner-exit/before-exit.initialize.stderr || true
+          fi
+          touch control/exit-now
+          set +e
+          wait "$launcher_pid"
+          printf '%s\n' "$?" > out/owner-exit/launcher.rc
+          set -e
+          date -u +%FT%T.%NZ > out/owner-exit/launcher-exited-utc.txt
+          child_pid="$(cat out/owner-exit/server.pid 2>/dev/null || echo 0)"
+          python3 - "$owner_port" "$primary_token" "$child_pid" <<'PY'
+          import json, os, pathlib, re, subprocess, sys, time
+          port, token, child = int(sys.argv[1]), sys.argv[2], int(sys.argv[3])
+          out = pathlib.Path('out/owner-exit')
+          rows = []
+          payload = json.dumps({'jsonrpc':'2.0','id':1,'method':'initialize','params':{
+              'protocolVersion':'2025-11-25','capabilities':{},
+              'clientInfo':{'name':'post-owner-exit','version':'1'}}}, separators=(',', ':'))
+          for i in range(80):
+              started = time.time_ns()
+              cmd = ['curl','--silent','--show-error','--include','--http1.1',
+                     '--connect-timeout','0.2','--max-time','0.4','--request','POST',
+                     '-H','Content-Type: application/json',
+                     '-H','Accept: application/json, text/event-stream',
+                     '-H',f'Authorization: Bearer {token}',
+                     '--data-binary',payload,f'http://127.0.0.1:{port}/mcp']
+              p = subprocess.run(cmd, text=True, capture_output=True)
+              m = re.search(r'^HTTP/\S+\s+(\d+)', p.stdout, re.M)
+              row = {
+                  'attempt': i,
+                  'startedNs': started,
+                  'finishedNs': time.time_ns(),
+                  'curlRc': p.returncode,
+                  'httpStatus': int(m.group(1)) if m else None,
+                  'childProcExists': pathlib.Path(f'/proc/{child}').exists(),
+                  'stdoutBytes': len(p.stdout),
+                  'stderr': p.stderr,
+              }
+              rows.append(row)
+              (out / f'after-exit-{i:02d}.txt').write_text(p.stdout + '\n[CURL_STDERR]\n' + p.stderr)
+              if i >= 5 and not row['childProcExists'] and all(r['httpStatus'] is None for r in rows[-3:]):
+                  break
+              time.sleep(0.025)
+          summary = {
+              'attempts': rows,
+              'acceptedHttp200Count': sum(r['httpStatus'] == 200 for r in rows),
+              'acceptedAnyHttpCount': sum(r['httpStatus'] is not None for r in rows),
+              'lastChildProcExists': rows[-1]['childProcExists'] if rows else None,
+          }
+          (out / 'after-exit-summary.json').write_text(json.dumps(summary, indent=2, sort_keys=True) + '\n')
+          PY
+          ss -H -ltnp > out/owner-exit/final.ss 2>&1 || true
+          ps -efww > out/owner-exit/final.ps
+          if [[ "$child_pid" =~ ^[0-9]+$ ]] && [[ "$child_pid" -gt 1 ]]; then
+            kill -TERM "$child_pid" 2>/dev/null || true
+            pkill -TERM -P "$child_pid" 2>/dev/null || true
+            sleep 0.3
+            kill -KILL "$child_pid" 2>/dev/null || true
+            pkill -KILL -P "$child_pid" 2>/dev/null || true
+          fi
+
+          find out -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum \
+            > out/EVIDENCE_SHA256SUMS.txt
+          printf 'completed_utc=%s\n' "$(date -u +%FT%TZ)" >> out/runtime.txt
+
+      - name: Upload bounded validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsight-graphics-2026.4.1-mcp-policy-validation-km1
+          path: out
+          if-no-files-found: error
+          retention-days: 3
