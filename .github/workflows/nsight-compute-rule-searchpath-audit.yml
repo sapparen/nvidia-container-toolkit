@@ -1,0 +1,228 @@
+name: Nsight Compute rule search-path audit
+
+on:
+  push:
+    branches:
+      - research-nsight-rules-20261214-km1
+    paths:
+      - .github/workflows/nsight-compute-rule-searchpath-audit.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends curl file strace
+
+      - name: Fetch exact released package
+        run: |
+          set -euxo pipefail
+          mkdir -p audit/results audit/rootfs audit/lab
+          url='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64/nsight-compute-2026.4.1_2026.4.1.3-1_amd64.deb'
+          curl -fL --retry 5 --retry-delay 3 --retry-all-errors "$url" -o audit/nsight-compute.deb
+          echo '680332ed80b50c480016f7b0a03e5c3c6ade137b32e53921bfd406cfce31db17  audit/nsight-compute.deb' | sha256sum -c -
+          sha256sum audit/nsight-compute.deb | tee audit/results/package.sha256
+          dpkg-deb -f audit/nsight-compute.deb Package Version Architecture | tee audit/results/package.metadata
+          dpkg-deb -x audit/nsight-compute.deb audit/rootfs
+          base="$PWD/audit/rootfs/opt/nvidia/nsight-compute/2026.4.1"
+          ncu="$base/target/linux-desktop-glibc_2_11_3-x64/ncu"
+          test -x "$ncu"
+          file "$ncu" | tee audit/results/ncu.file
+          "$ncu" --version 2>&1 | tee audit/results/ncu.version
+          sudo rm -rf /opt/ncu-audit
+          sudo mkdir -p /opt/ncu-audit
+          sudo cp -a "$base" /opt/ncu-audit/2026.4.1
+          sudo chown -R root:root /opt/ncu-audit
+          sudo chmod -R a+rX,go-w /opt/ncu-audit
+          echo '/opt/ncu-audit/2026.4.1/target/linux-desktop-glibc_2_11_3-x64/ncu' > audit/results/ncu.path
+          find "$base" -type f \( -name '*.py' -o -name '*.section' \) -printf '%m\t%u:%g\t%p\n' | sort > audit/results/installed-rules.tsv
+
+      - name: Prepare isolated authorities and benign rules
+        run: |
+          set -euxo pipefail
+          sudo useradd --create-home --shell /bin/bash ncuvictim
+          sudo useradd --create-home --shell /bin/bash ncuattacker
+          sudo install -d -m 1777 /tmp/ncu-audit-markers
+          sudo -u ncuvictim mkdir -p \
+            /home/ncuvictim/lab/cwd/sections \
+            /home/ncuvictim/lab/cwd/child \
+            /home/ncuvictim/lab/home/sections \
+            /home/ncuvictim/lab/xdg-config/sections \
+            /home/ncuvictim/lab/xdg-data/sections \
+            /home/ncuvictim/lab/tmp/sections \
+            /home/ncuvictim/lab/explicit \
+            /home/ncuvictim/empty-cwd \
+            /home/ncuvictim/empty-xdg-config \
+            /home/ncuvictim/empty-xdg-data \
+            /home/ncuvictim/empty-tmp
+          make_rule() {
+            local path="$1" ident="$2" marker="$3"
+            sudo tee "$path" >/dev/null <<PY
+          with open(r"/tmp/ncu-audit-markers/$marker.imported", "w", encoding="utf-8") as f:
+              f.write("$ident imported\\n")
+          def get_identifier():
+              return "$ident"
+          def get_name():
+              return "$ident"
+          def get_description():
+              return "Benign isolated rule search-path discriminator"
+          def apply(handle):
+              with open(r"/tmp/ncu-audit-markers/$marker.applied", "a", encoding="utf-8") as f:
+                  f.write("$ident applied\\n")
+          PY
+            sudo chown ncuvictim:ncuvictim "$path"
+            sudo chmod 0644 "$path"
+          }
+          make_rule /home/ncuvictim/lab/cwd/CwdRootRule.py CwdRootRule cwd-root
+          make_rule /home/ncuvictim/lab/cwd/sections/CwdSectionsRule.py CwdSectionsRule cwd-sections
+          make_rule /home/ncuvictim/lab/home/sections/HomeSectionsRule.py HomeSectionsRule home-sections
+          make_rule /home/ncuvictim/lab/xdg-config/sections/XdgConfigRule.py XdgConfigRule xdg-config
+          make_rule /home/ncuvictim/lab/xdg-data/sections/XdgDataRule.py XdgDataRule xdg-data
+          make_rule /home/ncuvictim/lab/tmp/sections/TmpRule.py TmpRule tmp
+          make_rule /home/ncuvictim/lab/explicit/ExplicitRule.py ExplicitRule explicit
+
+      - name: Baseline deployment trace
+        run: |
+          set -uxo pipefail
+          ncu="$(cat audit/results/ncu.path)"
+          sudo rm -rf /home/ncuvictim/.config /home/ncuvictim/.local /home/ncuvictim/Documents /home/ncuvictim/.nv
+          set +e
+          sudo -u ncuvictim env -i \
+            HOME=/home/ncuvictim USER=ncuvictim LOGNAME=ncuvictim PATH=/usr/bin:/bin \
+            XDG_CONFIG_HOME=/home/ncuvictim/empty-xdg-config \
+            XDG_DATA_HOME=/home/ncuvictim/empty-xdg-data \
+            TMPDIR=/home/ncuvictim/empty-tmp \
+            bash -c 'cd /home/ncuvictim/empty-cwd && timeout -k 2s 30s strace -ff -s 400 -e trace=file,process -o /tmp/ncu-baseline.trace "$1" --list-rules' _ "$ncu" \
+            >audit/results/baseline.stdout 2>audit/results/baseline.stderr
+          rc=$?
+          set -e
+          echo "$rc" | tee audit/results/baseline.rc
+          sudo sh -c 'cat /tmp/ncu-baseline.trace*' > audit/results/baseline.strace 2>/dev/null || true
+          sudo find /home/ncuvictim -xdev -printf '%y\t%m\t%u:%g\t%p\n' | sort > audit/results/home-after-baseline.tsv
+          sudo find /home/ncuvictim -xdev -type f \( -name '*.py' -o -name '*.section' \) -printf '%m\t%u:%g\t%p\n' | sort > audit/results/deployed-rules.tsv
+          grep -E '/home/ncuvictim|sections|\.py|\.section' audit/results/baseline.strace > audit/results/baseline-relevant.strace || true
+
+      - name: Differential default-path tests
+        run: |
+          set -uxo pipefail
+          ncu="$(cat audit/results/ncu.path)"
+          : > audit/results/default-path-results.tsv
+          run_case() {
+            local name="$1" cwd="$2" home="$3" xcfg="$4" xdata="$5" tmp="$6"
+            sudo rm -f /tmp/ncu-audit-markers/*
+            set +e
+            sudo -u ncuvictim env -i \
+              HOME="$home" USER=ncuvictim LOGNAME=ncuvictim PATH=/usr/bin:/bin \
+              XDG_CONFIG_HOME="$xcfg" XDG_DATA_HOME="$xdata" TMPDIR="$tmp" \
+              bash -c 'cd "$1" && timeout -k 2s 25s "$2" --list-rules' _ "$cwd" "$ncu" \
+              >"audit/results/$name.stdout" 2>"audit/results/$name.stderr"
+            rc=$?
+            set -e
+            markers="$(find /tmp/ncu-audit-markers -maxdepth 1 -type f -printf '%f,' | sort | tr -d '\n')"
+            printf '%s\t%s\t%s\n' "$name" "$rc" "${markers:-NONE}" | tee -a audit/results/default-path-results.tsv
+          }
+          run_case cwd-default /home/ncuvictim/lab/cwd /home/ncuvictim /home/ncuvictim/empty-xdg-config /home/ncuvictim/empty-xdg-data /home/ncuvictim/empty-tmp
+          run_case cwd-child-default /home/ncuvictim/lab/cwd/child /home/ncuvictim /home/ncuvictim/empty-xdg-config /home/ncuvictim/empty-xdg-data /home/ncuvictim/empty-tmp
+          run_case home-sections-default /home/ncuvictim/empty-cwd /home/ncuvictim/lab/home /home/ncuvictim/empty-xdg-config /home/ncuvictim/empty-xdg-data /home/ncuvictim/empty-tmp
+          run_case xdg-config-default /home/ncuvictim/empty-cwd /home/ncuvictim /home/ncuvictim/lab/xdg-config /home/ncuvictim/empty-xdg-data /home/ncuvictim/empty-tmp
+          run_case xdg-data-default /home/ncuvictim/empty-cwd /home/ncuvictim /home/ncuvictim/empty-xdg-config /home/ncuvictim/lab/xdg-data /home/ncuvictim/empty-tmp
+          run_case tmp-default /home/ncuvictim/empty-cwd /home/ncuvictim /home/ncuvictim/empty-xdg-config /home/ncuvictim/empty-xdg-data /home/ncuvictim/lab/tmp
+
+      - name: Explicit-path positive control
+        run: |
+          set -uxo pipefail
+          ncu="$(cat audit/results/ncu.path)"
+          sudo rm -f /tmp/ncu-audit-markers/*
+          set +e
+          sudo -u ncuvictim env -i HOME=/home/ncuvictim USER=ncuvictim LOGNAME=ncuvictim PATH=/usr/bin:/bin \
+            bash -c 'cd /home/ncuvictim/empty-cwd && timeout -k 2s 25s "$1" --section-folder /home/ncuvictim/lab/explicit --list-rules' _ "$ncu" \
+            >audit/results/explicit.stdout 2>audit/results/explicit.stderr
+          rc=$?
+          set -e
+          echo "$rc" | tee audit/results/explicit.rc
+          find /tmp/ncu-audit-markers -maxdepth 1 -type f -printf '%f\t%s\n' | sort | tee audit/results/explicit.markers || true
+          grep -F ExplicitRule audit/results/explicit.stdout audit/results/explicit.stderr > audit/results/explicit.listing || true
+
+      - name: Cross-authority permission test
+        run: |
+          set -uxo pipefail
+          : > audit/results/permission-results.tsv
+          while IFS= read -r dir; do
+            test -n "$dir" || continue
+            mode="$(stat -c %a "$dir")"
+            owner="$(stat -c %U:%G "$dir")"
+            set +e
+            sudo -u ncuattacker sh -c 'touch "$1/.attacker-write"' _ "$dir" >/tmp/write.out 2>/tmp/write.err
+            rc=$?
+            set -e
+            sudo rm -f "$dir/.attacker-write"
+            printf '%s\t%s\t%s\tattacker_write_rc=%s\n' "$dir" "$mode" "$owner" "$rc" | tee -a audit/results/permission-results.tsv
+          done < <(sudo find /home/ncuvictim -xdev -type d -iname '*section*' -print | sort)
+          echo "sudo_HOME=$(sudo env | sed -n 's/^HOME=//p')" | tee audit/results/sudo-home.txt
+          echo "sudo_E_HOME=$(sudo -E env | sed -n 's/^HOME=//p')" | tee -a audit/results/sudo-home.txt
+
+      - name: Report-analysis default-path discriminator
+        run: |
+          set -uxo pipefail
+          ncu="$(cat audit/results/ncu.path)"
+          curl -fL --retry 5 --retry-delay 2 \
+            'https://raw.githubusercontent.com/csl-iisc/gpu-profiling-tutorial/main/tiled_gemm_report.ncu-rep' \
+            -o audit/lab/tiled_gemm_report.ncu-rep
+          sha256sum audit/lab/tiled_gemm_report.ncu-rep > audit/results/report.sha256
+          sudo rm -f /tmp/ncu-audit-markers/*
+          set +e
+          sudo -u ncuvictim env -i \
+            HOME=/home/ncuvictim USER=ncuvictim LOGNAME=ncuvictim PATH=/usr/bin:/bin \
+            XDG_CONFIG_HOME=/home/ncuvictim/empty-xdg-config \
+            XDG_DATA_HOME=/home/ncuvictim/empty-xdg-data \
+            TMPDIR=/home/ncuvictim/empty-tmp \
+            bash -c 'cd /home/ncuvictim/lab/cwd && timeout -k 2s 40s "$1" --import "$2" --page details --apply-rules yes' _ "$ncu" "$PWD/audit/lab/tiled_gemm_report.ncu-rep" \
+            >audit/results/report-default.stdout 2>audit/results/report-default.stderr
+          rc=$?
+          set -e
+          echo "$rc" | tee audit/results/report-default.rc
+          find /tmp/ncu-audit-markers -maxdepth 1 -type f -printf '%f\t%s\n' | sort | tee audit/results/report-default.markers || true
+
+      - name: Summarize evidence
+        if: always()
+        run: |
+          set -uo pipefail
+          {
+            echo '# Exact release'
+            cat audit/results/package.metadata 2>/dev/null || true
+            cat audit/results/package.sha256 2>/dev/null || true
+            cat audit/results/ncu.version 2>/dev/null || true
+            echo '# Baseline'
+            cat audit/results/baseline.rc 2>/dev/null || true
+            echo '# Default path cases'
+            cat audit/results/default-path-results.tsv 2>/dev/null || true
+            echo '# Explicit positive control'
+            cat audit/results/explicit.rc 2>/dev/null || true
+            cat audit/results/explicit.markers 2>/dev/null || true
+            echo '# Permissions'
+            cat audit/results/permission-results.tsv 2>/dev/null || true
+            echo '# sudo HOME'
+            cat audit/results/sudo-home.txt 2>/dev/null || true
+            echo '# Report default'
+            cat audit/results/report-default.rc 2>/dev/null || true
+            cat audit/results/report-default.markers 2>/dev/null || true
+          } | tee audit/results/SESSION_STATUS.md
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsight-compute-2026.4.1-rule-searchpath-audit
+          path: audit/results
+          if-no-files-found: warn
+          retention-days: 7
