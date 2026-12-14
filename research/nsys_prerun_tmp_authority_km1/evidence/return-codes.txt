@@ -1,0 +1,5 @@
+root_profile_rc=0
+user_profile_rc=1
+root_preload_rc=0
+user_preload_rc=1
+root_preload_nvdt_rc=0

@@ -1,0 +1,3 @@
+epoll_ctl(16<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 15<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=2483040680, u64=140001237021096}}) = 0
+exit(0)                                 = ?
++++ exited with 0 +++

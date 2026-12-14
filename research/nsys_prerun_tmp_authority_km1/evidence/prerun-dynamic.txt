@@ -1,0 +1,36 @@
+
+Dynamic section at offset 0x139970 contains 33 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libutil.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000e (SONAME)             Library soname: [libPreRunProcessInjector.so]
+ 0x000000000000000c (INIT)               0x23000
+ 0x000000000000000d (FINI)               0xe9b00
+ 0x0000000000000019 (INIT_ARRAY)         0x131138
+ 0x000000000000001b (INIT_ARRAYSZ)       64 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x131178
+ 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)
+ 0x0000000000000004 (HASH)               0x308
+ 0x000000006ffffef5 (GNU_HASH)           0xe48
+ 0x0000000000000005 (STRTAB)             0x4278
+ 0x0000000000000006 (SYMTAB)             0x17d0
+ 0x000000000000000a (STRSZ)              32214 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000003 (PLTGOT)             0x139fe8
+ 0x0000000000000002 (PLTRELSZ)           6960 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0x210b8
+ 0x0000000000000007 (RELA)               0xc520
+ 0x0000000000000008 (RELASZ)             84888 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x000000006ffffffe (VERNEED)            0xc3e0
+ 0x000000006fffffff (VERNEEDNUM)         6
+ 0x000000006ffffff0 (VERSYM)             0xc04e
+ 0x000000006ffffff9 (RELACOUNT)          3328
+ 0x0000000000000000 (NULL)               0x0

@@ -1,0 +1,27 @@
+   aa31 mkstemp
+   aa40 unlink
+   aa4d rename
+   bf03 openat
+   bf23 unlinkat
+  76d4a {NVDT_UIL
+  ea0b9 {NVDT_PROCESS_ID}
+  ea0cb {NVDT_PROCESS_NAME}
+  ea0df {NVDT_TIMESTAMP}
+  ea140 /tmp/devtool-injection-
+  ea158 NVDT_PROCESS_ID=
+  ea169 NVDT_PROCESS_NAME=
+  ea1f4 NVDT_INJECTION_CONFIG_PATH
+  ea653 {NVDT_PROFILE_NAME}
+  ea6f3 devtoolSessionArg
+  ea705 devtoolSession
+  eaa38 NVDT_POD_FULLNAME
+  eaa4a NVDT_CONTAINER_NAME
+  eb139 NVDT_PROCESS_NAME
+  eb14b NVDT_PROCESS_ID
+  ebb8a /tmp
+  ebca1 cannot rename
+  ece38 The NVDT_INJECTION_CONFIG_PATH environment variable was not set!
+  eff70 /tmp/devtool-inj
+  effc0 http://localhost{NVDT_PROCESS_ID{NVDT_PROCESS_NA{NVDT_TIMESTAMP}""//\\a
+  f0010 NVDT_PROCESS_ID=NVDT_PROCESS_NAMUnable to create file for session parameters stoexecve failed fo
+ 13a950 {NVDT_UID}

@@ -1,0 +1,7 @@
+nsys=/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys
+nsys_sha256=d4cf2ebc13b2f5d3e2c95e60af5dbec24bbaed667de18d98b6424c98f5db9186
+prerun_lib=/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libPreRunProcessInjector.so
+prerun_sha256=f5a6aedde1bf89cca20886372b8f554124c2d857256755843fb9d3ab52a87738
+tools_lib=/tmp/nsys-prerun-extract/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjection64.so
+tools_sha256=521f38d3043d8142c76c9ed791e02440d6c7856c070f46d04b4c131ceb1f3755
+version=NVIDIA Nsight Systems version 2026.6.1.251-266139333969v0

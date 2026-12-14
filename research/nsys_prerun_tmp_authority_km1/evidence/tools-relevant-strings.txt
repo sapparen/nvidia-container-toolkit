@@ -1,0 +1,403 @@
+  3064f mkstemp
+  30b79 shm_unlink
+  30c36 openat64
+  30ccc unlinkat
+  30cd5 rename
+  31157 openat
+ 643cc7 mkstemp6L
+ 643d1f mkstemp6L
+ 643d77 mkstempsL
+ 643dcb mkstempsL
+ 643e22 mkstempsH
+ 643e81 mkstempsH
+ 655e61 renameatL
+ 655eb5 renameatL
+ 66353b unlinkatL
+ 66358f unlinkatL
+ e28d3a /injection_config_%1%
+ e29daa openat
+ e29dbb openat64
+ e2b770 mkstemp
+ e2b778 mkstemp64
+ e2b782 mkstemps
+ e2b78b mkstemps64
+ e2b836 mq_unlink
+ e2c90c renameat
+ e2cacc sem_unlink
+ e2cd5d shm_unlink
+ e2d357 unlinkat
+ e3094e com.nvidia.devtools
+ e3286f boost::filesystem::rename
+ e32d6a /tmp
+ e3ca54 DevToolsApi = 
+ e3e779 NvEglDevtoolsQuery
+ e3eb9e Agent.Requestor.process_name
+ e429bf cannot rename
+ e42f50 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/FlatData.h
+ e42fa0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Vulkan/VulkanEventCollector.cpp
+ e44598 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/detail/impl/posix_tss_ptr.ipp
+ e44760 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/exception/detail/exception_ptr.hpp
+ e44948 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Vulkan/VulkanEventReporter.cpp
+ e44ca0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Vulkan/VulkanGPUTimestampHandlers.cpp
+ e45188 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Vulkan/VulkanInjection.cpp
+ e45468 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Vulkan/VulkanLayer.cpp
+ e45ff8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Vulkan/VulkanLayerHelpers.h
+ e46258 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Vulkan/VulkanEventReporter.h
+ e46548 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Vulkan/VulkanObjectsProfilingState.cpp
+ e47028 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/LimitedNumber.h
+ e47118 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Vulkan/VulkanTraceEvent.cpp
+ e47220 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Services/FlatData/../FlatData/VulkanEvent.h
+ e47350 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Services/FlatData/../FlatData/TraceEvent.h
+ e47c20 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Vulkan/VulkanTracers.cpp
+ e486a0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Vulkan/VulkanReflexLayer.cpp
+ e48840 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Init.cpp
+ e4add8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Manager.cpp
+ e4ae60 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/AsyncProcessorHolder.h
+ e4af30 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/AsyncProcessor.h
+ e4afe0 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/impl/io_context.ipp
+ e4b190 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/ServiceTraceEvent.cpp
+ e4b2b8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Services/FlatData/TraceEvent.h
+ e4b438 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/StartStopLimitsHandler.cpp
+ e4b5d8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/TimeDurationConverter.cpp
+ e4b680 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Hooks/InjectionCommon.cpp
+ e4bc08 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Services/FlatData/OpenGLEvent.h
+ e4e520 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Hooks/InjectionPosix.cpp
+ e4ece8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Hooks/InjectionHook.h
+ e4ed58 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/InjectionDL.cpp
+ e4eec8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Interposition.cpp
+ e4f430 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Nvtx/ExportTable.cpp
+ e4f608 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Nvtx/NvtxEventHandler.cpp
+ e4f678 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Cuda/NvtxGraphsProjLateStart.h
+ e4fe00 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Nvtx/../EventObjectProxy.h
+ e50330 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Services/FlatData/../FlatData/NvtxEvent.h
+ e50f28 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Nvtx/NvtxExtensionsHandler.cpp
+ e51ba8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Services/FlatData/../FlatData/NvtxExtEvent.h
+ e51e68 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Nvtx/NvtxProfilerControl.cpp
+ e521f0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Nvtx/NvtxDomainFilter.cpp
+ e522a8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Nvtx/NsysdkHandler.cpp
+ e52650 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/ReflexUtils/ReflexEventCollector.cpp
+ e52870 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/ReflexUtils/ReflexEventReporter.cpp
+ e528d0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/ReflexUtils/ReflexStartStopEventHandler.cpp
+ e529b0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Services/FlatData/../FlatData/NvApiEvent.h
+ e52b58 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/ReflexUtils/ReflexTracers.cpp
+ e53260 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Cuda/CudaInjectionInit.cpp
+ e55608 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/EventObjectProxy.h
+ e55db8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Services/FlatData/../FlatData/CudaEvent.h
+ e56220 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Cuda/CuptiToFlatDataConverter.cpp
+ e579c8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Services/FlatData/../FlatData/OpenACCEvent.h
+ e589b8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Cuda/CudaBacktrace.cpp
+ e58e38 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Cuda/common.cpp
+ e58ef0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/FunctionTracing/OSRuntime/InjectionOSRuntime.cpp
+ e594f0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/FunctionTracing/OSRuntime/OSRuntimeConfig.cpp
+ e599f8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/FunctionTracing/OSRuntime/ThreadData.cpp
+ e59a98 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/FunctionTracing/NvEnc/InjectionNvEnc.cpp
+ e59d40 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/FunctionTracing/NvDec/InjectionNvDec.cpp
+ e59fc0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/FunctionTracing/nvJPEG/InjectionNvJpeg.cpp
+ e5a3d8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/OpenMP/InjectionOpenMP.cpp
+ e5c650 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Services/FlatData/../FlatData/OpenMPEvent.h
+ e5c830 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Python/PythonSampling/PythonSampling.cpp
+ e5cb98 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Python/PythonSampling/TimerWrapper.cpp
+ e5cd20 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Python/PythonInjectionProxy.cpp
+ e5cf90 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Python/PyTorchHooks/PyTorchHooks.cpp
+ e5ea50 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Python/Dask/DaskProcessIdentifier.cpp
+ e5ebb0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/GDS/GdsSampler.cpp
+ e5ed18 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/GDS/GdsStartStopEventHandler.cpp
+ e5f230 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/GDS/GdsStatsCollector.cpp
+ e5f730 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/GDS/GdsStatsReporter.cpp
+ e5f848 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/S3/AwsCrt/AwsCrtS3Manager.cpp
+ e5fe50 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/S3/AwsCrt/AwsCrtS3Reporter.cpp
+ e603f8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/S3/S3NvtxReporter.cpp
+ e60678 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/S3/S3NvtxSchemas.cpp
+ e609d0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/S3/AwsCppSdk/InjectionAwsCppSdkS3.cpp
+ e60b10 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/S3/AwsCppSdk/AwsCppSdkS3Manager.cpp
+ e60f70 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/S3/AwsCppSdk/AwsCppSdkS3Reporter.cpp
+ e61050 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/S3/Boto3/Boto3S3Hooks.cpp
+ e61300 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/S3/Boto3/Boto3S3Reporter.cpp
+ e613b8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/S3/S3TorchConnector/S3TorchConnectorHooks.cpp
+ e616b0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/S3/S3TorchConnector/S3TorchConnectorReporter.cpp
+ e61780 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/S3/TensorflowIO/TensorflowIOHooks.cpp
+ e61a90 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/S3/TensorflowIO/TensorflowIOReporter.cpp
+ e61b50 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Interposer/Module.cpp
+ e61ec8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Interposer/VMAProtectionManager.cpp
+ e62068 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Interposer/arch/x86_64/RelocationHelper.cpp
+ e62108 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Interposer/ElfVMALoader.cpp
+ e621c0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Interposer/ElfUtils.cpp
+ e62328 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Interposer/ProcMapsVMALoader.cpp
+ e62398 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/NgfxApi/NgfxApiImplInit.cpp
+ e624d0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/NgfxApi/NgfxApiEventReporter.cpp
+ e62900 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/NgfxApi/NgfxApiEventCollector.cpp
+ e62bc0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/AgentAPI/Src/AgentAPI.cpp
+ e62f78 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/AgentAPI/Src/RequestContext.cpp
+ e63018 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/detail/impl/posix_mutex.ipp
+ e630b8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/AgentAPI/Src/SessionImpl.cpp
+ e63208 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/ProtobufComm/Client/RpcCallContext.h
+ e63390 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/AgentAPI/Src/Tools.cpp
+ e63558 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/basic_waitable_timer.hpp
+ e63bc8 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/detail/descriptor_read_op.hpp
+ e63d00 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/detail/impl/reactive_descriptor_service.ipp
+ e63ea8 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/detail/impl/signal_set_service.ipp
+ e63f68 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/detail/impl/eventfd_select_interrupter.ipp
+ e64038 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/detail/impl/epoll_reactor.ipp
+ e64160 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/posix/basic_descriptor.hpp
+ e642d8 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/basic_signal_set.hpp
+ e64558 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/detail/impl/posix_event.ipp
+ e645f8 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/detail/impl/posix_thread.ipp
+ e64920 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/AgentAPI/Src/AgentCreateResult.cpp
+ e64b28 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/AgentAPI/Src/LocalAgentAPI.cpp
+ e64dd8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/AgentAPI/Src/WorkerAPI.cpp
+ e64e90 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/repeated_ptr_field.h
+ e65060 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/NotifyTerminated.h
+ e65258 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/AgentAPI/Src/LocalSession.cpp
+ e65368 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Injection/Files.cpp
+ e654f0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Injection/Directory.cpp
+ e65578 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Injection/File.cpp
+ e656e8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Storage/Writer/StorageWriterCreator.cpp
+ e657a8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Storage/Writer/SizedStorageWriter.cpp
+ e65988 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Storage/Writer/StreamStorageWriter.cpp
+ e65b30 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/EventHandlerImpl.cpp
+ e66af8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Services/FlatData/../FlatData/OpenXREvent.h
+ e67058 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Services/FlatData/../FlatData/OpenGLEvent.h
+ e68a48 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Services/FlatData/../FlatData/DXCommonEvent.h
+ e68c50 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Services/FlatData/../FlatData/DX12Event.h
+ e69220 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Services/FlatData/../FlatData/DX11Event.h
+ e6e580 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Services/FlatData/../FlatData/MmapEvent.h
+ e6e9f8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Services/FlatData/../FlatData/DiagnosticEvent.h
+ e6eb20 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Services/FlatData/../FlatData/RegisterStringEvent.h
+ e6ecc8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Services/FlatData/../FlatData/WrongUserInput.h
+ e6fb78 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/EventObjectProxy.cpp
+ e6fcb8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/IEventHandler.cpp
+ e6fdf0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/IProfilerApi.cpp
+ e6ff58 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/InProcessPlugins.cpp
+ e70390 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/MemoryStorage.cpp
+ e70740 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/ProfilerApiImpl.cpp
+ e70e08 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/RegisterStringEvent.cpp
+ e70fa8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/OverheadRange.cpp
+ e71068 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/GlobalThreadData.cpp
+ e710d8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/TopLevelUnwindingContext.cpp
+ e71178 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/AsyncProcessor.cpp
+ e713c0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/ChronoSupp.cpp
+ e71438 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/Compression/LZ4.cpp
+ e71620 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/Config.cpp
+ e71690 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/DynamicLinking.cpp
+ e71790 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/FileLock.cpp
+ e719b8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/FileSystem.cpp
+ e71d48 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/MMap.cpp
+ e71e90 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/NotifyTerminated.cpp
+ e71f38 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/TargetDirectoryManager.cpp
+ e721c8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/TempRoot.cpp
+ e72538 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/TemporaryFile.cpp
+ e72668 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/ProcessSupp.cpp
+ e72af8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/Signal.cpp
+ e72d08 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/Unicode.cpp
+ e72d88 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/User.cpp
+ e72e78 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/uuid/string_generator.hpp
+ e72f70 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/RunShellCommand.cpp
+ e733c0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/x86_64/RDTSC.cpp
+ e73480 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/KernelClockSource.cpp
+ e73578 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/StringUtils.cpp
+ e74538 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/x86_64/CPUID.cpp
+ e74618 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/SessionManager/Helper.cpp
+ e74738 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/SessionManager/Session.cpp
+ e74790 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/SessionManager/SessionID.cpp
+ e74818 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/SessionManager/SessionManagerImpl.cpp
+ e74880 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/SessionManager/BaseSessionManager.cpp
+ e74a10 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/SessionManager/Details/SharedMemoryFixedSizeArray.hpp
+ e75178 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/SessionManager/Details/SharedMemoryStringTable.cpp
+ e751e8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/KeyboardInterceptor/KeyboardInterceptionInitializer.cpp
+ e752d0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/KeyboardInterceptor/KeyboardInterceptor.cpp
+ e75388 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/KeyboardInterceptor/XCBInterception.cpp
+ e75588 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/KeyboardInterceptor/Keysyms.cpp
+ e75738 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/KeyboardInterceptor/XCBFunctionInterception.cpp
+ e757b8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/DynamicELF/Src/DLOpenHook.cpp
+ e75890 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/DynamicELF/Src/DLSymHook.cpp
+ e759d8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/DynamicELF/Src/DynamicLinking.cpp
+ e75c30 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/DynamicELF/Src/ELF.cpp
+ e75cb8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/DynamicELF/Src/Utils.cpp
+ e75e30 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/CudaTracing/Src/CuptiLibrary.cpp
+ e7a128 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/CudaTracing/Src/InjectionInterface.cpp
+ e7c470 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/CudaTracing/Src/CallbackHandler.cpp
+ e7d140 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/CudaTracing/Src/Configuration.cpp
+ e7d7e8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/CudaTracing/Src/ContextSynchronization.cpp
+ e7dac8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/CudaTracing/Src/Handle.cpp
+ e7deb8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Python/PythonApiWrapper/CPythonUtils.cpp
+ e7e260 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Python/PythonApiWrapper/CPython39Utils.cpp
+ e7e308 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Python/PythonApiWrapper/CPythonCommon311.h
+ e7e388 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Python/PythonApiWrapper/PythonApiWrapper.cpp
+ e7e5c8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Python/PythonApiWrapper/CPythonFunctions.hpp
+ e7e650 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Python/PythonApiWrapper/CPythonFunctionsFrom39.hpp
+ e7e6d8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Python/PythonApiWrapper/CPythonFunctionsFrom310.hpp
+ e7e760 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/Python/PythonApiWrapper/PythonImportHook.cpp
+ e7eb78 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/InjectionSupp/Injection/DiagnosticsUtils/DiagnosticsUtils.cpp
+ e7ecb8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/ProtobufComm/Client/ClientProxy.cpp
+ e7f0d8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/ProtobufComm/Common/Endpoint.cpp
+ e7f198 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/ProtobufComm/Common/ProtobufUtils.cpp
+ e7f7c8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/ProtobufComm/Common/Tcp/Communicator.cpp
+ e7f858 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/ip/detail/impl/endpoint.ipp
+ e7f908 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/basic_socket.hpp
+ e7fa80 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/ip/impl/address_v6.ipp
+ e7fb28 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/ip/impl/address_v4.ipp
+ e7ff30 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/basic_stream_socket.hpp
+ e80198 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/detail/reactive_socket_send_op.hpp
+ e802d8 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/detail/reactive_socket_recv_op.hpp
+ e80420 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/detail/reactive_socket_connect_op.hpp
+ e80550 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/detail/reactive_socket_service.hpp
+ e80688 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/detail/reactive_socket_accept_op.hpp
+ e80b70 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/ip/impl/address.ipp
+ e80c20 /dvs/p4/build/sw/devtools/Agora/Prebuilt/CrossPlatform/Boost/1_91_0/boost/asio/basic_socket_acceptor.hpp
+ e80fd0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/ProtobufComm/Common/Tcp/Acceptor.h
+ e81518 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/ProcessLauncher/Src/LaunchPosix.cpp
+ e81628 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/ProcessLauncher/Src/SignalProcess.cpp
+ e817c8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/ProcessLauncher/Src/ProcessLaunchInfo.cpp
+ e82180 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/ProcessLauncher/Src/OSRuntimeHelper.cpp
+ e82318 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/ProcessLauncher/Src/CUDAHelper.cpp
+ e829f0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/ProcessLauncher/Src/GraphicsHelper.cpp
+ e82b30 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/ProcessLauncher/Src/InjectionConfigFileWriter.cpp
+ e82cf0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/ProcessResumer/POSIX/ProcessResumerImpl.cpp
+ e83028 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/LinuxPerf/Src/LinuxPerfCollection.cpp
+ e83200 Failed to write raw CPU sampling data to the /tmp directory. Check if the /tmp directory is full or file permissions need to be adjusted.
+ e838c8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/LinuxPerf/Src/record_event_data.h
+ e83990 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/LinuxPerf/Src/RecordPerfData.cpp
+ e848d8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/LinuxPerf/Src/record.h
+ e84950 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/LinuxPerf/Src/record.cpp
+ e849f0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/LinuxPerf/Src/CpuInfo.cpp
+ e84c80 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/FileUtils.h
+ e84d10 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/LinuxPerf/Src/Diagnostics.cpp
+ e84de0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/LinuxPerf/Src/environment.cpp
+ e86d38 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/LinuxPerf/Src/event_fd.cpp
+ e872f0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/LinuxPerf/Src/event_selection_set.cpp
+ e88040 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/LinuxPerf/Src/IOEventLoop.cpp
+ e880c0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/LinuxPerf/Src/record_file_writer.cpp
+ e88408 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/LinuxPerf/Src/record_event_data.cpp
+ e887a8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/LinuxPerf/Src/DataProviders/CoreDataProvider.cpp
+ e88818 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/LinuxPerf/Src/DataProviders/ConfigBasedCoreDataProvider.cpp
+ e88ad0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/LinuxPerf/Src/DataProviders/ConfigBasedUncoreDataProvider.cpp
+ e88c00 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/LinuxPerf/Src/EventUtils.cpp
+ e88da8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/GpuInfo/Src/Aggregator.cpp
+ e890d8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/GpuInfo/Src/CudaToolsApi.cpp
+ e89780 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/GpuInfo/Src/DevToolsApi.cpp
+ e89978 All loaded mule drivers returned empty device lists; retaining mule driver %d for the direct DevTools API fallback.
+ e89ae8 Querying list of devices from DevToolsApi directly
+ e89b20 CreateGpuInfoListFromDevToolsApi
+ e89be0 Got the list from DevToolApi. Clearing the NvDeviceAccess device list
+ e89c28 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/GpuInfo/Src/ExportTables.cpp
+ e89e88 Failed to get DevTools export table
+ e89eb0 DevTools export table is too old
+ e89ed8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/GpuInfo/Src/Io.cpp
+ e8a070 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/GpuInfo/Src/MobileRm.cpp
+ e8a2e8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/GpuInfo/Src/Nvml.cpp
+ e8a668 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/GpuInfo/Src/Types.cpp
+ e8a780 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Cuda/CudaHelper.cpp
+ e8a8e8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Cuda/DriverLibrary.cpp
+ e8a9c0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/NvmlWrapper/Src/Library.cpp
+ e8aa58 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/NvmlWrapper/Inc/NvmlWrapper/Details/Symbols.h
+ e8c6d0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/CpuProfiling/Src/ConfigParser.cpp
+ e8df28 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/CpuProfiling/Src/MetricInfixParser.cpp
+ e8eb98 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/Affinity.cpp
+ e8ec98 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/SystemInfo.cpp
+ e8eda0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/QuadD/Common/Core/Version.cpp
+ e90af8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Built/Int/rel-pub/linux-desktop-quadd_target-x64/QuadD/protobuf-gen/Common/Services/Proto/AgentService.pb.cc
+ e911c8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Built/Int/rel-pub/linux-desktop-quadd_target-x64/QuadD/protobuf-gen/Common/Services/Proto/AgentWorkerService.pb.cc
+ e91270 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/map_field.h
+ e913b0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Built/Int/rel-pub/linux-desktop-quadd_target-x64/QuadD/protobuf-gen/Common/Services/Proto/DevicePropertiesService.pb.cc
+ e91458 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Built/Int/rel-pub/linux-desktop-quadd_target-x64/QuadD/protobuf-gen/Common/Services/Proto/PackageService.pb.cc
+ e91548 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/arena.cc
+ e91628 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/descriptor.cc
+ e92ca0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/descriptor.h
+ e94158 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/descriptor_database.cc
+ e942e0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/dynamic_message.cc
+ e94358 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/extension_set.cc
+ e94560 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/extension_set_inl.h
+ e94ae8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/feature_resolver.cc
+ e95350 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/generated_message_reflection.cc
+ e95518 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/generated_message_tctable_gen.cc
+ e95698 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/generated_message_tctable_lite.cc
+ e95720 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/parse_context.h
+ e95790 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/generated_message_util.cc
+ e95810 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/io/coded_stream.cc
+ e959c8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/io/zero_copy_stream_impl_lite.cc
+ e95d78 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/reflection_internal.h
+ e95df0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/message.cc
+ e95f10 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/message_lite.cc
+ e96250 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/reflection_ops.cc
+ e96350 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/stubs/common.cc
+ e96518 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/text_format.cc
+ e96880 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/wire_format.cc
+ e968f0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/wire_format_lite.cc
+ e96a10 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/extension_set_heavy.cc
+ e96ad0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/io/zero_copy_stream.cc
+ e96bc8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/ProtoBuf/29_3/src/google/protobuf/io/zero_copy_stream_impl.cc
+ e96c48 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/abseil-cpp/20240722_0/absl/log/internal/log_message.cc
+ e96d68 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/abseil-cpp/20240722_0/absl/log/internal/log_sink_set.cc
+ e96e48 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/abseil-cpp/20240722_0/absl/log/internal/globals.cc
+ e96ec0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/abseil-cpp/20240722_0/absl/log/globals.cc
+ e96f68 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/abseil-cpp/20240722_0/absl/status/statusor.cc
+ e97010 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/abseil-cpp/20240722_0/absl/strings/cord.cc
+ e97080 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/abseil-cpp/20240722_0/absl/strings/internal/cord_internal.cc
+ e97130 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/abseil-cpp/20240722_0/absl/strings/internal/cord_rep_btree.cc
+ e973b8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/abseil-cpp/20240722_0/absl/synchronization/mutex.cc
+ e979c8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/abseil-cpp/20240722_0/absl/synchronization/internal/futex_waiter.cc
+ e97a50 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/abseil-cpp/20240722_0/absl/debugging/symbolize_elf.inc
+ e97dc8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/abseil-cpp/20240722_0/absl/debugging/internal/address_is_readable.cc
+ e97e78 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/abseil-cpp/20240722_0/absl/debugging/internal/vdso_support.cc
+ e97f30 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/abseil-cpp/20240722_0/absl/debugging/internal/elf_mem_image.cc
+ e980d8 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/abseil-cpp/20240722_0/absl/synchronization/internal/kernel_timeout.cc
+ e98188 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/abseil-cpp/20240722_0/absl/base/internal/low_level_alloc.cc
+ e98540 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/abseil-cpp/20240722_0/absl/time/internal/get_current_time_posix.inc
+ e98670 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/abseil-cpp/20240722_0/absl/strings/escaping.cc
+ e987e0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/abseil-cpp/20240722_0/absl/strings/numbers.cc
+ e98850 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/abseil-cpp/20240722_0/absl/strings/str_split.cc
+ e988c0 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/abseil-cpp/20240722_0/absl/strings/substitute.cc
+ e98988 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/abseil-cpp/20240722_0/absl/strings/internal/escaping.cc
+ e98a30 /dvs/p4/build/sw/devtools/Agora/Rel/QuadD_Main/Imports/Source/abseil-cpp/20240722_0/absl/base/internal/sysinfo.cc
+ e98cb0 QUADD_INJECTION_CONFIG
+ e9a66f -Failed to find tfind the method=expand 32-byte kprofiled_processprocess_pids.txtinjection_configProvided number %1% is out of liFile size exceedceeded %1% bytes
+ ea02d0 QUADD_INJECTION_CONFIG
+ ea2ab0 QUADD_INJECTION_CONFIG
+ ea2b60 QUADD_INJECTION_CONFIG
+ ea2db0 /tmp/injection_config_%1%
+ ea49c0 *N12_GLOBAL__N_129ArgumentsAndReturnValueSetterIZNS_L18openat_custom_hookIPFiiPKcizEEEiNS_17OSRuntimeHookEnumEPviS3_ijEUlRN11QuadDCommon8FlatComm5Trace15BasicTraceEventERT_E_EE
+ ea4a80 *N12_GLOBAL__N_129ArgumentsAndReturnValueSetterIZNS_L20openat64_custom_hookIPFiiPKcizEEEiNS_17OSRuntimeHookEnumEPviS3_ijEUlRN11QuadDCommon8FlatComm5Trace15BasicTraceEventERT_E_EE
+ ea8670 QUADD_INJECTION_CONFIG
+ eb5810 QUADD_INJECTION_CONFIG
+ eb5bf5     it will rename all threads to "Dask Scheduler/Worker".
+ ece482 NOTE: If you are using a system that does not allow writing to "/tmp" or
+ ece4cb where the "/tmp" directory has limited storage you can use the %1%
+ ed1500 QUADD_INJECTION_CONFIG
+ edb220 *ZN7GpuInfo11DevToolsApi4ImplC4EvEUlN4Nvda9NvGpuArch4ImplEE_
+ edb260 *ZN7GpuInfo11DevToolsApi4ImplC4EvEUlN4Nvda9NvGpuArch4ImplEE0_
+ efdc30 process_id
+ efde7f resume_process_id
+ efe7f3 process_id
+ efe807 process_name
+ f0a6b1 FeatureName
+11e0828 Agent.Requestorprocess_name
+11ed280 QuadDCommon.DevicePropertiesService.PluginInfoExecutablePathFeatureNameDescriptionExtendedDescriptionForGui
+1221274 NSYS_OSRT_openat_0
+1221287 NSYS_OSRT_openat_1
+122129a NSYS_OSRT_openat64_0
+12212af NSYS_OSRT_openat64_1
+1228cf0 NSYS_OSRT_mkstemp_1
+1228d04 NSYS_OSRT_mkstemp_0
+1228d18 NSYS_OSRT_mkstemp64_1
+1228d2e NSYS_OSRT_mkstemp64_0
+1228d44 NSYS_OSRT_mkstemps_1
+1228d59 NSYS_OSRT_mkstemps_0
+1228d6e NSYS_OSRT_mkstemps64_1
+1228d85 NSYS_OSRT_mkstemps64_0
+1229193 NSYS_OSRT_mq_unlink_2
+12291a9 NSYS_OSRT_mq_unlink_0
+12291bf NSYS_OSRT_mq_unlink_1
+122deba NSYS_OSRT_rename_1
+122decd NSYS_OSRT_rename_0
+122dee0 NSYS_OSRT_renameat_1
+122def5 NSYS_OSRT_renameat_0
+122e709 NSYS_OSRT_sem_unlink_2
+122e720 NSYS_OSRT_sem_unlink_0
+122e737 NSYS_OSRT_sem_unlink_1
+122f362 NSYS_OSRT_shm_unlink_2
+122f379 NSYS_OSRT_shm_unlink_0
+122f390 NSYS_OSRT_shm_unlink_1
+1231399 NSYS_OSRT_unlink_1
+12313ac NSYS_OSRT_unlink_0
+12313bf NSYS_OSRT_unlinkat_1
+12313d4 NSYS_OSRT_unlinkat_0

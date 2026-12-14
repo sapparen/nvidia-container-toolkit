@@ -1,0 +1,14 @@
+openat(AT_FDCWD</>, "/sys/devices/system/cpu/online", O_RDONLY|O_CLOEXEC) = 9</sys/devices/system/cpu/online>
+read(9</sys/devices/system/cpu/online>, "0-3\n", 1024) = 4
+close(9</sys/devices/system/cpu/online>) = 0
+mmap(0x7f4e14000000, 67108864, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f4e14000000
+lseek(8</tmp/nsys-root/nsys-report-f230.qdstrm>, 2931090, SEEK_SET) = 2931090
+lseek(8</tmp/nsys-root/nsys-report-f230.qdstrm>, 2931090, SEEK_SET) = 2931090
+lseek(8</tmp/nsys-root/nsys-report-f230.qdstrm>, 0, SEEK_CUR) = 2931090
+lseek(8</tmp/nsys-root/nsys-report-f230.qdstrm>, 0, SEEK_CUR) = 2931090
+read(8</tmp/nsys-root/nsys-report-f230.qdstrm>, "\265\1\n\262\1\256\0\0\0\276~\r\0004\0\0\0\3\v\0\0\0\0\1\0\1\0\27\0\227\0?Process was launched by the profiler, see /tmp/nvidia/nsight_systems/quadd_session_102808/streams/pid_2819_stdout.log and stderr.log for program outputO\nMI\0\0\0[\25C\0024\0\0\0\3\v\0\0\0\0\0\0\1\0\27\0002\0?Common injection library initialized successfully.U\nSO\0\0\0\v\361\264\0024\0\0\0\3\v\0\0\0\0\0\0\1\0\27\08\0?OS runtime libraries injection initialized successfully.\n\357\3\10\251\217\234\342\275\6\222\3\344\3\n\211\1\"3:\0b\2\10\1r\22\10\350\7\20\200\361\4\30\1(\20000\18\1@\0\322\1\2\10\1\252\2\2\10\2\262\2\2\10\17\362\2\2\10\1\222\4\2\10\0010\28\3@\2J\vLocal (CLI)R\17ip-10-0-135-213\242\1$eb8f8bea-abc6-4235-8a61-5abf2c11fe1d\252\1\006102808R\317\1/tmp/n"..., 4096) = 4096
+lseek(8</tmp/nsys-root/nsys-report-f230.qdstrm>, 0, SEEK_CUR) = 2935186
+lseek(8</tmp/nsys-root/nsys-report-f230.qdstrm>, 0, SEEK_CUR) = 2935186
+epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=617982712, u64=617982712}}) = 0
+exit(0)                                 = ?
++++ exited with 0 +++

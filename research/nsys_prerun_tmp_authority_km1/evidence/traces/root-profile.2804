@@ -1,0 +1,7 @@
+mmap(NULL, 134217728, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7fdeb8000000
+fstat(1</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit/research/nsys_prerun_tmp_authority_km1/evidence/root-profile.stdout>, {st_mode=S_IFREG|0644, st_size=0, ...}) = 0
+write(1</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit/research/nsys_prerun_tmp_authority_km1/evidence/root-profile.stdout>, "\r[1/1] [0%                          ] nsys-prerun-root-profile.nsys-rep", 71) = 71
+write(1</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit/research/nsys_prerun_tmp_authority_km1/evidence/root-profile.stdout>, "\r[1/1] [1%                          ] nsys-prerun-root-profile.nsys-rep", 71) = 71
+write(1</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit/research/nsys_prerun_tmp_authority_km1/evidence/root-profile.stdout>, "\r[1/1] [====================85%     ] nsys-prerun-root-profile.nsys-rep", 71) = 71
+exit(0)                                 = ?
++++ exited with 0 +++
