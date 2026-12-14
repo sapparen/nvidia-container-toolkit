@@ -1,0 +1,180 @@
+name: CUDA 13.5.1 authority inventory KM1 v2
+
+on:
+  push:
+    branches:
+      - research-cuda1351-authority-inventory-km1-20261214
+    paths:
+      - .github/workflows/cuda1351-authority-inventory-km1-v2.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Acquire exact released CUDA 13.5.1 packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ca-certificates curl gnupg binutils file libcap2-bin xz-utils zstd
+          curl -fsSLO https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb
+          sudo dpkg -i cuda-keyring_1.1-1_all.deb
+          sudo apt-get update -qq
+
+          mkdir -p research-output/debs research-output/packages research-output/extracted
+          apt-cache policy cuda-libraries-13-5 | tee research-output/cuda-libraries-policy.txt
+          apt-cache show cuda-libraries-13-5 | tee research-output/cuda-libraries-control.txt
+          apt-cache depends cuda-libraries-13-5 | tee research-output/cuda-libraries-depends.txt
+
+          {
+            echo cuda-libraries-13-5
+            awk '$1 == "Depends:" {gsub(/[<>]/, "", $2); print $2}' research-output/cuda-libraries-depends.txt
+          } | sed '/^$/d' | sort -u > research-output/package-names.txt
+
+          while IFS= read -r pkg; do
+            echo "Downloading ${pkg}"
+            (cd research-output/debs && apt download "$pkg")
+          done < research-output/package-names.txt
+
+      - name: Build resilient package and ELF authority inventory
+        shell: bash
+        run: |
+          set -uo pipefail
+          shopt -s nullglob
+          OUT="$GITHUB_WORKSPACE/research-output"
+          printf 'package\tversion\tarchitecture\tdeb_sha256\n' > "$OUT/package-summary.tsv"
+          printf 'package\tpath\tmode\tuid\tgid\ttype\treason\n' > "$OUT/filesystem-risk.tsv"
+          printf 'package\tpath\telf_type\tinterpreter\trpath_runpath\tsuspicious_imports\n' > "$OUT/elf-summary.tsv"
+          : > "$OUT/system-integration.txt"
+          : > "$OUT/path-env-strings.txt"
+          : > "$OUT/maintainer-scripts.txt"
+          : > "$OUT/scanner-errors.txt"
+
+          for deb in "$OUT"/debs/*.deb; do
+            pkg="$(dpkg-deb -f "$deb" Package 2>>"$OUT/scanner-errors.txt" || basename "$deb")"
+            ver="$(dpkg-deb -f "$deb" Version 2>>"$OUT/scanner-errors.txt" || echo UNKNOWN)"
+            arch="$(dpkg-deb -f "$deb" Architecture 2>>"$OUT/scanner-errors.txt" || echo UNKNOWN)"
+            sha="$(sha256sum "$deb" | awk '{print $1}')"
+            printf '%s\t%s\t%s\t%s\n' "$pkg" "$ver" "$arch" "$sha" >> "$OUT/package-summary.tsv"
+
+            pdir="$OUT/packages/$pkg"
+            root="$OUT/extracted/$pkg"
+            mkdir -p "$pdir" "$root"
+            dpkg-deb -I "$deb" > "$pdir/control.txt" 2>>"$OUT/scanner-errors.txt" || true
+            dpkg-deb -c "$deb" > "$pdir/file-list.txt" 2>>"$OUT/scanner-errors.txt" || true
+            dpkg-deb -e "$deb" "$pdir/DEBIAN" 2>>"$OUT/scanner-errors.txt" || true
+            dpkg-deb -x "$deb" "$root" 2>>"$OUT/scanner-errors.txt" || {
+              echo "EXTRACT_FAILED $pkg $deb" >> "$OUT/scanner-errors.txt"
+              continue
+            }
+
+            if [ -d "$pdir/DEBIAN" ]; then
+              {
+                echo "===== PACKAGE $pkg ====="
+                while IFS= read -r f; do
+                  echo "--- ${f#$pdir/}"
+                  sed -n '1,260p' "$f" 2>/dev/null || true
+                done < <(find "$pdir/DEBIAN" -maxdepth 1 -type f | sort)
+              } >> "$OUT/maintainer-scripts.txt"
+            fi
+
+            while IFS= read -r -d '' f; do
+              rel="/${f#$root/}"
+              mode="$(stat -c '%a' "$f" 2>/dev/null || echo UNKNOWN)"
+              uid="$(stat -c '%u' "$f" 2>/dev/null || echo UNKNOWN)"
+              gid="$(stat -c '%g' "$f" 2>/dev/null || echo UNKNOWN)"
+              typ="$(file -b "$f" 2>/dev/null | tr '\t\n' '  ')"
+              perm="$(stat -c '%A' "$f" 2>/dev/null || echo UNKNOWN)"
+              reason=""
+              [[ "$perm" == *s* || "$perm" == *S* ]] && reason="setid"
+              if [ -w "$f" ] && [[ "$(stat -c '%a' "$f" 2>/dev/null || echo 0)" =~ [2367]$ ]]; then
+                reason="${reason:+$reason,}world-writable"
+              fi
+              if [ -n "$reason" ]; then
+                printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$pkg" "$rel" "$mode" "$uid" "$gid" "$typ" "$reason" >> "$OUT/filesystem-risk.tsv"
+              fi
+            done < <(find "$root" -xdev -type f -print0)
+
+            while IFS= read -r -d '' d; do
+              mode="$(stat -c '%a' "$d" 2>/dev/null || echo 0)"
+              perm="$(stat -c '%A' "$d" 2>/dev/null || echo UNKNOWN)"
+              if [[ "$mode" =~ [2367]$ ]]; then
+                rel="/${d#$root/}"
+                uid="$(stat -c '%u' "$d" 2>/dev/null || echo UNKNOWN)"
+                gid="$(stat -c '%g' "$d" 2>/dev/null || echo UNKNOWN)"
+                printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$pkg" "$rel" "$mode" "$uid" "$gid" "$perm" "world-writable-directory" >> "$OUT/filesystem-risk.tsv"
+              fi
+            done < <(find "$root" -xdev -type d -print0)
+
+            {
+              echo "===== PACKAGE $pkg ====="
+              getcap -r "$root" 2>/dev/null || true
+              find "$root" -type f \( -path '*/systemd/*' -o -path '*/init.d/*' -o -path '*/dbus-1/*' -o -path '*/udev/*' -o -name '*.service' -o -name '*.socket' -o -name '*.rules' -o -name '*.conf' \) -print 2>/dev/null | sed "s#^$root##" | sort || true
+            } >> "$OUT/system-integration.txt"
+
+            while IFS= read -r -d '' f; do
+              if ! file "$f" 2>/dev/null | grep -q 'ELF'; then
+                continue
+              fi
+              rel="/${f#$root/}"
+              eh="$(readelf -h "$f" 2>/dev/null | awk -F: '/Type:/{gsub(/^[ \t]+/,"",$2); print $2; exit}' | tr '\t\n' '  ' || true)"
+              interp="$(readelf -l "$f" 2>/dev/null | sed -n 's/.*Requesting program interpreter: \(.*\)]/\1/p' | head -n1 | tr '\t\n' '  ' || true)"
+              rp="$(readelf -d "$f" 2>/dev/null | grep -E '\((RPATH|RUNPATH)\)' | sed -E 's/^[[:space:]]+//' | paste -sd ';' - | tr '\t\n' '  ' || true)"
+              imports="$(nm -D "$f" 2>/dev/null | awk '$2 == "U" {print $3} $1 == "U" {print $2}' | grep -E '(^|_)(dlopen|dlmopen|system|popen|execve|execv|execl|posix_spawn|fork|vfork|mkstemp|mkostemp|tmpnam|tempnam|open|open64|openat|fopen|freopen|chmod|fchmod|chown|fchown|rename|unlink|symlink|link|socket|connect|bind|listen|accept|ioctl|mount|setuid|seteuid|setgid|setegid)(@|$)' | sort -u | paste -sd ',' - || true)"
+              printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$pkg" "$rel" "$eh" "$interp" "$rp" "$imports" >> "$OUT/elf-summary.tsv"
+
+              matches="$(strings -a -n 6 "$f" 2>/dev/null | grep -E -i '(^|[^[:alnum:]_])(/tmp/|/var/tmp/|/var/run/|/run/|/etc/|/proc/|/sys/|/dev/nvidia|\.sock([^[:alnum:]_]|$)|plugin|cache|firmware|daemon|helper|log(_file|file|path)?|dlopen|LD_LIBRARY_PATH|CUDA_[A-Z0-9_]+|NVIDIA_[A-Z0-9_]+|NV_[A-Z0-9_]+)' | sort -u | head -n 800 || true)"
+              if [ -n "$matches" ]; then
+                {
+                  echo "===== $pkg $rel ====="
+                  printf '%s\n' "$matches"
+                } >> "$OUT/path-env-strings.txt"
+              fi
+            done < <(find "$root" -xdev -type f -print0)
+
+            rm -rf "$root"
+          done
+
+          sort -u "$OUT/filesystem-risk.tsv" -o "$OUT/filesystem-risk.tsv" 2>>"$OUT/scanner-errors.txt" || true
+          sha256sum "$OUT"/*.txt "$OUT"/*.tsv > "$OUT/SHA256SUMS" 2>>"$OUT/scanner-errors.txt" || true
+          cat > "$OUT/ASSESSMENT.txt" <<'EOF'
+          HYPOTHESIS_ID: CUDA1351-PACKAGE-AUTHORITY-INVENTORY
+          EXACT CLAIM: One exact released CUDA Toolkit 13.5 Update 1 library package may expose a standard privileged helper, service, socket, kernel broker, or cross-user loader/cache boundary reachable by a lower-trust local actor.
+          TARGET: NVIDIA CUDA Toolkit 13.5 Update 1 packages from the official Ubuntu 24.04 x86_64 CUDA repository.
+          LOWER-TRUST ACTOR: Unprivileged local user with no administrator/runtime-equivalent control.
+          PASS CRITERION: Exact package evidence identifies a default supported separate authority and attacker-controlled input suitable for one causal released-product experiment.
+          FAIL/STOP CRITERION: Package set consists only of ordinary caller-process libraries/executables, or candidate control requires administrator-selected unsafe configuration or same-authority file control.
+          SAFETY: Static package/ELF analysis only in a GitHub-hosted isolated runner; no NVIDIA production service or third-party data.
+          EOF
+
+      - name: Upload bounded evidence even after scanner errors
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cuda1351-authority-inventory-km1-v2
+          path: |
+            research-output/ASSESSMENT.txt
+            research-output/SHA256SUMS
+            research-output/cuda-libraries-policy.txt
+            research-output/cuda-libraries-control.txt
+            research-output/cuda-libraries-depends.txt
+            research-output/package-names.txt
+            research-output/package-summary.tsv
+            research-output/filesystem-risk.tsv
+            research-output/elf-summary.tsv
+            research-output/system-integration.txt
+            research-output/path-env-strings.txt
+            research-output/maintainer-scripts.txt
+            research-output/scanner-errors.txt
+            research-output/packages/**
+          if-no-files-found: error
+          retention-days: 7
