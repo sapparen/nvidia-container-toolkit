@@ -1,0 +1,259 @@
+name: libnvvm-13.5.79-state-transition
+
+on:
+  push:
+    branches:
+      - research/libnvvm-13.5.79-state-transition-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exact-artifact-state-transition:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Acquire exact NVIDIA package and verify identity
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT="$RUNNER_TEMP/libnvvm-state"
+          OUT="$ROOT/out"
+          BASE="https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64"
+          mkdir -p "$ROOT/pkg" "$ROOT/extracted" "$OUT"
+          curl --proto '=https' --tlsv1.2 -fsSL "$BASE/Packages.gz" -o "$ROOT/Packages.gz"
+          ROOT="$ROOT" BASE="$BASE" python3 - <<'PY'
+          import gzip, hashlib, json, os, urllib.request
+          from pathlib import Path
+          root = Path(os.environ['ROOT'])
+          base = os.environ['BASE'].rstrip('/')
+          text = gzip.decompress((root/'Packages.gz').read_bytes()).decode()
+          stanzas=[]
+          for raw in text.split('\n\n'):
+              d={}; key=None
+              for line in raw.splitlines():
+                  if line.startswith((' ','\t')) and key: d[key] += '\n'+line[1:]
+                  elif ': ' in line:
+                      key,value=line.split(': ',1); d[key]=value
+              if d: stanzas.append(d)
+          hits=[s for s in stanzas if s.get('Package')=='libnvvm-13-5' and s.get('Version')=='13.5.79-1']
+          if len(hits)!=1: raise SystemExit(f'exact package count={len(hits)}')
+          item=hits[0]; dest=root/'pkg'/Path(item['Filename']).name
+          req=urllib.request.Request(base+'/'+item['Filename'],headers={'User-Agent':'libnvvm-state-km1/1'})
+          h=hashlib.sha256(); size=0
+          with urllib.request.urlopen(req,timeout=180) as r, dest.open('wb') as f:
+              while True:
+                  b=r.read(1<<20)
+                  if not b: break
+                  f.write(b); h.update(b); size+=len(b)
+          if h.hexdigest()!=item['SHA256'] or size!=int(item['Size']): raise SystemExit('package identity mismatch')
+          manifest={'Package':item['Package'],'Version':item['Version'],'Filename':item['Filename'],'metadata_sha256':item['SHA256'],'actual_sha256':h.hexdigest(),'metadata_size':int(item['Size']),'actual_size':size}
+          (root/'out'/'package-manifest.json').write_text(json.dumps(manifest,indent=2,sort_keys=True)+'\n')
+          PY
+          dpkg-deb -x "$ROOT"/pkg/*.deb "$ROOT/extracted"
+          LIB="$(find "$ROOT/extracted" -type f -name 'libnvvm.so.4.0.0' -print -quit)"
+          test -n "$LIB"
+          printf '%s\n' "$LIB" > "$OUT/lib-path.txt"
+          { sha256sum "$LIB"; file "$LIB"; readelf -nW "$LIB"; } > "$OUT/library-identity.txt" 2>&1
+          grep -q '2ed123395ddb65aa20403f84dce922d5a0951bbe40d5b57fd42a9cb842665bde' "$OUT/library-identity.txt"
+
+      - name: Build isolated state-transition discriminator
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT="$RUNNER_TEMP/libnvvm-state"
+          OUT="$ROOT/out"
+          cat > "$ROOT/state_probe.py" <<'PY'
+          #!/usr/bin/env python3
+          import ctypes, hashlib, json, os, resource, sys
+          from pathlib import Path
+
+          IR_HEAD='''source_filename = "state"\ntarget datalayout = "e-p:64:64:64-i1:8:8-i8:8:8-i16:16:16-i32:32:32-i64:64:64-i128:128:128-f32:32:32-f64:64:64-v16:16:16-v32:32:32-v64:64:64-v128:128:128-n16:32:64"\ntarget triple = "nvptx64-nvidia-cuda"\n'''
+          IR_TAIL='''!nvvmir.version = !{!0}\n!0 = !{i32 2, i32 0, i32 3, i32 1}\n'''
+          IR_A=(IR_HEAD+'''define i32 @km1_alpha(i32 %a) {\nentry:\n  %r = add i32 %a, 7\n  ret i32 %r\n}\n'''+IR_TAIL).encode()
+          IR_B=(IR_HEAD+'''define i32 @km1_bravo(i32 %a) {\nentry:\n  %r = add i32 %a, 9\n  ret i32 %r\n}\n'''+IR_TAIL).encode()
+
+          class NVVM:
+              def __init__(self,path):
+                  self.lib=ctypes.CDLL(path)
+                  self.lib.nvvmCreateProgram.argtypes=[ctypes.POINTER(ctypes.c_void_p)]; self.lib.nvvmCreateProgram.restype=ctypes.c_int
+                  self.lib.nvvmDestroyProgram.argtypes=[ctypes.POINTER(ctypes.c_void_p)]; self.lib.nvvmDestroyProgram.restype=ctypes.c_int
+                  self.lib.nvvmAddModuleToProgram.argtypes=[ctypes.c_void_p,ctypes.c_char_p,ctypes.c_size_t,ctypes.c_char_p]; self.lib.nvvmAddModuleToProgram.restype=ctypes.c_int
+                  self.lib.nvvmVerifyProgram.argtypes=[ctypes.c_void_p,ctypes.c_int,ctypes.POINTER(ctypes.c_char_p)]; self.lib.nvvmVerifyProgram.restype=ctypes.c_int
+                  self.lib.nvvmCompileProgram.argtypes=[ctypes.c_void_p,ctypes.c_int,ctypes.POINTER(ctypes.c_char_p)]; self.lib.nvvmCompileProgram.restype=ctypes.c_int
+                  self.lib.nvvmGetCompiledResultSize.argtypes=[ctypes.c_void_p,ctypes.POINTER(ctypes.c_size_t)]; self.lib.nvvmGetCompiledResultSize.restype=ctypes.c_int
+                  self.lib.nvvmGetCompiledResult.argtypes=[ctypes.c_void_p,ctypes.c_void_p]; self.lib.nvvmGetCompiledResult.restype=ctypes.c_int
+                  self.lib.nvvmGetProgramLogSize.argtypes=[ctypes.c_void_p,ctypes.POINTER(ctypes.c_size_t)]; self.lib.nvvmGetProgramLogSize.restype=ctypes.c_int
+                  self.lib.nvvmGetProgramLog.argtypes=[ctypes.c_void_p,ctypes.c_void_p]; self.lib.nvvmGetProgramLog.restype=ctypes.c_int
+              def create(self):
+                  p=ctypes.c_void_p(); rc=self.lib.nvvmCreateProgram(ctypes.byref(p)); return p,rc
+              def destroy(self,p): return self.lib.nvvmDestroyProgram(ctypes.byref(p))
+              def add(self,p,data,name): return self.lib.nvvmAddModuleToProgram(p,data,len(data),name.encode())
+              def opts(self,values):
+                  if not values: return 0,None
+                  arr=(ctypes.c_char_p*len(values))(*[v.encode() for v in values]); return len(values),arr
+              def verify(self,p,values=()):
+                  n,a=self.opts(values); return self.lib.nvvmVerifyProgram(p,n,a)
+              def compile(self,p,values=()):
+                  n,a=self.opts(values); return self.lib.nvvmCompileProgram(p,n,a)
+              def result(self,p):
+                  n=ctypes.c_size_t(); r1=self.lib.nvvmGetCompiledResultSize(p,ctypes.byref(n))
+                  if r1 or n.value==0 or n.value>(128<<20): return r1,None
+                  b=ctypes.create_string_buffer(n.value); r2=self.lib.nvvmGetCompiledResult(p,b)
+                  return r2,bytes(b.raw)
+              def log(self,p):
+                  n=ctypes.c_size_t(); r=self.lib.nvvmGetProgramLogSize(p,ctypes.byref(n))
+                  if r or n.value==0 or n.value>(8<<20): return ''
+                  b=ctypes.create_string_buffer(n.value); r=self.lib.nvvmGetProgramLog(p,b)
+                  return '' if r else b.raw.decode(errors='replace')
+
+          def save(out,label,data):
+              if data is None: return None
+              path=out/f'{label}.ptx'; path.write_bytes(data)
+              text=data.decode(errors='replace')
+              return {'file':path.name,'sha256':hashlib.sha256(data).hexdigest(),'size':len(data),'alpha':'km1_alpha' in text,'bravo':'km1_bravo' in text,'target75':'.target sm_75' in text,'target90':'.target sm_90' in text}
+
+          def run(libpath,case,out):
+              nv=NVVM(libpath); p,create=nv.create(); rec={'case':case,'create_rc':create,'calls':[]}
+              def add(data,name):
+                  rc=nv.add(p,data,name); rec['calls'].append({'op':'add','name':name,'rc':rc}); return rc
+              def verify(opts=()):
+                  rc=nv.verify(p,opts); rec['calls'].append({'op':'verify','options':list(opts),'rc':rc}); return rc
+              def compile_get(label,opts=()):
+                  rc=nv.compile(p,opts); rec['calls'].append({'op':'compile','label':label,'options':list(opts),'rc':rc})
+                  data=None; grc=None
+                  if rc==0: grc,data=nv.result(p)
+                  rec['calls'].append({'op':'get_result','label':label,'rc':grc,'result':save(out,label,data)})
+                  return rc,grc,data
+              if create!=0: return rec
+              try:
+                  if case=='fresh_a':
+                      add(IR_A,'a'); compile_get('result')
+                  elif case=='fresh_ab':
+                      add(IR_A,'a'); add(IR_B,'b'); compile_get('result')
+                  elif case=='post_compile_add':
+                      add(IR_A,'a'); compile_get('first'); add(IR_B,'b'); verify(); compile_get('second')
+                  elif case=='post_verify_add':
+                      add(IR_A,'a'); verify(); add(IR_B,'b'); compile_get('result')
+                  elif case=='repeat_compile':
+                      add(IR_A,'a'); add(IR_B,'b'); compile_get('first'); compile_get('second')
+                  elif case=='fresh_arch75':
+                      add(IR_A,'a'); add(IR_B,'b'); compile_get('result',('-arch=compute_75',))
+                  elif case=='fresh_arch90':
+                      add(IR_A,'a'); add(IR_B,'b'); compile_get('result',('-arch=compute_90',))
+                  elif case=='switch_75_to_90':
+                      add(IR_A,'a'); add(IR_B,'b'); compile_get('first',('-arch=compute_75',)); compile_get('second',('-arch=compute_90',))
+                  elif case=='switch_90_to_75':
+                      add(IR_A,'a'); add(IR_B,'b'); compile_get('first',('-arch=compute_90',)); compile_get('second',('-arch=compute_75',))
+                  else: raise ValueError(case)
+                  rec['log']=nv.log(p)
+              finally:
+                  rec['destroy_rc']=nv.destroy(p)
+              return rec
+
+          if __name__=='__main__':
+              if len(sys.argv)!=5: raise SystemExit('usage: probe LIB CASE OUTDIR ITER')
+              resource.setrlimit(resource.RLIMIT_CORE,(0,0)); resource.setrlimit(resource.RLIMIT_AS,(3<<30,3<<30))
+              libpath,case,outdir,iteration=sys.argv[1:]
+              out=Path(outdir); out.mkdir(parents=True,exist_ok=True)
+              rec=run(libpath,case,out)
+              rec['iteration']=int(iteration)
+              (out/'result.json').write_text(json.dumps(rec,indent=2,sort_keys=True)+'\n')
+              print(json.dumps(rec,sort_keys=True))
+          PY
+          chmod 0755 "$ROOT/state_probe.py"
+          sha256sum "$ROOT/state_probe.py" > "$OUT/harness.sha256"
+          python3 -m py_compile "$ROOT/state_probe.py"
+
+      - name: Execute state-transition matrix
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT="$RUNNER_TEMP/libnvvm-state"
+          OUT="$ROOT/out"
+          LIB="$(cat "$OUT/lib-path.txt")"
+          cases='fresh_a fresh_ab post_compile_add post_verify_add repeat_compile fresh_arch75 fresh_arch90 switch_75_to_90 switch_90_to_75'
+          : > "$OUT/process-status.tsv"
+          for iteration in 1 2 3; do
+            for case in $cases; do
+              dir="$OUT/$case-$iteration"
+              mkdir -p "$dir"
+              set +e
+              timeout --signal=TERM --kill-after=3s 45s python3 "$ROOT/state_probe.py" "$LIB" "$case" "$dir" "$iteration" >"$dir/stdout.txt" 2>"$dir/stderr.txt"
+              rc=$?
+              set -e
+              printf '%s\t%s\t%s\n' "$case" "$iteration" "$rc" | tee -a "$OUT/process-status.tsv"
+            done
+          done
+
+      - name: Classify state transitions against fresh controls
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT="$RUNNER_TEMP/libnvvm-state"
+          OUT="$ROOT/out"
+          OUT="$OUT" python3 - <<'PY'
+          import csv, hashlib, json, os
+          from pathlib import Path
+          out=Path(os.environ['OUT'])
+          status=[]
+          with (out/'process-status.tsv').open(newline='') as f:
+              for case,it,rc in csv.reader(f,delimiter='\t'): status.append({'case':case,'iteration':int(it),'process_rc':int(rc)})
+          records={}
+          for row in status:
+              path=out/f"{row['case']}-{row['iteration']}"/'result.json'
+              records[(row['case'],row['iteration'])]=json.loads(path.read_text()) if path.exists() else None
+          def output(case,it,label='result'):
+              r=records[(case,it)]
+              if not r: return None
+              for c in r.get('calls',[]):
+                  if c.get('op')=='get_result' and c.get('label')==label: return c.get('result')
+              return None
+          def all_success(record):
+              return bool(record) and record.get('create_rc')==0 and record.get('destroy_rc')==0 and all(c.get('rc')==0 for c in record.get('calls',[]) if c.get('rc') is not None)
+          signals=[]; checks=[]
+          for it in (1,2,3):
+              a=output('fresh_a',it); ab=output('fresh_ab',it); a75=output('fresh_arch75',it); a90=output('fresh_arch90',it)
+              controls_ok=bool(a and ab and a75 and a90 and a['sha256']!=ab['sha256'] and a['alpha'] and not a['bravo'] and ab['alpha'] and ab['bravo'] and a75['target75'] and a90['target90'] and a75['sha256']!=a90['sha256'])
+              checks.append({'iteration':it,'native_controls_ok':controls_ok})
+              if not controls_ok: signals.append({'iteration':it,'signal':'native_control_failure'})
+              expected=[
+                  ('post_compile_add','first',a),('post_compile_add','second',ab),
+                  ('post_verify_add','result',ab),('repeat_compile','first',ab),('repeat_compile','second',ab),
+                  ('switch_75_to_90','first',a75),('switch_75_to_90','second',a90),
+                  ('switch_90_to_75','first',a90),('switch_90_to_75','second',a75),
+              ]
+              for case,label,control in expected:
+                  actual=output(case,it,label)
+                  match=bool(actual and control and actual['sha256']==control['sha256'])
+                  checks.append({'iteration':it,'case':case,'label':label,'actual':actual,'expected_sha256':control and control['sha256'],'matches_fresh_control':match})
+                  if not match: signals.append({'iteration':it,'case':case,'label':label,'signal':'output_mismatch_or_missing'})
+              for case in ('fresh_a','fresh_ab','post_compile_add','post_verify_add','repeat_compile','fresh_arch75','fresh_arch90','switch_75_to_90','switch_90_to_75'):
+                  if not all_success(records[(case,it)]): signals.append({'iteration':it,'case':case,'signal':'api_or_process_failure','record':records[(case,it)]})
+          nonzero=[x for x in status if x['process_rc']!=0]
+          signals.extend({'signal':'nonzero_process',**x} for x in nonzero)
+          decision={
+              'product':'NVIDIA libNVVM API','package':'libnvvm-13-5','version':'13.5.79-1',
+              'library_sha256':'2ed123395ddb65aa20403f84dce922d5a0951bbe40d5b57fd42a9cb842665bde',
+              'root':'same-program verify/compile/module-mutation and compile-option state transitions',
+              'status':status,'checks':checks,'signals':signals,
+              'classification':'POTENTIAL_STATE_TRANSITION_DEFECT' if signals else 'STATE_TRANSITIONS_MATCH_FRESH_CONTROLS',
+              'report_qualified':False,
+              'report_qualified_reason':'Technical state discriminator only. Qualification requires a reproducible defect plus protected effect, realistic lower-trust consumer, current scope and duplicate clearance.'
+          }
+          (out/'decision.json').write_text(json.dumps(decision,indent=2,sort_keys=True)+'\n')
+          print(json.dumps(decision,indent=2,sort_keys=True))
+          PY
+          find "$OUT" -type f ! -name MANIFEST.sha256 -print0 | sort -z | xargs -0 sha256sum > "$OUT/MANIFEST.sha256"
+          cat "$OUT/decision.json"
+          cat "$OUT/MANIFEST.sha256"
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-13.5.79-state-transition
+          path: ${{ runner.temp }}/libnvvm-state/out
+          if-no-files-found: error
+          retention-days: 14
