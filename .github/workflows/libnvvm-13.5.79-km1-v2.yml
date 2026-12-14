@@ -1,0 +1,362 @@
+name: libnvvm-13.5.79-km1-research-v2
+on:
+  push:
+    branches: [research/libnvvm-13.5.79-km1-20261214]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-artifact-matrix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Run exact-artifact API and memory-boundary matrix
+        id: matrix
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          ROOT="$RUNNER_TEMP/libnvvm-km1-v2"
+          mkdir -p "$ROOT"
+          cat > "$ROOT/lab.py" <<'PY'
+          import base64, ctypes, gzip, hashlib, json, os, random, resource
+          import subprocess, sys, time, urllib.request
+          from pathlib import Path
+
+          BASE = "https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64"
+          PKG = "libnvvm-13-5"
+          VER = "13.5.79-1"
+          PROG = ctypes.c_void_p
+          ROOT = Path(os.environ.get("LAB_ROOT", Path(os.environ["RUNNER_TEMP"]) / "libnvvm-km1-v2"))
+          ROOT.mkdir(parents=True, exist_ok=True)
+          VALID = b'''source_filename = "km1"
+          target datalayout = "e-p:64:64:64-i1:8:8-i8:8:8-i16:16:16-i32:32:32-i64:64:64-i128:128:128-f32:32:32-f64:64:64-v16:16:16-v32:32:32-v64:64:64-v128:128:128-n16:32:64"
+          target triple = "nvptx64-nvidia-cuda"
+          define i32 @km1_add(i32 %a, i32 %b) {
+          entry:
+            %r = add i32 %a, %b
+            ret i32 %r
+          }
+          !nvvmir.version = !{!0}
+          !0 = !{i32 2, i32 0, i32 3, i32 1}
+          '''
+
+          def emit(kind, obj):
+              line = kind + " " + json.dumps(obj, sort_keys=True)
+              print(line, flush=True)
+              with (ROOT / "events.jsonl").open("a") as f:
+                  f.write(line + "\n")
+
+          def fetch(url, path):
+              req = urllib.request.Request(url, headers={"User-Agent": "km1-libnvvm-research-v2/1"})
+              h = hashlib.sha256(); n = 0
+              with urllib.request.urlopen(req, timeout=180) as r, open(path, "wb") as f:
+                  while True:
+                      b = r.read(1024 * 1024)
+                      if not b:
+                          break
+                      f.write(b); h.update(b); n += len(b)
+              return h.hexdigest(), n
+
+          def parse_stanzas(text):
+              out = []
+              for raw in text.split("\n\n"):
+                  d = {}
+                  key = None
+                  for line in raw.splitlines():
+                      if line.startswith((" ", "\t")) and key:
+                          d[key] += "\n" + line[1:]
+                      elif ": " in line:
+                          key, val = line.split(": ", 1)
+                          d[key] = val
+                  if d:
+                      out.append(d)
+              return out
+
+          def load(path):
+              x = ctypes.CDLL(path)
+              x.nvvmVersion.argtypes = [ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_int)]
+              x.nvvmVersion.restype = ctypes.c_int
+              x.nvvmCreateProgram.argtypes = [ctypes.POINTER(PROG)]; x.nvvmCreateProgram.restype = ctypes.c_int
+              x.nvvmDestroyProgram.argtypes = [ctypes.POINTER(PROG)]; x.nvvmDestroyProgram.restype = ctypes.c_int
+              x.nvvmAddModuleToProgram.argtypes = [PROG, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_char_p]
+              x.nvvmAddModuleToProgram.restype = ctypes.c_int
+              x.nvvmVerifyProgram.argtypes = [PROG, ctypes.c_int, ctypes.POINTER(ctypes.c_char_p)]
+              x.nvvmVerifyProgram.restype = ctypes.c_int
+              x.nvvmCompileProgram.argtypes = [PROG, ctypes.c_int, ctypes.POINTER(ctypes.c_char_p)]
+              x.nvvmCompileProgram.restype = ctypes.c_int
+              x.nvvmGetCompiledResultSize.argtypes = [PROG, ctypes.POINTER(ctypes.c_size_t)]
+              x.nvvmGetCompiledResultSize.restype = ctypes.c_int
+              x.nvvmGetCompiledResult.argtypes = [PROG, ctypes.c_void_p]
+              x.nvvmGetCompiledResult.restype = ctypes.c_int
+              x.nvvmGetProgramLogSize.argtypes = [PROG, ctypes.POINTER(ctypes.c_size_t)]
+              x.nvvmGetProgramLogSize.restype = ctypes.c_int
+              x.nvvmGetProgramLog.argtypes = [PROG, ctypes.c_void_p]
+              x.nvvmGetProgramLog.restype = ctypes.c_int
+              return x
+
+          def getlog(x, p):
+              n = ctypes.c_size_t()
+              rc = x.nvvmGetProgramLogSize(p, ctypes.byref(n))
+              out = {"size_rc": rc, "size": n.value}
+              if rc == 0 and 0 < n.value <= 8 * 1024 * 1024:
+                  b = ctypes.create_string_buffer(n.value)
+                  out["get_rc"] = x.nvvmGetProgramLog(p, b)
+                  raw = bytes(b.raw)
+                  out["sha256"] = hashlib.sha256(raw).hexdigest()
+                  out["text"] = raw.rstrip(b"\0").decode(errors="replace")[:32768]
+              return out
+
+          def invoke(case):
+              data = base64.b64decode(case["b64"])
+              tail = base64.b64decode(case.get("tail_b64", ""))
+              opts = [s.encode("ascii") for s in case["opts"]]
+              x = load(os.environ["LIBNVVM_SO"])
+              p = PROG(); ma = ctypes.c_int(); mi = ctypes.c_int()
+              out = {"case": case["name"], "kind": case["kind"], "len": len(data),
+                     "tail_len": len(tail), "sha256": hashlib.sha256(data).hexdigest(),
+                     "version_rc": x.nvvmVersion(ctypes.byref(ma), ctypes.byref(mi)),
+                     "version": [ma.value, mi.value], "create_rc": x.nvvmCreateProgram(ctypes.byref(p))}
+              if out["create_rc"] or not p.value:
+                  return out
+              backing = ctypes.create_string_buffer(len(data) + max(1, len(tail)))
+              if data:
+                  ctypes.memmove(backing, data, len(data))
+              if tail:
+                  ctypes.memmove(ctypes.addressof(backing) + len(data), tail, len(tail))
+              try:
+                  out["add_rc"] = x.nvvmAddModuleToProgram(p, ctypes.cast(backing, ctypes.c_void_p), len(data), case["name"].encode())
+                  out["add_log"] = getlog(x, p)
+                  if out["add_rc"] == 0:
+                      arr = (ctypes.c_char_p * len(opts))(*opts) if opts else None
+                      out["verify_rc"] = x.nvvmVerifyProgram(p, len(opts), arr)
+                      out["verify_log"] = getlog(x, p)
+                      out["compile_rc"] = x.nvvmCompileProgram(p, len(opts), arr)
+                      out["compile_log"] = getlog(x, p)
+                      if out["compile_rc"] == 0:
+                          n = ctypes.c_size_t()
+                          out["result_size_rc"] = x.nvvmGetCompiledResultSize(p, ctypes.byref(n))
+                          out["result_size"] = n.value
+                          if out["result_size_rc"] == 0 and 0 < n.value <= 128 * 1024 * 1024:
+                              r = ctypes.create_string_buffer(n.value)
+                              out["result_rc"] = x.nvvmGetCompiledResult(p, r)
+                              raw = bytes(r.raw)
+                              out["result_sha256"] = hashlib.sha256(raw).hexdigest()
+                              out["result_prefix"] = raw[:80].decode("ascii", "replace")
+              finally:
+                  out["destroy_rc"] = x.nvvmDestroyProgram(ctypes.byref(p))
+                  out["post_destroy_handle"] = p.value
+              return out
+
+          def worker(case_path):
+              resource.setrlimit(resource.RLIMIT_CPU, (10, 10))
+              resource.setrlimit(resource.RLIMIT_AS, (3 << 30, 3 << 30))
+              resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+              case = json.loads(Path(case_path).read_text())
+              print(json.dumps(invoke(case), sort_keys=True))
+
+          def build_guard_harness(lib):
+              ir_c = json.dumps(VALID.decode("ascii"))
+              src = f'''#define _GNU_SOURCE
+          #include <dlfcn.h>
+          #include <errno.h>
+          #include <inttypes.h>
+          #include <stdint.h>
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <string.h>
+          #include <sys/mman.h>
+          #include <unistd.h>
+          typedef void *nvvmProgram;
+          typedef int (*create_fn)(nvvmProgram *);
+          typedef int (*destroy_fn)(nvvmProgram *);
+          typedef int (*add_fn)(nvvmProgram,const char*,size_t,const char*);
+          typedef int (*verify_fn)(nvvmProgram,int,const char**);
+          typedef int (*compile_fn)(nvvmProgram,int,const char**);
+          typedef int (*size_fn)(nvvmProgram,size_t*);
+          typedef int (*get_fn)(nvvmProgram,char*);
+          static const char IR[] = {ir_c};
+          struct api {{ void *h; create_fn create; destroy_fn destroy; add_fn add; verify_fn verify; compile_fn compile; size_fn rsize; get_fn rget; size_fn lsize; get_fn lget; }};
+          static void *sym(void *h,const char *n) {{ void *p=dlsym(h,n); if(!p){{fprintf(stderr,"missing %s\\n",n);exit(90);}} return p; }}
+          static struct api load(const char *p) {{ struct api a={{0}}; a.h=dlopen(p,RTLD_NOW|RTLD_LOCAL); if(!a.h){{fprintf(stderr,"dlopen: %s\\n",dlerror());exit(91);}} a.create=sym(a.h,"nvvmCreateProgram"); a.destroy=sym(a.h,"nvvmDestroyProgram"); a.add=sym(a.h,"nvvmAddModuleToProgram"); a.verify=sym(a.h,"nvvmVerifyProgram"); a.compile=sym(a.h,"nvvmCompileProgram"); a.rsize=sym(a.h,"nvvmGetCompiledResultSize"); a.rget=sym(a.h,"nvvmGetCompiledResult"); a.lsize=sym(a.h,"nvvmGetProgramLogSize"); a.lget=sym(a.h,"nvvmGetProgramLog"); return a; }}
+          static int make_program(struct api *a,nvvmProgram *p) {{ int rc=a->create(p); if(rc) return 10+rc; rc=a->add(*p,IR,sizeof(IR)-1,"guard"); if(rc) return 20+rc; rc=a->verify(*p,0,NULL); if(rc) return 30+rc; rc=a->compile(*p,0,NULL); if(rc) return 40+rc; return 0; }}
+          static char *end_guard(size_t n, void **base, size_t *mapsz) {{ long ps=sysconf(_SC_PAGESIZE); size_t pages=(n+(size_t)ps-1)/(size_t)ps; if(!pages) pages=1; *mapsz=(pages+1)*(size_t)ps; *base=mmap(NULL,*mapsz,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0); if(*base==MAP_FAILED){{perror("mmap");exit(92);}} if(mprotect((char*)*base+pages*(size_t)ps,(size_t)ps,PROT_NONE)){{perror("mprotect");exit(93);}} return (char*)*base+pages*(size_t)ps-n; }}
+          int main(int argc,char **argv) {{ if(argc!=3) return 64; struct api a=load(argv[1]); const char *mode=argv[2]; nvvmProgram p=NULL; long ps=sysconf(_SC_PAGESIZE); if(!strcmp(mode,"input_guard")){{ size_t n=sizeof(IR)-1; void *m=mmap(NULL,2*(size_t)ps,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0); if(m==MAP_FAILED) return 65; if(mprotect((char*)m+ps,(size_t)ps,PROT_NONE)) return 66; char *b=(char*)m+ps-n; memcpy(b,IR,n); int rc=a.create(&p); if(!rc) rc=a.add(p,b,n,"input_guard"); if(!rc) rc=a.verify(p,0,NULL); if(!rc) rc=a.compile(p,0,NULL); printf("input_guard rc=%d\\n",rc); if(p) a.destroy(&p); munmap(m,2*(size_t)ps); return rc?2:0; }}
+          int rc=make_program(&a,&p); if(rc){{printf("setup rc=%d\\n",rc); if(p)a.destroy(&p); return 3;}}
+          if(!strcmp(mode,"result_guard")){{ size_t n=0; rc=a.rsize(p,&n); void *m=NULL; size_t ms=0; char *b=end_guard(n,&m,&ms); memset(b,0xA5,n); if(!rc) rc=a.rget(p,b); printf("result_guard rc=%d size=%zu\\n",rc,n); munmap(m,ms); }}
+          else if(!strcmp(mode,"result_canary")){{ size_t n=0; rc=a.rsize(p,&n); unsigned char *m=malloc(n+128); if(!m)return 67; memset(m,0xA5,n+128); if(!rc)rc=a.rget(p,(char*)m+64); int bad=0; for(size_t i=0;i<64;i++) if(m[i]!=0xA5||m[64+n+i]!=0xA5)bad=1; printf("result_canary rc=%d size=%zu bad=%d\\n",rc,n,bad); free(m); if(bad)rc=99; }}
+          else if(!strcmp(mode,"log_guard")){{ size_t n=0; rc=a.lsize(p,&n); void *m=NULL; size_t ms=0; char *b=end_guard(n,&m,&ms); memset(b,0xA5,n); if(!rc) rc=a.lget(p,b); printf("log_guard rc=%d size=%zu\\n",rc,n); munmap(m,ms); }}
+          else if(!strcmp(mode,"log_canary")){{ size_t n=0; rc=a.lsize(p,&n); unsigned char *m=malloc(n+128); if(!m)return 68; memset(m,0xA5,n+128); if(!rc)rc=a.lget(p,(char*)m+64); int bad=0; for(size_t i=0;i<64;i++) if(m[i]!=0xA5||m[64+n+i]!=0xA5)bad=1; printf("log_canary rc=%d size=%zu bad=%d\\n",rc,n,bad); free(m); if(bad)rc=99; }}
+          else rc=69;
+          a.destroy(&p); return rc?4:0; }}
+          '''
+              c = ROOT / "guard.c"; exe = ROOT / "guard"
+              c.write_text(src)
+              cp = subprocess.run(["gcc", "-O2", "-Wall", "-Wextra", str(c), "-ldl", "-o", str(exe)], capture_output=True, text=True)
+              emit("BUILD_GUARD", {"rc": cp.returncode, "stdout": cp.stdout, "stderr": cp.stderr, "source_sha256": hashlib.sha256(c.read_bytes()).hexdigest()})
+              if cp.returncode:
+                  raise SystemExit("guard harness compilation failed")
+              return exe
+
+          def suite():
+              packages_gz = ROOT / "Packages.gz"
+              pgz_sha, pgz_size = fetch(BASE + "/Packages.gz", packages_gz)
+              stanzas = parse_stanzas(gzip.decompress(packages_gz.read_bytes()).decode())
+              hits = [d for d in stanzas if d.get("Package") == PKG and d.get("Version") == VER and d.get("Architecture") == "amd64"]
+              emit("INDEX", {"packages_sha256": pgz_sha, "packages_size": pgz_size, "match_count": len(hits)})
+              if len(hits) != 1:
+                  raise SystemExit(f"package stanza count={len(hits)}")
+              m = hits[0]; expected = m["SHA256"]; expected_size = int(m["Size"]); filename = m["Filename"].lstrip("./")
+              deb = ROOT / "libnvvm.deb"
+              actual, actual_size = fetch(BASE + "/" + filename, deb)
+              if actual != expected or actual_size != expected_size:
+                  raise SystemExit("repository hash/size mismatch")
+              ext = ROOT / "root"
+              subprocess.run(["dpkg-deb", "-x", str(deb), str(ext)], check=True)
+              libs = sorted({p.resolve() for p in ext.rglob("libnvvm.so*") if p.is_file()})
+              if not libs:
+                  raise SystemExit("libnvvm shared object absent")
+              lib = libs[0]
+              os.environ["LIBNVVM_SO"] = str(lib)
+              artifact = {"package": PKG, "version": VER, "filename": m["Filename"], "size": actual_size,
+                          "package_sha256": actual, "library": str(lib), "library_size": lib.stat().st_size,
+                          "library_sha256": hashlib.sha256(lib.read_bytes()).hexdigest()}
+              (ROOT / "artifact.json").write_text(json.dumps(artifact, indent=2, sort_keys=True))
+              emit("ARTIFACT", artifact)
+              for cmd in (["file", str(lib)], ["readelf", "-n", str(lib)], ["readelf", "-d", str(lib)]):
+                  cp = subprocess.run(cmd, capture_output=True, text=True)
+                  (ROOT / (cmd[0] + "-" + cmd[1].replace("-", "") + ".txt")).write_text(cp.stdout + cp.stderr)
+                  emit("IDENTITY_CMD", {"cmd": cmd, "rc": cp.returncode, "stdout": cp.stdout[:65536], "stderr": cp.stderr[:65536]})
+
+              guard = build_guard_harness(lib)
+              guard_results = []
+              for mode in ("input_guard", "result_guard", "result_canary", "log_guard", "log_canary"):
+                  for run in range(3):
+                      cp = subprocess.run([str(guard), str(lib), mode], capture_output=True, text=True, timeout=15,
+                                          env={**os.environ, "MALLOC_CHECK_": "3", "MALLOC_PERTURB_": "165",
+                                               "GLIBC_TUNABLES": "glibc.malloc.check=3"})
+                      rec = {"mode": mode, "run": run, "rc": cp.returncode, "stdout": cp.stdout, "stderr": cp.stderr}
+                      guard_results.append(rec); emit("GUARD", rec)
+
+              rng = random.Random(0x13579)
+              cases = [
+                  ("valid", "positive", VALID, b"\0" * 64, []),
+                  ("tail-zero", "declared-size-tail", VALID, b"\0" * 64, []),
+                  ("tail-ff", "declared-size-tail", VALID, b"\xff" * 64, []),
+                  ("tail-invalid", "declared-size-tail", VALID, b"\nthis is outside declared size and must be ignored\n", []),
+                  ("empty", "negative", b"", b"\0", []),
+                  ("nul", "negative", b"\0", b"\0", []),
+                  ("bc-magic", "negative", b"BC\xc0\xde", b"\0", []),
+                  ("bc-trunc", "negative", b"BC\xc0\xde\x35\x14\0\0", b"\0", []),
+                  ("wrapper", "negative", b"\xde\xc0\x17\x0b", b"\0", []),
+                  ("comments", "negative", b";" * 4096, b"\0", []),
+                  ("unknown-option", "option-negative", VALID, b"\0", ["-km1-unknown"]),
+                  ("long-option", "option-negative", VALID, b"\0", ["-" + "A" * 4096]),
+                  ("bad-arch", "option-negative", VALID, b"\0", ["-arch=compute_999"]),
+                  ("duplicate-arch", "option-negative", VALID, b"\0", ["-arch=compute_75", "-arch=compute_90"]),
+              ]
+              for i in range(32):
+                  b = bytearray(VALID)
+                  for _ in range(1 + i % 8):
+                      b[rng.randrange(len(b))] = rng.randrange(256)
+                  cases.append((f"mut-{i:02d}", "mutation-negative", bytes(b), b"\0", []))
+              for nbytes in (1, 2, 3, 7, 8, 15, 16, 31, 64, 255, 1024, 4096, 16384):
+                  cases.append((f"random-{nbytes}", "random-negative", bytes(rng.randrange(256) for _ in range(nbytes)), b"\0", []))
+
+              case_dir = ROOT / "cases"; case_dir.mkdir(exist_ok=True)
+              results = []
+              for idx, (name, kind, data, tail, opts) in enumerate(cases):
+                  cp = case_dir / f"{idx:03d}.json"
+                  cp.write_text(json.dumps({"name": name, "kind": kind, "b64": base64.b64encode(data).decode(),
+                                            "tail_b64": base64.b64encode(tail).decode(), "opts": opts}))
+                  start = time.monotonic()
+                  try:
+                      p = subprocess.run([sys.executable, __file__, "--worker", str(cp)], capture_output=True, timeout=15,
+                                         env={**os.environ, "MALLOC_CHECK_": "3", "MALLOC_PERTURB_": "165",
+                                              "GLIBC_TUNABLES": "glibc.malloc.check=3"})
+                      rec = {"case": name, "kind": kind, "rc": p.returncode, "seconds": round(time.monotonic() - start, 3),
+                             "stdout": p.stdout.decode(errors="replace")[:262144], "stderr": p.stderr.decode(errors="replace")[:262144]}
+                  except subprocess.TimeoutExpired as e:
+                      rec = {"case": name, "kind": kind, "rc": "TIMEOUT", "seconds": round(time.monotonic() - start, 3),
+                             "stdout": (e.stdout or b"").decode(errors="replace")[:262144],
+                             "stderr": (e.stderr or b"").decode(errors="replace")[:262144]}
+                  results.append(rec); emit("CASE", rec)
+
+              anomalies = []
+              for r in results:
+                  if r["rc"] != 0:
+                      anomalies.append({"type": "process-failure", "case": r["case"], "kind": r["kind"], "rc": r["rc"]})
+              parsed = {}
+              for r in results:
+                  if r["rc"] == 0:
+                      try:
+                          parsed[r["case"]] = json.loads(r["stdout"])
+                      except Exception as exc:
+                          anomalies.append({"type": "unparseable-worker-output", "case": r["case"], "error": repr(exc)})
+              pos = parsed.get("valid", {})
+              required = ("add_rc", "verify_rc", "compile_rc", "result_size_rc", "result_rc", "destroy_rc")
+              positive_ok = bool(pos) and all(pos.get(k) == 0 for k in required)
+              if not positive_ok:
+                  anomalies.append({"type": "positive-control-failed", "record": pos})
+              tails = [parsed.get(n, {}) for n in ("tail-zero", "tail-ff", "tail-invalid")]
+              tail_sig = [(x.get("add_rc"), x.get("verify_rc"), x.get("compile_rc"), x.get("result_size"), x.get("result_sha256")) for x in tails]
+              if len(set(map(tuple, tail_sig))) != 1:
+                  anomalies.append({"type": "declared-size-tail-divergence", "signatures": tail_sig})
+              for g in guard_results:
+                  if g["rc"] != 0:
+                      anomalies.append({"type": "guard-failure", **g})
+              summary = {"case_count": len(results), "positive_control_ok": positive_ok,
+                         "guard_count": len(guard_results), "tail_signatures": tail_sig,
+                         "anomaly_count": len(anomalies), "anomalies": anomalies}
+              (ROOT / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True))
+              emit("SUMMARY", summary)
+              if anomalies:
+                  raise SystemExit(2)
+
+          if __name__ == "__main__":
+              if len(sys.argv) == 3 and sys.argv[1] == "--worker":
+                  worker(sys.argv[2])
+              elif len(sys.argv) == 2 and sys.argv[1] == "--suite":
+                  suite()
+              else:
+                  raise SystemExit("usage: --suite | --worker CASE")
+          PY
+          sha256sum "$ROOT/lab.py" | tee "$ROOT/lab.py.sha256"
+          set +e
+          LAB_ROOT="$ROOT" python3 "$ROOT/lab.py" --suite 2>&1 | tee "$ROOT/full.log"
+          rc=${PIPESTATUS[0]}
+          set -e
+          printf '%s\n' "$rc" > "$ROOT/exit-status.txt"
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          exit "$rc"
+      - name: Upload complete bounded evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-13.5.79-km1-v2-evidence
+          path: ${{ runner.temp }}/libnvvm-km1-v2
+          if-no-files-found: error
+          retention-days: 14
+      - name: Emit concise job summary
+        if: always()
+        shell: bash
+        run: |
+          ROOT="$RUNNER_TEMP/libnvvm-km1-v2"
+          {
+            echo '## libNVVM 13.5.79 bounded research result'
+            echo
+            echo "Harness exit: ${{ steps.matrix.outputs.rc }}"
+            if [[ -f "$ROOT/artifact.json" ]]; then
+              echo '```json'
+              cat "$ROOT/artifact.json"
+              echo '```'
+            fi
+            if [[ -f "$ROOT/summary.json" ]]; then
+              echo '```json'
+              cat "$ROOT/summary.json"
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve failure state after evidence upload
+        if: always() && steps.matrix.outputs.rc != '0'
+        run: exit 1
