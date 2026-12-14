@@ -16,9 +16,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      DEB_URL: https://developer.nvidia.com/downloads/assets/tools/secure/nsight-systems/2026_6/nsightsystems-linux-public-2026.6.1.254-39333969.deb
-      DEB_SHA256: 9b053cd7e6e2831878779f261130d1d0815a4eafa2ca2b8bcc3345c4604ea7e8
-      DEB_SIZE: '588748698'
+      DEB_URL: https://developer.nvidia.com/downloads/assets/tools/secure/nsight-systems/2026_6/nsightsystems-linux-cli-public-2026.6.1.251-39333969.deb
+      DEB_SHA256: 3455b6832266542fcf3b5a4c60a3abcdd1340444c7307c9ad20731efbeb0686a
+      DEB_SIZE: '232894230'
       OUT: research/nsys_agent45555_auth_km1/evidence
     steps:
       - uses: actions/checkout@v4
@@ -31,28 +31,31 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             binutils file ripgrep strace lsof iproute2 netcat-openbsd socat \
-            jq python3 gdb patchelf elfutils tree procps psmisc
+            jq python3 gdb patchelf elfutils tree procps psmisc libcap2-bin
 
       - name: Download and verify official release
         run: |
           set -euxo pipefail
-          mkdir -p "$OUT" /tmp/nsys-full-root
+          mkdir -p "$OUT" /tmp/nsys-cli-root
           curl --fail --location --retry 4 --retry-delay 3 \
-            -A 'Mozilla/5.0' "$DEB_URL" -o /tmp/nsys-full.deb
-          actual_sha="$(sha256sum /tmp/nsys-full.deb | awk '{print $1}')"
-          actual_size="$(stat -c %s /tmp/nsys-full.deb)"
-          printf 'url=%s\nexpected_sha256=%s\nactual_sha256=%s\nexpected_size=%s\nactual_size=%s\n' \
+            -A 'Mozilla/5.0' "$DEB_URL" -o /tmp/nsys-cli.deb
+          actual_sha="$(sha256sum /tmp/nsys-cli.deb | awk '{print $1}')"
+          actual_size="$(stat -c %s /tmp/nsys-cli.deb)"
+          pkg_name="$(dpkg-deb -f /tmp/nsys-cli.deb Package)"
+          pkg_version="$(dpkg-deb -f /tmp/nsys-cli.deb Version)"
+          pkg_arch="$(dpkg-deb -f /tmp/nsys-cli.deb Architecture)"
+          printf 'url=%s\nexpected_sha256=%s\nactual_sha256=%s\nexpected_size=%s\nactual_size=%s\npackage=%s\nversion=%s\narchitecture=%s\n' \
             "$DEB_URL" "$DEB_SHA256" "$actual_sha" "$DEB_SIZE" "$actual_size" \
-            | tee "$OUT/package-provenance.txt"
+            "$pkg_name" "$pkg_version" "$pkg_arch" | tee "$OUT/package-provenance.txt"
           test "$actual_sha" = "$DEB_SHA256"
           test "$actual_size" = "$DEB_SIZE"
-          dpkg-deb -I /tmp/nsys-full.deb | tee "$OUT/package-control.txt"
-          dpkg-deb -x /tmp/nsys-full.deb /tmp/nsys-full-root
+          dpkg-deb -I /tmp/nsys-cli.deb | tee "$OUT/package-control.txt"
+          dpkg-deb -x /tmp/nsys-cli.deb /tmp/nsys-cli-root
 
       - name: Build file and privilege inventory
         run: |
           set -euxo pipefail
-          root=/tmp/nsys-full-root
+          root=/tmp/nsys-cli-root
           find "$root" -xdev -printf '%M\t%u\t%g\t%s\t%p\n' | sort > "$OUT/file-manifest.tsv"
           find "$root" -xdev \( -perm -4000 -o -perm -2000 \) -printf '%M\t%u\t%g\t%s\t%p\n' \
             | sort > "$OUT/suid-sgid.tsv"
@@ -65,7 +68,7 @@ jobs:
       - name: Locate raw-agent protocol implementation
         run: |
           set -euxo pipefail
-          root=/tmp/nsys-full-root
+          root=/tmp/nsys-cli-root
           rg -a -l --no-messages '45555' "$root" | sort | tee "$OUT/files-containing-45555.txt" || true
           rg -a -l --no-messages 'libAgentAPI|ProtobufComm(Client)?|SshClient|raw socket|unencrypted|ssh tunnel|Remote Target|remote target' "$root" \
             | sort | tee "$OUT/files-containing-agent-markers.txt" || true
@@ -80,7 +83,7 @@ jobs:
       - name: Extract protocol and symbol evidence from candidate ELFs
         run: |
           set -euxo pipefail
-          root=/tmp/nsys-full-root
+          root=/tmp/nsys-cli-root
           mapfile -t candidates < <(
             {
               cat "$OUT/files-containing-45555.txt" || true
@@ -90,6 +93,7 @@ jobs:
           : > "$OUT/candidate-elf-summary.txt"
           : > "$OUT/candidate-symbols.txt"
           : > "$OUT/candidate-strings.txt"
+          : > "$OUT/candidate-network-imports.txt"
           for f in "${candidates[@]}"; do
             [ -f "$f" ] || continue
             printf '\n===== %s =====\n' "$f" >> "$OUT/candidate-elf-summary.txt"
@@ -100,6 +104,10 @@ jobs:
             { nm -D -C "$f" 2>/dev/null || true; objdump -T "$f" 2>/dev/null || true; } \
               | grep -Ei 'agent|auth|token|nonce|handshake|socket|listen|bind|accept|connect|protobuf|ssh|launch|process|file' \
               | head -n 3000 >> "$OUT/candidate-symbols.txt" || true
+            printf '\n===== %s =====\n' "$f" >> "$OUT/candidate-network-imports.txt"
+            objdump -T "$f" 2>/dev/null \
+              | grep -E ' (socket|bind|listen|accept|accept4|connect|send|recv|sendmsg|recvmsg|poll|epoll_wait|getaddrinfo)($|@)' \
+              >> "$OUT/candidate-network-imports.txt" || true
             printf '\n===== %s =====\n' "$f" >> "$OUT/candidate-strings.txt"
             strings -a -n 5 "$f" \
               | grep -Ei '45555|agent|auth|token|nonce|handshake|socket|listen|bind|accept|connect|protobuf|ssh|launch|process|file|upload|download|execute|command' \
@@ -109,7 +117,7 @@ jobs:
       - name: Inventory invocation surfaces without network exposure
         run: |
           set -euxo pipefail
-          root=/tmp/nsys-full-root
+          root=/tmp/nsys-cli-root
           mapfile -t launchers < <(find "$root" -type f -perm /111 \( -name 'nsys' -o -name 'nsys-launcher' -o -iname '*agent*' -o -iname '*server*' \) -print | sort -u)
           : > "$OUT/help-surfaces.txt"
           : > "$OUT/runtime-smoke.txt"
@@ -131,12 +139,15 @@ jobs:
           suid="$(wc -l < "$OUT/suid-sgid.tsv" || echo 0)"
           caps="$(grep -c . "$OUT/file-capabilities.txt" || true)"
           candidates="$(wc -l < "$OUT/name-candidates.tsv" || echo 0)"
+          pkg_name="$(awk -F= '$1=="package" {print $2}' "$OUT/package-provenance.txt")"
+          pkg_version="$(awk -F= '$1=="version" {print $2}' "$OUT/package-provenance.txt")"
           cat > "$OUT/RESULT.md" <<EOF
           # Nsight Systems 2026.6.1 raw-agent 45555 boundary inventory
 
           - INSTRUCTION_VERSION: v2.0-KM1
-          - Product: NVIDIA Nsight Systems 2026.6.1 full Linux package
-          - Package build: 2026.6.1.254-39333969
+          - Product: NVIDIA Nsight Systems CLI 2026.6.1
+          - Package: $pkg_name
+          - Package version: $pkg_version
           - SHA-256: $DEB_SHA256
           - Status: STATIC_AND_CONSTRAINED_RUNTIME_INVENTORY_COMPLETE; MANUAL_PROTOCOL_REACHABILITY_REQUIRED
           - Vulnerability claim: none
