@@ -32,8 +32,10 @@ jobs:
           tar -xzf work/archive/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz -C work/archive
           find work/archive -type f -printf '%P\n' | sort > work/results/archive-files.txt
           while IFS= read -r deb; do
-            dpkg-deb -x "$deb" work/rootfs
+            sudo dpkg-deb -x "$deb" work/rootfs
           done < <(find work/archive -type f -name '*.deb' | sort)
+          sudo chmod -R a+rX work/rootfs
+          sudo chown -R "$USER:$(id -gn)" work/rootfs
           find work/rootfs -type f -printf '%P\n' | sort > work/results/rootfs-files.txt
 
       - name: Trace chmod hook producers in exact source
