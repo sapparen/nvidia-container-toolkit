@@ -1,0 +1,55 @@
+name: research-cupti-13-5-76-authentic-binaries-km1
+
+on:
+  push:
+    branches:
+      - research-cupti-13-5-76-binary-sink-inventory-km1-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  acquire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      REPO_BASE: https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64
+      PACKAGE_FILE: cuda-cupti-13-5_13.5.76-1_amd64.deb
+      EXPECTED_SHA256: cde51cc3dbcdd5166ed881bca96e9b27871a521e9c5b48600d77fd24ea53ad16
+    steps:
+      - name: Download and verify official package
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p out/root out/evidence
+          curl --fail --location --silent --show-error \
+            --retry 5 --retry-all-errors --retry-delay 2 \
+            "$REPO_BASE/$PACKAGE_FILE" -o "out/$PACKAGE_FILE"
+          printf '%s  %s\n' "$EXPECTED_SHA256" "out/$PACKAGE_FILE" | sha256sum -c -
+          dpkg-deb --extract "out/$PACKAGE_FILE" out/root
+          cp -a out/root/usr/local/cuda-13.5/targets/x86_64-linux/lib/libcheckpoint.so out/evidence/
+          cp -a out/root/usr/local/cuda-13.5/targets/x86_64-linux/lib/libcupti.so.2026.4.1 out/evidence/
+          cp -a out/root/usr/local/cuda-13.5/targets/x86_64-linux/lib/libnvperf_host.so out/evidence/
+          cp -a out/root/usr/local/cuda-13.5/targets/x86_64-linux/lib/libnvperf_target.so out/evidence/
+          (cd out && sha256sum "$PACKAGE_FILE" evidence/* > SHA256SUMS)
+          file out/evidence/* > out/FILE.txt
+          readelf -d out/evidence/libcupti.so.2026.4.1 > out/LIB_CUPTI_DYNAMIC.txt
+          cat out/SHA256SUMS
+
+      - name: Upload authentic bounded binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: cupti-13-5-76-authentic-binaries-km1
+          path: |
+            out/cuda-cupti-13-5_13.5.76-1_amd64.deb
+            out/evidence/libcheckpoint.so
+            out/evidence/libcupti.so.2026.4.1
+            out/evidence/libnvperf_host.so
+            out/evidence/libnvperf_target.so
+            out/SHA256SUMS
+            out/FILE.txt
+            out/LIB_CUPTI_DYNAMIC.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
