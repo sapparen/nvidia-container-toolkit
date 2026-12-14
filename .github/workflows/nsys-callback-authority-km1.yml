@@ -1,0 +1,211 @@
+name: Nsight Systems callback authority KM1
+
+on:
+  push:
+    branches:
+      - research-nsys-2026.6.1-callback-authority-km1-20261214
+    paths-ignore:
+      - research/nsys_callback_authority_km1/evidence/**
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nsys-callback-authority-km1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate callback execution authority
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      NSYS_DEB_URL: https://developer.nvidia.com/downloads/assets/tools/secure/nsight-systems/2026_6/nsightsystems-linux-cli-public-2026.6.1.251-39333969.deb
+      NSYS_DEB_PATH: /tmp/nsightsystems-linux-cli-public-2026.6.1.251-39333969.deb
+      NSYS_EXTRACT_DIR: /tmp/nsys-2026.6.1-callback-extracted
+      EVIDENCE_DIR: research/nsys_callback_authority_km1/evidence
+      RESULT_PATH: research/nsys_callback_authority_km1/evidence/RESULT.json
+      NSYS_IDENTITY_PATH: /tmp/nsys-2026.6.1-callback-identity.json
+      EXPECTED_DEB_SHA256: 3455b6832266542fcf3b5a4c60a3abcdd1340444c7307c9ad20731efbeb0686a
+      EXPECTED_BINARY_SHA256: d4cf2ebc13b2f5d3e2c95e60af5dbec24bbaed667de18d98b6424c98f5db9186
+      EXPECTED_BUILD_ID: 772bcb89587e3b9dfefa9dc2ce7dc6d6214e9413
+      EXPECTED_PACKAGE_VERSION: 2026.6.1.251-266139333969v0
+    steps:
+      - name: Check out isolated research branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Verify harness and runner prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n research/nsys_callback_authority_km1/run_matrix.sh
+          sudo -n true
+          command -v curl
+          command -v dpkg-deb
+          command -v readelf
+          command -v python3
+          command -v timeout
+          mkdir -p "$EVIDENCE_DIR"
+
+      - name: Download and bind exact official release
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -f "$NSYS_DEB_PATH"
+          curl \
+            --fail \
+            --location \
+            --retry 4 \
+            --retry-all-errors \
+            --connect-timeout 30 \
+            --max-time 1200 \
+            --user-agent 'Mozilla/5.0 (compatible; authorized-security-research/1.0)' \
+            --output "$NSYS_DEB_PATH" \
+            "$NSYS_DEB_URL"
+          test -s "$NSYS_DEB_PATH"
+          actual_deb_sha="$(sha256sum "$NSYS_DEB_PATH" | awk '{print $1}')"
+          test "$actual_deb_sha" = "$EXPECTED_DEB_SHA256"
+          package_name="$(dpkg-deb -f "$NSYS_DEB_PATH" Package)"
+          package_version="$(dpkg-deb -f "$NSYS_DEB_PATH" Version)"
+          package_arch="$(dpkg-deb -f "$NSYS_DEB_PATH" Architecture)"
+          test "$package_name" = nsight-systems-cli-2026.6.1
+          test "$package_version" = "$EXPECTED_PACKAGE_VERSION"
+          test "$package_arch" = amd64
+          dpkg-deb --info "$NSYS_DEB_PATH" | tee "$EVIDENCE_DIR/package-info.txt"
+          printf '%s  %s\n' "$actual_deb_sha" "$NSYS_DEB_PATH" | tee "$EVIDENCE_DIR/package.sha256"
+          {
+            echo "NSYS_PACKAGE_NAME=$package_name"
+            echo "NSYS_PACKAGE_VERSION=$package_version"
+            echo "NSYS_PACKAGE_ARCH=$package_arch"
+            echo "NSYS_DEB_SHA256=$actual_deb_sha"
+          } >> "$GITHUB_ENV"
+
+      - name: Extract binary and record static authority surface
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf "$NSYS_EXTRACT_DIR"
+          mkdir -p "$NSYS_EXTRACT_DIR"
+          dpkg-deb --extract "$NSYS_DEB_PATH" "$NSYS_EXTRACT_DIR"
+          mapfile -t candidates < <(find "$NSYS_EXTRACT_DIR" -type f -name nsys -perm /111 -print | sort)
+          if [[ "${#candidates[@]}" -ne 1 ]]; then
+            printf 'Expected exactly one executable nsys, found %s\n' "${#candidates[@]}" >&2
+            printf '%s\n' "${candidates[@]:-<none>}" >&2
+            exit 1
+          fi
+          NSYS_BIN="${candidates[0]}"
+          binary_sha="$(sha256sum "$NSYS_BIN" | awk '{print $1}')"
+          build_id="$(readelf -n "$NSYS_BIN" 2>/dev/null | awk '/Build ID/{print $3; exit}')"
+          version_output="$($NSYS_BIN --version 2>&1)"
+          test "$binary_sha" = "$EXPECTED_BINARY_SHA256"
+          test "$build_id" = "$EXPECTED_BUILD_ID"
+          grep -F "$EXPECTED_PACKAGE_VERSION" <<< "$version_output"
+          {
+            echo "NSYS_BIN=$NSYS_BIN"
+            echo "NSYS_BINARY_SHA256=$binary_sha"
+            echo "NSYS_BINARY_BUILD_ID=$build_id"
+          } >> "$GITHUB_ENV"
+          printf '%s\n' "$version_output" | tee "$EVIDENCE_DIR/nsys-version.txt"
+          stat -c '%A %a %U:%G %u:%g %s %n' "$NSYS_BIN" | tee "$EVIDENCE_DIR/nsys-binary-stat.txt"
+          find "$NSYS_EXTRACT_DIR" -xdev -type f -perm /6000 \
+            -printf '%M %m %u:%g %U:%G %s %p\n' \
+            > "$EVIDENCE_DIR/setid-files.txt"
+          if command -v getcap >/dev/null 2>&1; then
+            getcap -r "$NSYS_EXTRACT_DIR" > "$EVIDENCE_DIR/file-capabilities.txt" 2>&1 || true
+          else
+            printf 'getcap unavailable\n' > "$EVIDENCE_DIR/file-capabilities.txt"
+          fi
+          export NSYS_BIN binary_sha build_id version_output
+          python3 - <<'PY'
+          import json
+          import os
+          import pathlib
+          import time
+
+          deb = pathlib.Path(os.environ["NSYS_DEB_PATH"])
+          binary = pathlib.Path(os.environ["NSYS_BIN"])
+          identity = {
+              "schema": "nsys-package-identity-km1/v1",
+              "captured_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+              "source_url": os.environ["NSYS_DEB_URL"],
+              "package_name": os.environ["NSYS_PACKAGE_NAME"],
+              "package_version": os.environ["NSYS_PACKAGE_VERSION"],
+              "package_architecture": os.environ["NSYS_PACKAGE_ARCH"],
+              "deb_size": deb.stat().st_size,
+              "deb_sha256": os.environ["NSYS_DEB_SHA256"],
+              "binary_path": str(binary),
+              "binary_size": binary.stat().st_size,
+              "binary_sha256": os.environ["binary_sha"],
+              "binary_build_id": os.environ["build_id"],
+              "version_output": os.environ["version_output"],
+          }
+          pathlib.Path(os.environ["NSYS_IDENTITY_PATH"]).write_text(
+              json.dumps(identity, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8",
+          )
+          pathlib.Path(os.environ["EVIDENCE_DIR"], "product-identity.json").write_text(
+              json.dumps(identity, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8",
+          )
+          print(json.dumps(identity, indent=2, sort_keys=True))
+          PY
+
+      - name: Run callback credential and protected-effect matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 38m bash research/nsys_callback_authority_km1/run_matrix.sh
+          test -s "$RESULT_PATH"
+
+      - name: Upload immutable runtime evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsys-callback-authority-km1-${{ github.run_id }}
+          path: research/nsys_callback_authority_km1/evidence/
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 6
+
+      - name: Commit compact result to research branch
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$RESULT_PATH" || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$RESULT_PATH" "$EVIDENCE_DIR/RESULT.json.sha256"
+          git diff --cached --quiet && exit 0
+          git commit -m "research: record Nsight Systems callback authority result"
+          git push
+
+      - name: Enforce authenticity and harness gates
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$RESULT_PATH"
+          python3 - <<'PY'
+          import json
+          import os
+
+          with open(os.environ["RESULT_PATH"], "r", encoding="utf-8") as handle:
+              result = json.load(handle)
+          summary = {
+              "verdict": result.get("verdict"),
+              "promotion_status": result.get("promotion_status"),
+              "scope_changed_observed": result.get("scope_changed_observed"),
+              "controls_pass": result.get("controls_pass"),
+              "profile_matrix_valid": result.get("profile_matrix_valid"),
+              "decision_summary": result.get("decision_summary"),
+              "product_identity": result.get("product_identity"),
+          }
+          print(json.dumps(summary, indent=2, sort_keys=True))
+          invalid = result.get("verdict") == "HARNESS_INCOMPLETE_OR_INVALID"
+          raise SystemExit(1 if invalid else 0)
+          PY
