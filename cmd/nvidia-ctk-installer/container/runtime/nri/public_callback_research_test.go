@@ -5,8 +5,8 @@ package nri
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"runtime"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -174,19 +174,19 @@ func measureRetainedPublicCallbacks(t *testing.T, p *Plugin, caseName, annotatio
 	runtime.ReadMemStats(&retained)
 
 	metric := map[string]any{
-		"case":                    caseName,
-		"callbacks":               count,
-		"input_bytes_each":        len(annotationValue),
-		"expected_tokens_each":    expectedTokens,
-		"total_wire_bytes":        totalWireBytes,
-		"ready_wall_ns":           readyWall.Nanoseconds(),
-		"max_callback_wall_ns":    maxDuration.Nanoseconds(),
-		"retained_heap_alloc_delta": int64(retained.HeapAlloc) - int64(before.HeapAlloc),
-		"retained_heap_inuse_delta": int64(retained.HeapInuse) - int64(before.HeapInuse),
+		"case":                        caseName,
+		"callbacks":                   count,
+		"input_bytes_each":            len(annotationValue),
+		"expected_tokens_each":        expectedTokens,
+		"total_wire_bytes":            totalWireBytes,
+		"ready_wall_ns":               readyWall.Nanoseconds(),
+		"max_callback_wall_ns":        maxDuration.Nanoseconds(),
+		"retained_heap_alloc_delta":   int64(retained.HeapAlloc) - int64(before.HeapAlloc),
+		"retained_heap_inuse_delta":   int64(retained.HeapInuse) - int64(before.HeapInuse),
 		"retained_heap_objects_delta": int64(retained.HeapObjects) - int64(before.HeapObjects),
-		"total_alloc_bytes":       retained.TotalAlloc - before.TotalAlloc,
-		"malloc_count":            retained.Mallocs - before.Mallocs,
-		"gc_cycles":               retained.NumGC - before.NumGC,
+		"total_alloc_bytes":           retained.TotalAlloc - before.TotalAlloc,
+		"malloc_count":                retained.Mallocs - before.Mallocs,
+		"gc_cycles":                   retained.NumGC - before.NumGC,
 	}
 
 	close(releaseGate)
@@ -205,10 +205,7 @@ func TestResearchNRIAnnotationPublicCallback(t *testing.T) {
 	maxValueBytes := kubernetesAnnotationBudget - len(annotationKey) - 1
 	maxDenseCount := (maxValueBytes + 1) / 2
 	maxDense := denseTokens(maxDenseCount)
-	maxSingle := ""
-	if maxValueBytes > 0 {
-		maxSingle = fmt.Sprintf("%0*s", maxValueBytes, "x")
-	}
+	maxSingle := strings.Repeat("x", len(maxDense))
 	if len(maxSingle) != len(maxDense) {
 		t.Fatalf("control length mismatch: single=%d dense=%d", len(maxSingle), len(maxDense))
 	}
