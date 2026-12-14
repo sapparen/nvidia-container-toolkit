@@ -1,0 +1,46 @@
+name: KM1 upstream main snapshot 2026-12-14
+
+on:
+  push:
+    branches:
+      - research/km1-chmod-symlink-v1.20.2-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout NVIDIA upstream main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: NVIDIA/nvidia-container-toolkit
+          ref: main
+          fetch-depth: 1
+
+      - name: Create exact source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          commit=$(git rev-parse HEAD)
+          mkdir -p "$RUNNER_TEMP/source"
+          git archive --format=tar --prefix=nvidia-container-toolkit-main/ HEAD \
+            > "$RUNNER_TEMP/source/nvidia-container-toolkit-main.tar"
+          printf '%s\n' "$commit" > "$RUNNER_TEMP/source/UPSTREAM_MAIN_COMMIT"
+          tar --append --file="$RUNNER_TEMP/source/nvidia-container-toolkit-main.tar" \
+            -C "$RUNNER_TEMP/source" UPSTREAM_MAIN_COMMIT
+          gzip -9 "$RUNNER_TEMP/source/nvidia-container-toolkit-main.tar"
+          sha256sum "$RUNNER_TEMP/source/nvidia-container-toolkit-main.tar.gz" \
+            | tee "$RUNNER_TEMP/source/nvidia-container-toolkit-main.tar.gz.sha256"
+          echo "UPSTREAM_MAIN_COMMIT=$commit"
+
+      - name: Upload source snapshot
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nvidia-container-toolkit-upstream-main-20261214
+          path: |
+            ${{ runner.temp }}/source/nvidia-container-toolkit-main.tar.gz
+            ${{ runner.temp }}/source/nvidia-container-toolkit-main.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 1
