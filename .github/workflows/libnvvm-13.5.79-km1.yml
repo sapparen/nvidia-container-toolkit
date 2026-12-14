@@ -27,8 +27,14 @@ jobs:
           end = src.index('\n          PY\n', start)
           body = src[start:end]
           lines = [line[10:] if line.startswith('          ') else line for line in body.splitlines()]
+          text = '\n'.join(lines) + '\n'
+          old = '(ROOT / (cmd[0] + "-" + cmd[1].replace("-", "") + ".txt")).write_text(cp.stdout + cp.stderr)'
+          new = '(ROOT / ("identity-" + hashlib.sha256("\\0".join(cmd).encode()).hexdigest()[:12] + ".txt")).write_text(cp.stdout + cp.stderr)'
+          if old not in text:
+              raise SystemExit('expected identity filename line not found')
+          text = text.replace(old, new)
           out = Path(os.environ['ROOT']) / 'lab.py'
-          out.write_text('\n'.join(lines) + '\n')
+          out.write_text(text)
           print(out)
           PY
           sha256sum "$ROOT/lab.py" | tee "$ROOT/lab.py.sha256"
