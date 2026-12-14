@@ -25,11 +25,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "$RELEASE_COMMIT"
+          git merge-base --is-ancestor "$RELEASE_COMMIT" HEAD
+          changed_files="$(git diff --name-only "$RELEASE_COMMIT"..HEAD)"
+          unexpected="$(printf '%s\n' "$changed_files" | grep -Ev '^(\.github/workflows/research-cdi-v1202\.yml|internal/modifier/imex_authorization_research_test\.go)$' || true)"
+          test -z "$unexpected"
           {
             echo "workflow_head=$(git rev-parse HEAD)"
-            echo "release_parent=$(git rev-parse HEAD^)"
+            echo "release_commit=$RELEASE_COMMIT"
             echo "release_tag=$(git describe --tags --exact-match "$RELEASE_COMMIT")"
+            echo "research_changed_files:"
+            printf '%s\n' "$changed_files"
             git show -s --format='release_subject=%s%nrelease_author_date=%aI%nrelease_committer_date=%cI' "$RELEASE_COMMIT"
           } | tee release-proof.txt
 
@@ -39,11 +44,19 @@ jobs:
           go-version: '1.26.0'
           cache: true
 
-      - name: Run focused released-source tests
+      - name: Run IMEX authorization research test
         shell: bash
         run: |
           set -o pipefail
           go version | tee go-version.txt
+          go test -count=1 -v ./internal/modifier \
+            -run 'TestResearch(UnprivilegedImageIMEXJITCDIInjection|IgnoreIMEXFeatureBlocksImageRequest)$' \
+            2>&1 | tee imex-authorization-test.log
+
+      - name: Run focused released-source tests
+        shell: bash
+        run: |
+          set -o pipefail
           go test -count=1 -timeout=30m \
             ./cmd/nvidia-cdi-hook/... \
             ./pkg/nvcdi/... \
@@ -83,6 +96,7 @@ jobs:
           path: |
             release-proof.txt
             go-version.txt
+            imex-authorization-test.log
             focused-go-test.log
             privileged-path-audit.txt
             nvidia-container-toolkit-v1.20.2-source.tar.gz
