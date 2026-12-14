@@ -1,0 +1,71 @@
+name: Apply SHA-bound Nsight matrix correction
+
+on:
+  push:
+    branches:
+      - research/nsys-workflow-lint-20261214T164900Z
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET_REF: research/nsys-2026.5.2-browser-matrix-20261214T164500Z
+      TARGET_PATH: .github/workflows/nsys-browser-family-matrix-20261214.yml
+      EXPECTED_BLOB_SHA: 4f04fb5a23442798589945ddc61d9a1693c53170
+    steps:
+      - name: Verify exact source and remove only duplicate env key
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p patch
+          gh api \
+            -H 'Accept: application/vnd.github+json' \
+            "repos/$GITHUB_REPOSITORY/contents/$TARGET_PATH?ref=$TARGET_REF" \
+            > patch/source.json
+          current_sha=$(jq -r '.sha' patch/source.json)
+          test "$current_sha" = "$EXPECTED_BLOB_SHA"
+          jq -r '.content' patch/source.json | tr -d '\n' | base64 -d > patch/original.yml
+          python - <<'PY'
+          from pathlib import Path
+          source = Path('patch/original.yml').read_text(encoding='utf-8')
+          needle = "          no_proxy: '127.0.0.1,localhost,attacker.invalid,protected.invalid,evil.invalid'\n"
+          count = source.count(needle)
+          if count != 1:
+              raise SystemExit(f'expected exactly one lowercase duplicate; found {count}')
+          corrected = source.replace(needle, '')
+          if corrected.count('NO_PROXY:') != 1 or corrected.count('no_proxy:') != 0:
+              raise SystemExit('unexpected env-key state after correction')
+          Path('patch/corrected.yml').write_text(corrected, encoding='utf-8')
+          PY
+          diff -u patch/original.yml patch/corrected.yml | tee patch/ONLY_CHANGE.diff || test ${PIPESTATUS[0]} -eq 1
+          corrected_sha=$(printf 'blob %s\0' "$(wc -c < patch/corrected.yml)" | cat - patch/corrected.yml | sha1sum | awk '{print $1}')
+          test "$corrected_sha" = '5ec22332559d4ffe3fa7469276d16f914c9eef2c'
+          encoded=$(base64 -w0 patch/corrected.yml)
+          jq -n \
+            --arg message 'research: remove duplicate case-insensitive proxy env key' \
+            --arg content "$encoded" \
+            --arg sha "$current_sha" \
+            --arg branch "$TARGET_REF" \
+            '{message:$message,content:$content,sha:$sha,branch:$branch}' \
+            > patch/request.json
+          gh api --method PUT \
+            -H 'Accept: application/vnd.github+json' \
+            "repos/$GITHUB_REPOSITORY/contents/$TARGET_PATH" \
+            --input patch/request.json \
+            > patch/response.json
+          jq '{commit_sha:.commit.sha,content_sha:.content.sha,path:.content.path}' patch/response.json | tee patch/RESULT.json
+          test "$(jq -r '.content.sha' patch/response.json)" = '5ec22332559d4ffe3fa7469276d16f914c9eef2c'
+
+      - name: Upload correction proof
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsys-browser-matrix-one-line-correction
+          path: patch/
+          if-no-files-found: error
+          retention-days: 1
