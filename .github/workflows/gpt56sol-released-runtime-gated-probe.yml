@@ -1,0 +1,268 @@
+name: GPT56SOL released NVIDIA runtime gated-device probe
+
+on:
+  push:
+    branches:
+      - gpt56sol-released-runtime-gated-probe-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  released-runtime-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Download and identify released v1.20.2 packages
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          OUT="$RUNNER_TEMP/released-runtime-evidence"
+          ROOT="$RUNNER_TEMP/released-root"
+          WORK="$RUNNER_TEMP/released-runtime-work"
+          mkdir -p "$OUT" "$ROOT" "$WORK/empty-cdi"
+          BASE='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64'
+          curl --fail --location --retry 4 --retry-all-errors \
+            "$BASE/nvidia-container-toolkit-base_1.20.2-1_amd64.deb" \
+            -o "$WORK/base.deb"
+          curl --fail --location --retry 4 --retry-all-errors \
+            "$BASE/nvidia-container-toolkit_1.20.2-1_amd64.deb" \
+            -o "$WORK/toolkit.deb"
+          sha256sum "$WORK/base.deb" "$WORK/toolkit.deb" | tee "$OUT/package-sha256.txt"
+          grep -q '^479fec58540595e9873839c9518373b26a54b1fb51b0153a261fa29357ea9fee ' "$OUT/package-sha256.txt"
+          grep -q '^878e61683f3a31f47892308dcbe2938ffd79bbedfaf2c89899e0b5c4a67d8c73 ' "$OUT/package-sha256.txt"
+          sudo dpkg-deb -x "$WORK/base.deb" "$ROOT"
+          sudo dpkg-deb -x "$WORK/toolkit.deb" "$ROOT"
+          sudo chmod 0755 "$ROOT"
+          sudo chown -R "$(id -u):$(id -g)" "$ROOT"
+          "$ROOT/usr/bin/nvidia-container-runtime" --version > "$OUT/runtime-version.txt" 2>&1 || true
+          "$ROOT/usr/bin/nvidia-ctk" --version > "$OUT/ctk-version.txt" 2>&1 || true
+          sha256sum "$ROOT/usr/bin/nvidia-container-runtime" "$ROOT/usr/bin/nvidia-ctk" \
+            "$ROOT/usr/bin/nvidia-cdi-hook" > "$OUT/binary-sha256.txt"
+          {
+            date -u +'%Y-%m-%dT%H:%M:%SZ'
+            uname -a
+            id
+            cat /etc/os-release
+          } > "$OUT/runner.txt"
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+          echo "ROOT=$ROOT" >> "$GITHUB_ENV"
+          echo "WORK=$WORK" >> "$GITHUB_ENV"
+
+      - name: Build isolated low-level-runtime capture harness
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cat > "$WORK/capture-runc" <<'SH'
+          #!/usr/bin/env bash
+          set -Eeuo pipefail
+          bundle=''
+          prev=''
+          printf '%q ' "$@" > "${CAPTURE_PATH}.argv"
+          printf '\n' >> "${CAPTURE_PATH}.argv"
+          for arg in "$@"; do
+            case "$prev" in
+              --bundle|-bundle|-b) bundle="$arg" ;;
+            esac
+            case "$arg" in
+              --bundle=*|-bundle=*|-b=*) bundle="${arg#*=}" ;;
+            esac
+            prev="$arg"
+          done
+          test -n "$bundle"
+          cp "$bundle/config.json" "$CAPTURE_PATH"
+          exit 0
+          SH
+          chmod 0755 "$WORK/capture-runc"
+
+          write_config() {
+            local target="$1" accept="$2"
+            cat > "$target" <<EOF
+          disable-require = false
+          accept-nvidia-visible-devices-envvar-when-unprivileged = $accept
+          accept-nvidia-visible-devices-as-volume-mounts = false
+          supported-driver-capabilities = "compat32,compute,display,graphics,ngx,utility,video"
+
+          [nvidia-container-cli]
+          root = "/"
+          load-kmods = false
+          ldconfig = "@/sbin/ldconfig"
+
+          [nvidia-ctk]
+          path = "$ROOT/usr/bin/nvidia-ctk"
+
+          [nvidia-container-runtime]
+          debug = "$OUT/runtime-$accept.log"
+          log-level = "trace"
+          mode = "jit-cdi"
+          runtimes = ["$WORK/capture-runc"]
+
+          [nvidia-container-runtime.modes.csv]
+          mount-spec-path = "$WORK/missing-csv"
+
+          [nvidia-container-runtime.modes.cdi]
+          default-kind = "nvidia.com/gpu"
+          annotation-prefixes = ["cdi.k8s.io/"]
+          spec-dirs = ["$WORK/empty-cdi"]
+
+          [nvidia-container-runtime-hook]
+          path = "$ROOT/usr/bin/nvidia-container-runtime-hook"
+          skip-mode-detection = false
+          EOF
+          }
+          write_config "$WORK/config-accept.toml" true
+          write_config "$WORK/config-reject.toml" false
+          cp "$WORK/config-accept.toml" "$OUT/"
+          cp "$WORK/config-reject.toml" "$OUT/"
+          cp "$WORK/capture-runc" "$OUT/"
+
+      - name: Create ephemeral fake device surface
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo mkdir -p /dev/infiniband /run/udev/data
+          for path in \
+            /dev/gdrdrv \
+            /dev/nvidia-fs0 \
+            /dev/infiniband/rdma_cm \
+            /dev/infiniband/uverbs0 \
+            /dev/nvidia-nvswitch0 \
+            /dev/nvidia-nvswitchctl; do
+            if [[ -e "$path" ]]; then
+              echo "preexisting:$path" >> "$OUT/preexisting.txt"
+            else
+              sudo mknod "$path" c 1 3
+              echo "$path" >> "$WORK/created-device-paths.txt"
+            fi
+            sudo chmod 0666 "$path"
+          done
+          if [[ -e /etc/cufile.json ]]; then
+            sudo cp -a /etc/cufile.json "$WORK/cufile.json.backup"
+          else
+            echo /etc/cufile.json > "$WORK/created-regular-paths.txt"
+          fi
+          printf '{}\n' | sudo tee /etc/cufile.json >/dev/null
+          printf 'E:ID_FAKE=1\n' | sudo tee /run/udev/data/c1:3 >/dev/null
+          find /dev -maxdepth 2 \( -name 'gdrdrv' -o -name 'nvidia-fs0' -o -name 'rdma_cm' -o -name 'uverbs0' -o -name 'nvidia-nvswitch*' \) \
+            -printf '%M %u:%g %t:%T %p\n' | sort > "$OUT/fake-device-surface.txt"
+
+      - name: Run released runtime with positive and causal controls
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          run_case() {
+            local name="$1" visible="$2" feature="$3" config="$4"
+            local bundle="$WORK/bundle-$name"
+            mkdir -p "$bundle/rootfs"
+            jq -n \
+              --arg visible "$visible" \
+              --arg feature "$feature" \
+              '{
+                ociVersion:"1.0.2",
+                process:{
+                  terminal:false,
+                  user:{uid:1000,gid:1000},
+                  args:["/bin/true"],
+                  env:(["PATH=/usr/bin:/bin"]
+                    + (if $visible == "__UNSET__" then [] else ["NVIDIA_VISIBLE_DEVICES=" + $visible] end)
+                    + (if $feature == "__UNSET__" then [] else [$feature] end)),
+                  cwd:"/",
+                  noNewPrivileges:true
+                },
+                root:{path:"rootfs",readonly:true},
+                hostname:"nvct-probe",
+                mounts:[],
+                linux:{resources:{},namespaces:[]}
+              }' > "$bundle/config.json"
+            cp "$bundle/config.json" "$OUT/$name.before.json"
+            set +e
+            sudo -E env \
+              NVIDIA_CTK_CONFIG_FILE_PATH="$config" \
+              CAPTURE_PATH="$OUT/$name.after.json" \
+              "$ROOT/usr/bin/nvidia-container-runtime" \
+              create --bundle "$bundle" "$name" \
+              > "$OUT/$name.stdout.txt" 2> "$OUT/$name.stderr.txt"
+            rc=$?
+            set -e
+            printf '%s\n' "$rc" > "$OUT/$name.rc"
+            test "$rc" -eq 0
+            test -s "$OUT/$name.after.json"
+            diff -u "$OUT/$name.before.json" "$OUT/$name.after.json" \
+              > "$OUT/$name.diff" || true
+          }
+
+          run_case gdrcopy-none none NVIDIA_GDRCOPY=enabled "$WORK/config-accept.toml"
+          run_case gds-none none NVIDIA_GDS=enabled "$WORK/config-accept.toml"
+          run_case mofed-none none NVIDIA_MOFED=enabled "$WORK/config-accept.toml"
+          run_case nvswitch-none none NVIDIA_NVSWITCH=enabled "$WORK/config-accept.toml"
+          run_case feature-absent-none none __UNSET__ "$WORK/config-accept.toml"
+          run_case gdrcopy-void void NVIDIA_GDRCOPY=enabled "$WORK/config-accept.toml"
+          run_case gdrcopy-policy-reject none NVIDIA_GDRCOPY=enabled "$WORK/config-reject.toml"
+
+          grep -q '"path": "/dev/gdrdrv"' "$OUT/gdrcopy-none.after.json"
+          grep -q '"path": "/dev/nvidia-fs0"' "$OUT/gds-none.after.json"
+          grep -q '"destination": "/run/udev"' "$OUT/gds-none.after.json"
+          grep -q '"destination": "/etc/cufile.json"' "$OUT/gds-none.after.json"
+          grep -q '"path": "/dev/infiniband/rdma_cm"' "$OUT/mofed-none.after.json"
+          grep -q '"path": "/dev/infiniband/uverbs0"' "$OUT/mofed-none.after.json"
+          grep -q '"path": "/dev/nvidia-nvswitch0"' "$OUT/nvswitch-none.after.json"
+          grep -q '"path": "/dev/nvidia-nvswitchctl"' "$OUT/nvswitch-none.after.json"
+
+          for negative in feature-absent-none gdrcopy-void gdrcopy-policy-reject; do
+            if grep -q '"path": "/dev/gdrdrv"' "$OUT/$negative.after.json"; then
+              echo "unexpected device injection in $negative" >&2
+              exit 1
+            fi
+          done
+
+          jq -n \
+            --arg version "1.20.2" \
+            --arg commit "adbd28c39b60f8eb7e03115b5ac61e58703f0ce7" \
+            --argjson positive true \
+            --argjson negative true \
+            '{
+              product_version:$version,
+              source_commit:$commit,
+              execution:"official released nvidia-container-runtime binary with captured OCI handoff",
+              workload_process_uid:1000,
+              visible_devices:"none",
+              positive_modes:["gdrcopy","gds","mofed","nvswitch"],
+              positive_controls_passed:$positive,
+              causal_controls_passed:$negative,
+              limits:[
+                "Ephemeral fake character devices were used; no real NVIDIA, RDMA, GDS, or NVSwitch hardware was opened.",
+                "This proves released-product OCI injection mechanics, not cross-tenant authorization bypass or concrete hardware impact."
+              ]
+            }' > "$OUT/RESULT.json"
+
+      - name: Create integrity manifest
+        if: always()
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cd "$OUT"
+          find . -type f ! -name MANIFEST.sha256 -print0 | sort -z | xargs -0 sha256sum > MANIFEST.sha256
+
+      - name: Remove ephemeral fake device surface
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          if [[ -f "$WORK/created-device-paths.txt" ]]; then
+            while IFS= read -r p; do sudo rm -f -- "$p"; done < "$WORK/created-device-paths.txt"
+          fi
+          if [[ -f "$WORK/cufile.json.backup" ]]; then
+            sudo cp -a "$WORK/cufile.json.backup" /etc/cufile.json
+          elif [[ -f "$WORK/created-regular-paths.txt" ]]; then
+            sudo rm -f /etc/cufile.json
+          fi
+          sudo rm -f /run/udev/data/c1:3
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvidia-ctk-1.20.2-released-runtime-gated-probe
+          path: ${{ runner.temp }}/released-runtime-evidence
+          if-no-files-found: error
+          retention-days: 7
