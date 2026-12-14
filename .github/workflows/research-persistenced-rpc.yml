@@ -104,7 +104,6 @@ jobs:
 
           cat > /tmp/nvpd_rpc_client.c <<'EOF'
           #define _GNU_SOURCE
-          #include <errno.h>
           #include <rpc/rpc.h>
           #include <stdio.h>
           #include <stdlib.h>
@@ -114,6 +113,24 @@ jobs:
           #include <sys/un.h>
           #include <unistd.h>
           #include "nvpd_rpc.h"
+
+          static NvPdStatus *call_set_persistence_mode_only(SetPersistenceModeArgs *args,
+                                                            CLIENT *client) {
+              static NvPdStatus result;
+              struct timeval timeout = {25, 0};
+              enum clnt_stat rpc_status;
+
+              memset(&result, 0, sizeof(result));
+              rpc_status = clnt_call(client,
+                                     nvPdSetPersistenceModeOnly,
+                                     (xdrproc_t)xdr_SetPersistenceModeArgs,
+                                     (caddr_t)args,
+                                     (xdrproc_t)xdr_NvPdStatus,
+                                     (caddr_t)&result,
+                                     timeout);
+              if (rpc_status != RPC_SUCCESS) return NULL;
+              return &result;
+          }
 
           int main(int argc, char **argv) {
               struct sockaddr_un address;
@@ -148,9 +165,9 @@ jobs:
               args.device.function = 0;
               args.mode = enable ? NV_PERSISTENCE_MODE_ENABLED : NV_PERSISTENCE_MODE_DISABLED;
 
-              status = nvpdsetpersistencemodeonly_2(&args, client);
+              status = call_set_persistence_mode_only(&args, client);
               if (status == NULL) {
-                  clnt_perror(client, "nvpdsetpersistencemodeonly_2");
+                  clnt_perror(client, "nvPdSetPersistenceModeOnly");
                   clnt_destroy(client);
                   return 67;
               }
@@ -172,7 +189,7 @@ jobs:
           gcc -Wall -Wextra -Werror \
               -I"$SRC" -I/usr/include/tirpc \
               -o /tmp/nvpd-rpc-client \
-              /tmp/nvpd_rpc_client.c "$SRC/nvpd_rpc_clnt.c" "$SRC/nvpd_rpc_xdr.c" \
+              /tmp/nvpd_rpc_client.c "$SRC/nvpd_rpc_xdr.c" \
               -ltirpc
 
           sudo rm -rf /run/nvidia-persistenced /var/run/nvidia-persistenced
