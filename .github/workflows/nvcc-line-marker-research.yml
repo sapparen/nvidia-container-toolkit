@@ -14,7 +14,7 @@ permissions:
 jobs:
   research:
     runs-on: ubuntu-22.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Install tracing dependency
         run: |
@@ -22,12 +22,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends strace
 
-      - name: Acquire and verify exact NVIDIA NVCC wheel
+      - name: Acquire and verify exact CUDA 13.5 Update 1 compiler components
         shell: bash
         run: |
           set -euo pipefail
           ROOT="$RUNNER_TEMP/nvcc-line-marker"
           EVIDENCE="$GITHUB_WORKSPACE/evidence/nvcc-line-marker"
+          rm -rf "$ROOT" "$EVIDENCE"
           mkdir -p "$ROOT/wheelhouse" "$ROOT/toolkit" "$EVIDENCE/provenance"
 
           python3 -m pip download \
@@ -36,43 +37,82 @@ jobs:
             --only-binary=:all: \
             --dest "$ROOT/wheelhouse" \
             'nvidia-cuda-nvcc==13.5.79' \
+            'nvidia-nvvm==13.5.79' \
+            'nvidia-cuda-runtime==13.5.76' \
+            'nvidia-cuda-crt==13.5.79' \
+            'nvidia-cuda-cccl==13.3.5.0.6' \
             2>&1 | tee "$EVIDENCE/provenance/pip-download.log"
 
-          WHEEL="$(find "$ROOT/wheelhouse" -maxdepth 1 -type f -name '*.whl' -print -quit)"
-          test -n "$WHEEL"
-          sha256sum "$WHEEL" | tee "$EVIDENCE/provenance/wheel.sha256"
-          EXPECTED_WHEEL_SHA='076e24caf034a5d4ccb55246047f60aa2ed66cd3af374b82b3fc5a6247ddf3ad'
-          ACTUAL_WHEEL_SHA="$(sha256sum "$WHEEL" | awk '{print $1}')"
-          printf 'expected=%s\nactual=%s\n' "$EXPECTED_WHEEL_SHA" "$ACTUAL_WHEEL_SHA" \
-            | tee "$EVIDENCE/provenance/wheel-integrity.txt"
-          if [[ "$ACTUAL_WHEEL_SHA" != "$EXPECTED_WHEEL_SHA" ]]; then
-            echo 'STOP: exact wheel SHA-256 mismatch' | tee "$EVIDENCE/STOP_PROVENANCE_MISMATCH"
-            exit 0
-          fi
+          NVCC_WHEEL="$(find "$ROOT/wheelhouse" -maxdepth 1 -type f -name 'nvidia_cuda_nvcc-13.5.79-*.whl' -print -quit)"
+          NVVM_WHEEL="$(find "$ROOT/wheelhouse" -maxdepth 1 -type f -name 'nvidia_nvvm-13.5.79-*.whl' -print -quit)"
+          RUNTIME_WHEEL="$(find "$ROOT/wheelhouse" -maxdepth 1 -type f -name 'nvidia_cuda_runtime-13.5.76-*.whl' -print -quit)"
+          CRT_WHEEL="$(find "$ROOT/wheelhouse" -maxdepth 1 -type f -name 'nvidia_cuda_crt-13.5.79-*.whl' -print -quit)"
+          CCCL_WHEEL="$(find "$ROOT/wheelhouse" -maxdepth 1 -type f -name 'nvidia_cuda_cccl-13.3.5.0.6-*.whl' -print -quit)"
+          for wheel in "$NVCC_WHEEL" "$NVVM_WHEEL" "$RUNTIME_WHEEL" "$CRT_WHEEL" "$CCCL_WHEEL"; do
+            test -n "$wheel"
+          done
+
+          sha256sum "$ROOT"/wheelhouse/*.whl | sort \
+            | tee "$EVIDENCE/provenance/all-wheels.sha256"
+
+          check_hash() {
+            local label="$1"
+            local file="$2"
+            local expected="$3"
+            local actual
+            actual="$(sha256sum "$file" | awk '{print $1}')"
+            printf 'label=%s\nfile=%s\nexpected=%s\nactual=%s\n' \
+              "$label" "$(basename "$file")" "$expected" "$actual" \
+              | tee "$EVIDENCE/provenance/${label}-integrity.txt"
+            if [[ "$actual" != "$expected" ]]; then
+              echo "STOP: ${label} wheel SHA-256 mismatch" \
+                | tee "$EVIDENCE/STOP_${label^^}_PROVENANCE_MISMATCH"
+              return 1
+            fi
+          }
+
+          check_hash nvcc "$NVCC_WHEEL" \
+            '076e24caf034a5d4ccb55246047f60aa2ed66cd3af374b82b3fc5a6247ddf3ad' || exit 0
+          check_hash runtime "$RUNTIME_WHEEL" \
+            '9b23c3a1cfd00e47ab730c5f74c5ae75521feb803bf4e65b7870e8b6bbff5f13' || exit 0
+          check_hash cccl "$CCCL_WHEEL" \
+            'd5230098fa2df5021e1a00c0c4eee41797671a91119d31e892463e5ccf3ee326' || exit 0
 
           python3 -m pip install \
             --disable-pip-version-check \
             --no-deps \
             --target "$ROOT/toolkit" \
-            "$WHEEL" \
+            "$NVCC_WHEEL" "$NVVM_WHEEL" "$RUNTIME_WHEEL" "$CRT_WHEEL" "$CCCL_WHEEL" \
             2>&1 | tee "$EVIDENCE/provenance/pip-install.log"
 
-          find "$ROOT/toolkit" -maxdepth 8 -type f -printf '%P\n' | sort \
+          find "$ROOT/toolkit" -maxdepth 10 -type f -printf '%P\n' | sort \
             > "$EVIDENCE/provenance/installed-files.txt"
-          NVCC="$(find "$ROOT/toolkit" -type f -name nvcc -print -quit)"
-          if [[ -z "$NVCC" ]]; then
-            echo 'STOP: nvcc binary not present in exact wheel' | tee "$EVIDENCE/STOP_NVCC_NOT_FOUND"
-            exit 0
-          fi
-          chmod +x "$NVCC"
+
+          NVCC="$(find "$ROOT/toolkit" -type f -path '*/nvidia/cu13/bin/nvcc' -print -quit)"
+          CICC="$(find "$ROOT/toolkit" -type f -path '*/nvidia/cu13/nvvm/bin/cicc' -print -quit)"
+          CUDA_RUNTIME_HEADER="$(find "$ROOT/toolkit" -type f -path '*/nvidia/cu13/include/cuda_runtime.h' -print -quit)"
+          for required in "$NVCC" "$CICC" "$CUDA_RUNTIME_HEADER"; do
+            if [[ -z "$required" ]]; then
+              echo 'STOP: required exact compiler component is absent' \
+                | tee "$EVIDENCE/STOP_REQUIRED_COMPONENT_ABSENT"
+              exit 0
+            fi
+          done
+
+          chmod +x "$NVCC" "$CICC"
           printf '%s\n' "$NVCC" > "$EVIDENCE/provenance/nvcc.path"
-          sha256sum "$NVCC" | tee "$EVIDENCE/provenance/nvcc.sha256"
+          printf '%s\n' "$CICC" > "$EVIDENCE/provenance/cicc.path"
+          printf '%s\n' "$CUDA_RUNTIME_HEADER" > "$EVIDENCE/provenance/cuda-runtime-header.path"
+          sha256sum "$NVCC" "$CICC" "$CUDA_RUNTIME_HEADER" \
+            | tee "$EVIDENCE/provenance/compiler-components.sha256"
+
           EXPECTED_NVCC_SHA='35e3aa5f0022e69178804512d06256a5462321d57992655bac1f1d7f6af9008c'
           ACTUAL_NVCC_SHA="$(sha256sum "$NVCC" | awk '{print $1}')"
           printf 'expected=%s\nactual=%s\n' "$EXPECTED_NVCC_SHA" "$ACTUAL_NVCC_SHA" \
-            | tee "$EVIDENCE/provenance/nvcc-integrity.txt"
+            | tee "$EVIDENCE/provenance/nvcc-binary-integrity.txt"
           if [[ "$ACTUAL_NVCC_SHA" != "$EXPECTED_NVCC_SHA" ]]; then
-            echo 'STOP: exact nvcc SHA-256 mismatch' | tee "$EVIDENCE/STOP_NVCC_HASH_MISMATCH"
+            echo 'STOP: exact nvcc binary SHA-256 mismatch' \
+              | tee "$EVIDENCE/STOP_NVCC_BINARY_HASH_MISMATCH"
             exit 0
           fi
 
@@ -130,6 +170,8 @@ jobs:
             cp -a keep/. "$EVIDENCE/keep/${variant}/" 2>/dev/null || true
             if [[ -f "out/${variant}.ptx" ]]; then
               cp "out/${variant}.ptx" "$EVIDENCE/compiler-output/${variant}.ptx"
+              sha256sum "out/${variant}.ptx" \
+                > "$EVIDENCE/compiler-output/${variant}.ptx.sha256"
             fi
           }
 
@@ -151,11 +193,28 @@ jobs:
           grep -E 'openat2?\(' "$EVIDENCE"/traces/response* 2>/dev/null \
             | grep 'sentinel.rsp' > "$EVIDENCE/response-sentinel-opens.txt" || true
 
+          for variant in benign optf response; do
+            grep 'execve(' "$EVIDENCE"/traces/${variant}* 2>/dev/null \
+              | grep '/cicc' > "$EVIDENCE/compiler-output/${variant}-cicc-execve.txt" || true
+            grep -RIn --binary-files=without-match -E \
+              'logical\.cu|-optf=sentinel|@sentinel\.rsp' \
+              "$EVIDENCE/keep/${variant}" "$EVIDENCE/compiler-output/${variant}.ptx" \
+              > "$EVIDENCE/compiler-output/${variant}-marker-metadata.txt" 2>/dev/null || true
+          done
+
           {
             echo "NVCC_VERSION=$(tr '\n' ' ' < "$EVIDENCE/provenance/nvcc-version.txt")"
             for variant in benign optf response; do
-              echo "${variant^^}_RC=$(cat "$EVIDENCE/compiler-output/${variant}.rc")"
-              echo "${variant^^}_TRACE_FILES=$(find "$EVIDENCE/traces" -type f -name "${variant}*" | wc -l)"
+              upper="${variant^^}"
+              echo "${upper}_RC=$(cat "$EVIDENCE/compiler-output/${variant}.rc")"
+              echo "${upper}_TRACE_FILES=$(find "$EVIDENCE/traces" -type f -name "${variant}*" | wc -l)"
+              echo "${upper}_CICC_EXEC_COUNT=$(wc -l < "$EVIDENCE/compiler-output/${variant}-cicc-execve.txt")"
+              if [[ -f "$EVIDENCE/compiler-output/${variant}.ptx" ]]; then
+                echo "${upper}_PTX_PRESENT=1"
+              else
+                echo "${upper}_PTX_PRESENT=0"
+              fi
+              echo "${upper}_MARKER_METADATA_COUNT=$(wc -l < "$EVIDENCE/compiler-output/${variant}-marker-metadata.txt")"
             done
             echo "OPTF_EXECVE_MARKER_COUNT=$(wc -l < "$EVIDENCE/optf-execve-marker.txt")"
             echo "RESPONSE_EXECVE_MARKER_COUNT=$(wc -l < "$EVIDENCE/response-execve-marker.txt")"
@@ -163,8 +222,8 @@ jobs:
             echo "RESPONSE_SENTINEL_OPEN_COUNT=$(wc -l < "$EVIDENCE/response-sentinel-opens.txt")"
           } | tee "$EVIDENCE/decision-summary.txt"
 
-          find "$EVIDENCE" -type f -print0 | sort -z | xargs -0 sha256sum \
-            > "$EVIDENCE/manifest.sha256"
+          find "$EVIDENCE" -type f ! -name manifest.sha256 -print0 \
+            | sort -z | xargs -0 sha256sum > "$EVIDENCE/manifest.sha256"
 
       - name: Upload bounded research evidence
         if: always()
