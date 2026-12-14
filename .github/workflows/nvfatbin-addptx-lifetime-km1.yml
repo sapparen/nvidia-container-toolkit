@@ -23,6 +23,10 @@ jobs:
     timeout-minutes: 45
     env:
       EXPECTED_PACKAGE_VERSION: "13.5.76"
+      EXPECTED_WHEEL_SHA256: fa81da8d9eff0ecc2823a4b485824a44fed69767cfd31909aaa2719b2621ac66
+      EXPECTED_LIB_SHA256: de06fcbf6ab9b5a905a7948fb6dfa7cf9b7644c341a4f95cb61fe05aa28fd835
+      EXPECTED_BUILD_ID: 1177703ec5b4f23e245b98c7018cb3f5e49c4201
+      EXPECTED_HEADER_SHA256: 9c59e4ed27b9f9ed87cbcf0b34a7c25fe53c5e360f42ed7895511e1159826799
       EXPECTED_HARNESS_SHA256: d82a6e97df22dc29de01aaa0512e6093554d070dc0824389c6f65a4203f9894c
       HARNESS_B64: research/nvfatbin_addptx_lifetime_km1/harness.py.gz.b64
       HARNESS_PATH: /tmp/nvfatbin-addptx-lifetime-km1.py
@@ -65,6 +69,7 @@ jobs:
           test -n "$WHEEL"
           WHEEL_SHA="$(sha256sum "$WHEEL" | awk '{print $1}')"
           printf 'wheel=%s\nwheel_sha256=%s\n' "$WHEEL" "$WHEEL_SHA"
+          test "$WHEEL_SHA" = "$EXPECTED_WHEEL_SHA256"
           python -m pip install --no-deps "$WHEEL"
           {
             echo "NVFATBIN_WHEEL=$WHEEL"
@@ -112,6 +117,9 @@ jobs:
           else
             HEADER_SHA="NOT_PRESENT_IN_WHEEL"
           fi
+          test "$LIB_SHA" = "$EXPECTED_LIB_SHA256"
+          test "$BUILD_ID" = "$EXPECTED_BUILD_ID"
+          test "$HEADER_SHA" = "$EXPECTED_HEADER_SHA256"
           {
             echo "LIBNVFATBIN_PATH=$LIB"
             echo "NVFATBIN_PACKAGE_VERSION=$PACKAGE_VERSION"
