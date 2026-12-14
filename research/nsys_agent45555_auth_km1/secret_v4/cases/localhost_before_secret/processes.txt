@@ -1,0 +1,165 @@
+    PID    PPID  EUID  EGID STAT COMMAND
+      2       0     0     0 S    [kthreadd]
+      3       2     0     0 S     \_ [pool_workqueue_release]
+      4       2     0     0 I<    \_ [kworker/R-rcu_gp]
+      5       2     0     0 I<    \_ [kworker/R-sync_wq]
+      6       2     0     0 I<    \_ [kworker/R-kvfree_rcu_reclaim]
+      7       2     0     0 I<    \_ [kworker/R-slub_flushwq]
+      8       2     0     0 I<    \_ [kworker/R-netns]
+      9       2     0     0 I     \_ [kworker/0:0-mm_percpu_wq]
+     10       2     0     0 I<    \_ [kworker/0:0H-kblockd]
+     11       2     0     0 I     \_ [kworker/0:1-events]
+     12       2     0     0 I     \_ [kworker/u16:0-events_power_efficient]
+     13       2     0     0 I<    \_ [kworker/R-mm_percpu_wq]
+     14       2     0     0 S     \_ [ksoftirqd/0]
+     15       2     0     0 S<    \_ [pr/ttyS0]
+     16       2     0     0 I     \_ [rcu_sched]
+     17       2     0     0 S     \_ [rcu_exp_par_gp_kthread_worker/0]
+     18       2     0     0 S     \_ [rcu_exp_gp_kthread_worker]
+     19       2     0     0 S     \_ [migration/0]
+     20       2     0     0 S     \_ [kprobe-optimizer]
+     21       2     0     0 S     \_ [idle_inject/0]
+     22       2     0     0 S     \_ [cpuhp/0]
+     23       2     0     0 S     \_ [cpuhp/2]
+     24       2     0     0 S     \_ [idle_inject/2]
+     25       2     0     0 S     \_ [migration/2]
+     26       2     0     0 S     \_ [ksoftirqd/2]
+     27       2     0     0 I     \_ [kworker/2:0-cgroup_free]
+     28       2     0     0 I<    \_ [kworker/2:0H-kblockd]
+     29       2     0     0 S     \_ [cpuhp/1]
+     30       2     0     0 S     \_ [idle_inject/1]
+     31       2     0     0 S     \_ [migration/1]
+     32       2     0     0 S     \_ [ksoftirqd/1]
+     33       2     0     0 I     \_ [kworker/1:0-events]
+     34       2     0     0 I<    \_ [kworker/1:0H-kblockd]
+     35       2     0     0 S     \_ [cpuhp/3]
+     36       2     0     0 S     \_ [idle_inject/3]
+     37       2     0     0 S     \_ [migration/3]
+     38       2     0     0 S     \_ [ksoftirqd/3]
+     39       2     0     0 D     \_ [kworker/3:0+events]
+     40       2     0     0 I<    \_ [kworker/3:0H-kblockd]
+     41       2     0     0 S     \_ [kdevtmpfs]
+     42       2     0     0 I<    \_ [kworker/R-inet_frag_wq]
+     43       2     0     0 I     \_ [rcu_tasks_kthread]
+     44       2     0     0 I     \_ [rcu_tasks_rude_kthread]
+     45       2     0     0 I     \_ [kworker/3:1-cgroup_bpf_destroy]
+     46       2     0     0 S     \_ [kauditd]
+     47       2     0     0 S     \_ [khungtaskd]
+     48       2     0     0 S     \_ [oom_reaper]
+     49       2     0     0 I     \_ [kworker/u16:1-events_power_efficient]
+     50       2     0     0 I<    \_ [kworker/R-writeback]
+     51       2     0     0 I     \_ [kworker/u16:2-events_power_efficient]
+     52       2     0     0 S     \_ [kcompactd0]
+     53       2     0     0 SN    \_ [ksmd]
+     54       2     0     0 SN    \_ [khugepaged]
+     55       2     0     0 I<    \_ [kworker/R-kblockd]
+     56       2     0     0 I<    \_ [kworker/R-blkcg_punt_bio]
+     57       2     0     0 I<    \_ [kworker/R-kintegrityd]
+     58       2     0     0 I     \_ [kworker/2:1-events]
+     59       2     0     0 S     \_ [irq/9-acpi]
+     60       2     0     0 I     \_ [kworker/1:1-events]
+     61       2     0     0 I<    \_ [kworker/R-tpm_dev_wq]
+     62       2     0     0 I<    \_ [kworker/R-ata_sff]
+     63       2     0     0 I<    \_ [kworker/R-md_bitmap]
+     64       2     0     0 I<    \_ [kworker/R-md_llbitmap_io]
+     65       2     0     0 I<    \_ [kworker/R-md_llbitmap_unplug]
+     66       2     0     0 I<    \_ [kworker/R-edac-poller]
+     67       2     0     0 I<    \_ [kworker/R-hv_vmbus_con]
+     68       2     0     0 I<    \_ [kworker/R-hv_vmbus_rescind]
+     69       2     0     0 I<    \_ [kworker/R-hv_pri_chan]
+     70       2     0     0 I<    \_ [kworker/R-hv_sub_chan]
+     71       2     0     0 I<    \_ [kworker/R-devfreq_wq]
+     72       2     0     0 S     \_ [watchdogd]
+     73       2     0     0 I<    \_ [kworker/R-quota_events_unbound]
+     74       2     0     0 S     \_ [kswapd0]
+     75       2     0     0 S     \_ [ecryptfs-kthread]
+     76       2     0     0 I<    \_ [kworker/R-kthrotld]
+     77       2     0     0 I<    \_ [kworker/R-acpi_thermal_pm]
+     78       2     0     0 I<    \_ [kworker/R-nfit]
+     79       2     0     0 S     \_ [scsi_eh_0]
+     80       2     0     0 I<    \_ [kworker/R-nvme-wq]
+     81       2     0     0 I<    \_ [kworker/R-scsi_tmf_0]
+     82       2     0     0 I<    \_ [kworker/R-nvme-reset-wq]
+     83       2     0     0 I<    \_ [kworker/R-nvme-delete-wq]
+     84       2     0     0 I<    \_ [kworker/R-nvme-auth-wq]
+     85       2     0     0 I     \_ [kworker/u16:3-ext4-rsv-conversion]
+     86       2     0     0 I     \_ [kworker/2:2-cgroup_release]
+     87       2     0     0 I     \_ [kworker/0:2-memcg]
+     88       2     0     0 I     \_ [kworker/0:3-cgroup_free]
+     89       2     0     0 I     \_ [kworker/u16:4-flush-259:0]
+     90       2     0     0 I     \_ [kworker/u16:5-flush-259:0]
+     91       2     0     0 I<    \_ [kworker/R-mld]
+     92       2     0     0 I     \_ [kworker/u16:6-events_power_efficient]
+     93       2     0     0 I     \_ [kworker/u16:7-ext4-rsv-conversion]
+     94       2     0     0 I<    \_ [kworker/R-ipv6_addrconf]
+     95       2     0     0 I<    \_ [kworker/R-kstrp]
+     96       2     0     0 S     \_ [hv_balloon]
+     98       2     0     0 I<    \_ [kworker/u17:0]
+    109       2     0     0 I<    \_ [kworker/R-charger_manager]
+    110       2     0     0 S     \_ [jbd2/nvme0n1p1-8]
+    111       2     0     0 I<    \_ [kworker/R-ext4-rsv-conversion]
+    140       2     0     0 I<    \_ [kworker/1:1H-kblockd]
+    177       2     0     0 I     \_ [kworker/1:2-events]
+    184       2     0     0 I<    \_ [kworker/0:1H-kblockd]
+    185       2     0     0 I<    \_ [kworker/R-kmpathd]
+    186       2     0     0 I<    \_ [kworker/R-kmpath_handlerd]
+    187       2     0     0 I     \_ [kworker/3:2-events]
+    205       2     0     0 I     \_ [kworker/0:4-events]
+    233       2     0     0 I<    \_ [kworker/3:1H-kblockd]
+    301       2     0     0 S     \_ [card1-crtc0]
+    334       2     0     0 I<    \_ [kworker/R-mana_per_port_queue_reset_wq]
+    337       2     0     0 I     \_ [kworker/3:3-cgroup_free]
+    338       2     0     0 I<    \_ [kworker/R-ib-comp-wq]
+    341       2     0     0 I<    \_ [kworker/R-ib-comp-unb-wq]
+    342       2     0     0 I<    \_ [kworker/R-ib_mcast]
+    343       2     0     0 I<    \_ [kworker/R-ib_nl_sa_wq]
+    350       2     0     0 I<    \_ [kworker/R-ib_mad1]
+    351       2     0     0 I     \_ [kworker/2:3-mm_percpu_wq]
+    356       2     0     0 S     \_ [jbd2/nvme0n1p16-8]
+    357       2     0     0 I<    \_ [kworker/R-ext4-rsv-conversion]
+    567       2     0     0 I<    \_ [kworker/R-cfg80211]
+    574       2     0     0 I<    \_ [kworker/2:1H-kblockd]
+    751       2     0     0 S     \_ [ext4lazyinit]
+    975       2     0     0 I     \_ [kworker/3:4]
+   1171       2     0     0 I<    \_ [kworker/R-tls-strp]
+   3067       2     0     0 S     \_ [psimon]
+   3132       2     0     0 S     \_ [psimon]
+      1       0     0     0 Ss   /usr/lib/systemd/systemd --system --deserialize=80
+    226       1     0     0 SLsl /sbin/multipathd -d -s
+    313       1     0     0 Ss   /usr/lib/linux-tools/7.0.0-1020-azure/hv_kvp_daemon -n
+    508       1     0     0 Ss   /usr/sbin/haveged --Foreground --verbose=1
+    820       1   101   101 Ss   @dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+    824       1     0     0 Ss   /usr/bin/python3 /usr/bin/networkd-dispatcher --run-startup-triggers
+    828       1     0     0 Ss   php-fpm: master process (/etc/php/8.3/fpm/php-fpm.conf)
+   1176     828    33    33 S     \_ php-fpm: pool www
+   1177     828    33    33 S     \_ php-fpm: pool www
+    857       1     0     0 Ss   /usr/lib/systemd/systemd-logind
+    866       1     0     0 Ss   /usr/bin/python3 -u /usr/sbin/waagent -daemon
+   1259     866     0     0 Sl    \_ /usr/bin/python3 -u bin/WALinuxAgent-2.16.0.2-py3.12.egg -run-exthandlers
+    896       1     0     0 Ss   /usr/sbin/cron -f -P
+    930       1     0     0 Ssl  /usr/bin/containerd
+    941       1     0     0 Ss+  /sbin/agetty -o -p -- \u --keep-baud 115200,57600,38400,9600 - vt220
+    969       1   109   113 S    /usr/sbin/chronyd -F 1
+    977     969   109   113 S     \_ /usr/sbin/chronyd -F 1
+    984       1     0     0 Ss+  /sbin/agetty -o -p -- \u --noclear - linux
+    989       1  1001  1001 Ss   /usr/lib/systemd/systemd --user
+   1021     989  1001  1001 S     \_ (sd-pam)
+   1154       1     0     0 Ssl  /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+   1888       1  1001  1001 Ssl  /opt/hca/hosted-compute-agent
+   1901    1888     0     0 S     \_ sudo -n PROVJOBD_E2E=1 /tmp/provjobd2993601624
+   1903    1901     0     0 Sl    |   \_ /tmp/provjobd2993601624
+   1941    1888  1001  1001 Sl    \_ /home/runner/actions-runner/cached/2.338.2/bin/Runner.Listener run
+   1969    1941  1001  1001 Sl        \_ /home/runner/actions-runner/cached/2.338.2/bin/Runner.Worker spawnclient 142 145
+   3241    1969  1001  1001 S             \_ /usr/bin/bash -e /home/runner/work/_temp/f2cf71b5-d61f-42ea-a570-6fc374766656.sh
+   3251    3241     0     0 S                 \_ sudo unshare --net /tmp/nsys-secret-v4.sh /home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit/research/nsys_agent45555_auth_km1/secret_v4 /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys 1002 1002 1003 1003 KM1_AGENT_SECRET_7c4f89b2e1a6 KM1_WRONG_SECRET_000000000000
+   3252    3251     0     0 S                     \_ bash /tmp/nsys-secret-v4.sh /home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit/research/nsys_agent45555_auth_km1/secret_v4 /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys 1002 1002 1003 1003 KM1_AGENT_SECRET_7c4f89b2e1a6 KM1_WRONG_SECRET_000000000000
+   3352    3252     0     0 R                         \_ ps -eo pid,ppid,euid,egid,stat,args --forest
+   3081       1     0     0 Ssl  /usr/libexec/packagekitd
+   3093       1   989   989 Ssl  /usr/lib/polkit-1/polkitd --no-debug
+   3099       1   991   991 Ss   /usr/lib/systemd/systemd-resolved
+   3106       1     0     0 S<s  /usr/lib/systemd/systemd-journald
+   3107       1     0     0 Ss   /usr/lib/systemd/systemd-udevd
+   3108       1     0     0 Ssl  /usr/libexec/udisks2/udisksd
+   3112       1   102   102 Ssl  /usr/sbin/rsyslogd -n -iNONE
+   3126       1     0     0 Ssl  /usr/sbin/ModemManager
+   3133       1   998   998 Ss   /usr/lib/systemd/systemd-networkd

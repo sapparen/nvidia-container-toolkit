@@ -1,0 +1,5 @@
+name=positional_equals
+argv=/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys --daemon --lock_file=/tmp/km1-agent-v4-pos-equals.lock KM1_AGENT_SECRET_7c4f89b2e1a6 
+launcher_pid=3308
+launcher_alive=false
+launcher_exit=1

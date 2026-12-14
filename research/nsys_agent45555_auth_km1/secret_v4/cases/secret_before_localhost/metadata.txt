@@ -1,0 +1,5 @@
+name=secret_before_localhost
+argv=/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys --daemon --lock_file /tmp/km1-agent-v4-secret-before.lock KM1_AGENT_SECRET_7c4f89b2e1a6 --use_localhost 
+launcher_pid=3378
+launcher_alive=false
+launcher_exit=1

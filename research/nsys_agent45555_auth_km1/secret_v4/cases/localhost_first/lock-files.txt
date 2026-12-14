@@ -1,0 +1,1 @@
+-rw-rw-rw- nsysowner nsysowner 0 /tmp/km1-agent-v4-local-first.lock

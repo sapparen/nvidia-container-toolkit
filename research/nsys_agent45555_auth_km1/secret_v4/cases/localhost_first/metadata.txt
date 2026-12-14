@@ -1,0 +1,5 @@
+name=localhost_first
+argv=/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys --daemon --use_localhost --lock_file /tmp/km1-agent-v4-local-first.lock KM1_AGENT_SECRET_7c4f89b2e1a6 
+launcher_pid=3413
+launcher_alive=false
+launcher_exit=1

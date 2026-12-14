@@ -1,0 +1,6 @@
+case	agent_pid	listener_45555	observer_read_secret	observer_connect_ok	stderr_first
+localhost_before_secret	no	no	no	no	Agent secret is expected.
+localhost_first	no	no	no	no	Agent secret is expected.
+positional_equals	no	no	no	no	Agent secret is expected.
+positional_space	no	no	no	no	Agent secret is expected.
+secret_before_localhost	no	no	no	no	Agent secret is expected.
