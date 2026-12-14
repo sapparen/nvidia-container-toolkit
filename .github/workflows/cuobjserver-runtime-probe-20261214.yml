@@ -20,7 +20,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential binutils curl libibverbs1 librdmacm1 libmlx5-1 libnuma1
+            build-essential binutils curl libibverbs-dev librdmacm-dev libmlx5-1 libnuma-dev rdma-core ibverbs-utils
 
       - name: Acquire exact NVIDIA release
         shell: bash
