@@ -1,0 +1,22 @@
+{
+  "captured_utc": "2026-12-14T20:30:48Z",
+  "nsys": {
+    "path": "/tmp/nsys-2026.6.1-protocol/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys",
+    "sha256": "d4cf2ebc13b2f5d3e2c95e60af5dbec24bbaed667de18d98b6424c98f5db9186",
+    "version_output": "NVIDIA Nsight Systems version 2026.6.1.251-266139333969v0"
+  },
+  "package": {
+    "architecture": "amd64",
+    "name": "nsight-systems-cli-2026.6.1",
+    "sha256": "3455b6832266542fcf3b5a4c60a3abcdd1340444c7307c9ad20731efbeb0686a",
+    "size": 232894230,
+    "version": "2026.6.1.251-266139333969v0"
+  },
+  "scada_metrics": {
+    "path": "/tmp/nsys-2026.6.1-protocol/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/scada_metrics/scada_metrics",
+    "sha256": "5107ff9883e8cd3cfa94db1d71b9615e085d91e50f3495373566b8c1764b0899",
+    "size": 1302296
+  },
+  "schema": "nsys-scada-protocol-product-identity/v1",
+  "source_url": "https://developer.nvidia.com/downloads/assets/tools/secure/nsight-systems/2026_6/nsightsystems-linux-cli-public-2026.6.1.251-39333969.deb"
+}

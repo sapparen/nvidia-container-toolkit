@@ -1,0 +1,489 @@
+{
+  "assessment": {
+    "bounty_qualification": "NOT_QUALIFIED",
+    "code_execution_demonstrated": false,
+    "combined_output_markers": {
+      "expected_get_opcode": true,
+      "expected_start_opcode": false,
+      "sampling_payload_error": false
+    },
+    "crash_demonstrated": false,
+    "parser_consumed_attacker_bytes": true,
+    "promotion_status": "NOT_PROMOTED",
+    "protected_effect_demonstrated": false,
+    "protocol_state_advanced": true,
+    "root_peer_cases": [
+      "empty_object_opcode_len_le",
+      "minimal_v0_opcode_len_le",
+      "minimal_v1_opcode_len_le",
+      "minimal_v2_opcode_len_le",
+      "invalid_json_opcode_len_le",
+      "minimal_v1_len_le_opcode",
+      "minimal_v1_opcode_len_be",
+      "wrong_opcode_minimal_v1"
+    ],
+    "schema_parse_error_cases": [
+      "invalid_json_opcode_len_le"
+    ],
+    "schema_parsed_cases": [
+      "minimal_v1_opcode_len_le"
+    ],
+    "schema_validation_cases": [
+      "empty_object_opcode_len_le",
+      "minimal_v0_opcode_len_le",
+      "minimal_v2_opcode_len_le"
+    ],
+    "scope_changed_demonstrated": false,
+    "second_request_cases": [
+      "minimal_v1_opcode_len_le"
+    ]
+  },
+  "binary": {
+    "path": "/tmp/nsys-2026.6.1-protocol/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/scada_metrics/scada_metrics",
+    "sha256": "5107ff9883e8cd3cfa94db1d71b9615e085d91e50f3495373566b8c1764b0899"
+  },
+  "cases": [
+    {
+      "accepted": true,
+      "command": [
+        "sudo",
+        "-n",
+        "/tmp/nsys-2026.6.1-protocol/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/scada_metrics/scada_metrics",
+        "--socket-path",
+        "/tmp/nsys-scada-proto-2250-empty_object_opcode_len_le.sock",
+        "--sampling-frequency",
+        "1"
+      ],
+      "first_request_hex": "0000000000",
+      "first_request_len": 5,
+      "layout": "opcode_len_le",
+      "listener_gid": 1001,
+      "listener_uid": 1001,
+      "name": "empty_object_opcode_len_le",
+      "opcode": 0,
+      "payload_len": 2,
+      "payload_utf8": "{}",
+      "peer": {
+        "gid": 0,
+        "pid": 2252,
+        "uid": 0
+      },
+      "peer_identity": {
+        "exe": null,
+        "exe_error": "PermissionError(13, 'Permission denied')",
+        "pid": 2252,
+        "status_gid": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "status_uid": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "post_response_hex": "",
+      "post_response_len": 0,
+      "process_rc": 0,
+      "process_timed_out": false,
+      "response_hex": "00020000007b7d",
+      "send_error": null,
+      "server_error": null,
+      "socket_path": "/tmp/nsys-scada-proto-2250-empty_object_opcode_len_le.sock",
+      "stderr": "ERROR: Schema JSON failed validation: Missing or invalid 'SchemaVersion' (expected integer)\nFailed to fetch metrics schema from SCADA profiling server at: /tmp/nsys-scada-proto-2250-empty_object_opcode_len_le.sock\n",
+      "stdout": "Using socket path: /tmp/nsys-scada-proto-2250-empty_object_opcode_len_le.sock\nSampling frequency set to 1 Hz (effective interval: 1000 ms).\nConnecting to server at: /tmp/nsys-scada-proto-2250-empty_object_opcode_len_le.sock\nConnected to server!\n"
+    },
+    {
+      "accepted": true,
+      "command": [
+        "sudo",
+        "-n",
+        "/tmp/nsys-2026.6.1-protocol/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/scada_metrics/scada_metrics",
+        "--socket-path",
+        "/tmp/nsys-scada-proto-2250-minimal_v0_opcode_len_le.sock",
+        "--sampling-frequency",
+        "1"
+      ],
+      "first_request_hex": "0000000000",
+      "first_request_len": 5,
+      "layout": "opcode_len_le",
+      "listener_gid": 1001,
+      "listener_uid": 1001,
+      "name": "minimal_v0_opcode_len_le",
+      "opcode": 0,
+      "payload_len": 49,
+      "payload_utf8": "{\"SchemaVersion\":0,\"Counters\":[],\"Histograms\":[]}",
+      "peer": {
+        "gid": 0,
+        "pid": 2254,
+        "uid": 0
+      },
+      "peer_identity": {
+        "exe": null,
+        "exe_error": "PermissionError(13, 'Permission denied')",
+        "pid": 2254,
+        "status_gid": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "status_uid": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "post_response_hex": "",
+      "post_response_len": 0,
+      "process_rc": 0,
+      "process_timed_out": false,
+      "response_hex": "00310000007b22536368656d6156657273696f6e223a302c22436f756e74657273223a5b5d2c22486973746f6772616d73223a5b5d7d",
+      "send_error": null,
+      "server_error": null,
+      "socket_path": "/tmp/nsys-scada-proto-2250-minimal_v0_opcode_len_le.sock",
+      "stderr": "ERROR: Mismatched schema version, expected 1, got 0\nFailed to fetch metrics schema from SCADA profiling server at: /tmp/nsys-scada-proto-2250-minimal_v0_opcode_len_le.sock\n",
+      "stdout": "Using socket path: /tmp/nsys-scada-proto-2250-minimal_v0_opcode_len_le.sock\nSampling frequency set to 1 Hz (effective interval: 1000 ms).\nConnecting to server at: /tmp/nsys-scada-proto-2250-minimal_v0_opcode_len_le.sock\nConnected to server!\n"
+    },
+    {
+      "accepted": true,
+      "command": [
+        "sudo",
+        "-n",
+        "/tmp/nsys-2026.6.1-protocol/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/scada_metrics/scada_metrics",
+        "--socket-path",
+        "/tmp/nsys-scada-proto-2250-minimal_v1_opcode_len_le.sock",
+        "--sampling-frequency",
+        "1"
+      ],
+      "first_request_hex": "0000000000",
+      "first_request_len": 5,
+      "layout": "opcode_len_le",
+      "listener_gid": 1001,
+      "listener_uid": 1001,
+      "name": "minimal_v1_opcode_len_le",
+      "opcode": 0,
+      "payload_len": 49,
+      "payload_utf8": "{\"SchemaVersion\":1,\"Counters\":[],\"Histograms\":[]}",
+      "peer": {
+        "gid": 0,
+        "pid": 2256,
+        "uid": 0
+      },
+      "peer_identity": {
+        "exe": null,
+        "exe_error": "PermissionError(13, 'Permission denied')",
+        "pid": 2256,
+        "status_gid": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "status_uid": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "post_response_hex": "0104000000e8030000",
+      "post_response_len": 9,
+      "process_rc": 0,
+      "process_timed_out": false,
+      "response_hex": "00310000007b22536368656d6156657273696f6e223a312c22436f756e74657273223a5b5d2c22486973746f6772616d73223a5b5d7d",
+      "send_error": null,
+      "server_error": null,
+      "socket_path": "/tmp/nsys-scada-proto-2250-minimal_v1_opcode_len_le.sock",
+      "stderr": "ERROR: Failed to read START_METRICS_SAMPLING response: End of file\nFailed to send start sampling request to SCADA profiling server at: /tmp/nsys-scada-proto-2250-minimal_v1_opcode_len_le.sock\n",
+      "stdout": "Using socket path: /tmp/nsys-scada-proto-2250-minimal_v1_opcode_len_le.sock\nSampling frequency set to 1 Hz (effective interval: 1000 ms).\nConnecting to server at: /tmp/nsys-scada-proto-2250-minimal_v1_opcode_len_le.sock\nConnected to server!\nMetrics schema parsed successfully!\n"
+    },
+    {
+      "accepted": true,
+      "command": [
+        "sudo",
+        "-n",
+        "/tmp/nsys-2026.6.1-protocol/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/scada_metrics/scada_metrics",
+        "--socket-path",
+        "/tmp/nsys-scada-proto-2250-minimal_v2_opcode_len_le.sock",
+        "--sampling-frequency",
+        "1"
+      ],
+      "first_request_hex": "0000000000",
+      "first_request_len": 5,
+      "layout": "opcode_len_le",
+      "listener_gid": 1001,
+      "listener_uid": 1001,
+      "name": "minimal_v2_opcode_len_le",
+      "opcode": 0,
+      "payload_len": 49,
+      "payload_utf8": "{\"SchemaVersion\":2,\"Counters\":[],\"Histograms\":[]}",
+      "peer": {
+        "gid": 0,
+        "pid": 2259,
+        "uid": 0
+      },
+      "peer_identity": {
+        "exe": null,
+        "exe_error": "PermissionError(13, 'Permission denied')",
+        "pid": 2259,
+        "status_gid": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "status_uid": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "post_response_hex": "",
+      "post_response_len": 0,
+      "process_rc": 0,
+      "process_timed_out": false,
+      "response_hex": "00310000007b22536368656d6156657273696f6e223a322c22436f756e74657273223a5b5d2c22486973746f6772616d73223a5b5d7d",
+      "send_error": null,
+      "server_error": null,
+      "socket_path": "/tmp/nsys-scada-proto-2250-minimal_v2_opcode_len_le.sock",
+      "stderr": "ERROR: Mismatched schema version, expected 1, got 2\nFailed to fetch metrics schema from SCADA profiling server at: /tmp/nsys-scada-proto-2250-minimal_v2_opcode_len_le.sock\n",
+      "stdout": "Using socket path: /tmp/nsys-scada-proto-2250-minimal_v2_opcode_len_le.sock\nSampling frequency set to 1 Hz (effective interval: 1000 ms).\nConnecting to server at: /tmp/nsys-scada-proto-2250-minimal_v2_opcode_len_le.sock\nConnected to server!\n"
+    },
+    {
+      "accepted": true,
+      "command": [
+        "sudo",
+        "-n",
+        "/tmp/nsys-2026.6.1-protocol/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/scada_metrics/scada_metrics",
+        "--socket-path",
+        "/tmp/nsys-scada-proto-2250-invalid_json_opcode_len_le.sock",
+        "--sampling-frequency",
+        "1"
+      ],
+      "first_request_hex": "0000000000",
+      "first_request_len": 5,
+      "layout": "opcode_len_le",
+      "listener_gid": 1001,
+      "listener_uid": 1001,
+      "name": "invalid_json_opcode_len_le",
+      "opcode": 0,
+      "payload_len": 1,
+      "payload_utf8": "{",
+      "peer": {
+        "gid": 0,
+        "pid": 2262,
+        "uid": 0
+      },
+      "peer_identity": {
+        "exe": null,
+        "exe_error": "PermissionError(13, 'Permission denied')",
+        "pid": 2262,
+        "status_gid": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "status_uid": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "post_response_hex": "",
+      "post_response_len": 0,
+      "process_rc": 0,
+      "process_timed_out": false,
+      "response_hex": "00010000007b",
+      "send_error": null,
+      "server_error": null,
+      "socket_path": "/tmp/nsys-scada-proto-2250-invalid_json_opcode_len_le.sock",
+      "stderr": "ERROR: Failed to parse schema JSON: [json.exception.parse_error.101] parse error at line 1, column 2: syntax error while parsing object key - unexpected end of input; expected string literal\nFailed to fetch metrics schema from SCADA profiling server at: /tmp/nsys-scada-proto-2250-invalid_json_opcode_len_le.sock\n",
+      "stdout": "Using socket path: /tmp/nsys-scada-proto-2250-invalid_json_opcode_len_le.sock\nSampling frequency set to 1 Hz (effective interval: 1000 ms).\nConnecting to server at: /tmp/nsys-scada-proto-2250-invalid_json_opcode_len_le.sock\nConnected to server!\n"
+    },
+    {
+      "accepted": true,
+      "command": [
+        "sudo",
+        "-n",
+        "/tmp/nsys-2026.6.1-protocol/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/scada_metrics/scada_metrics",
+        "--socket-path",
+        "/tmp/nsys-scada-proto-2250-minimal_v1_len_le_opcode.sock",
+        "--sampling-frequency",
+        "1"
+      ],
+      "first_request_hex": "0000000000",
+      "first_request_len": 5,
+      "layout": "len_le_opcode",
+      "listener_gid": 1001,
+      "listener_uid": 1001,
+      "name": "minimal_v1_len_le_opcode",
+      "opcode": 0,
+      "payload_len": 49,
+      "payload_utf8": "{\"SchemaVersion\":1,\"Counters\":[],\"Histograms\":[]}",
+      "peer": {
+        "gid": 0,
+        "pid": 2264,
+        "uid": 0
+      },
+      "peer_identity": {
+        "exe": null,
+        "exe_error": "PermissionError(13, 'Permission denied')",
+        "pid": 2264,
+        "status_gid": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "status_uid": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "post_response_hex": "",
+      "post_response_len": 0,
+      "process_rc": 0,
+      "process_timed_out": false,
+      "response_hex": "31000000007b22536368656d6156657273696f6e223a312c22436f756e74657273223a5b5d2c22486973746f6772616d73223a5b5d7d",
+      "send_error": null,
+      "server_error": "ConnectionResetError(104, 'Connection reset by peer')",
+      "socket_path": "/tmp/nsys-scada-proto-2250-minimal_v1_len_le_opcode.sock",
+      "stderr": "ERROR: Expected GET_METRICS_SCHEMA opcode, got 49\nFailed to fetch metrics schema from SCADA profiling server at: /tmp/nsys-scada-proto-2250-minimal_v1_len_le_opcode.sock\n",
+      "stdout": "Using socket path: /tmp/nsys-scada-proto-2250-minimal_v1_len_le_opcode.sock\nSampling frequency set to 1 Hz (effective interval: 1000 ms).\nConnecting to server at: /tmp/nsys-scada-proto-2250-minimal_v1_len_le_opcode.sock\nConnected to server!\n"
+    },
+    {
+      "accepted": true,
+      "command": [
+        "sudo",
+        "-n",
+        "/tmp/nsys-2026.6.1-protocol/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/scada_metrics/scada_metrics",
+        "--socket-path",
+        "/tmp/nsys-scada-proto-2250-minimal_v1_opcode_len_be.sock",
+        "--sampling-frequency",
+        "1"
+      ],
+      "first_request_hex": "0000000000",
+      "first_request_len": 5,
+      "layout": "opcode_len_be",
+      "listener_gid": 1001,
+      "listener_uid": 1001,
+      "name": "minimal_v1_opcode_len_be",
+      "opcode": 0,
+      "payload_len": 49,
+      "payload_utf8": "{\"SchemaVersion\":1,\"Counters\":[],\"Histograms\":[]}",
+      "peer": {
+        "gid": 0,
+        "pid": 2266,
+        "uid": 0
+      },
+      "peer_identity": {
+        "exe": null,
+        "exe_error": "PermissionError(13, 'Permission denied')",
+        "pid": 2266,
+        "status_gid": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "status_uid": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "post_response_hex": "",
+      "post_response_len": 0,
+      "process_rc": 0,
+      "process_timed_out": false,
+      "response_hex": "00000000317b22536368656d6156657273696f6e223a312c22436f756e74657273223a5b5d2c22486973746f6772616d73223a5b5d7d",
+      "send_error": null,
+      "server_error": "ConnectionResetError(104, 'Connection reset by peer')",
+      "socket_path": "/tmp/nsys-scada-proto-2250-minimal_v1_opcode_len_be.sock",
+      "stderr": "ERROR: Failed to read GET_METRICS_SCHEMA response: Message too long\nFailed to fetch metrics schema from SCADA profiling server at: /tmp/nsys-scada-proto-2250-minimal_v1_opcode_len_be.sock\n",
+      "stdout": "Using socket path: /tmp/nsys-scada-proto-2250-minimal_v1_opcode_len_be.sock\nSampling frequency set to 1 Hz (effective interval: 1000 ms).\nConnecting to server at: /tmp/nsys-scada-proto-2250-minimal_v1_opcode_len_be.sock\nConnected to server!\n"
+    },
+    {
+      "accepted": true,
+      "command": [
+        "sudo",
+        "-n",
+        "/tmp/nsys-2026.6.1-protocol/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/scada_metrics/scada_metrics",
+        "--socket-path",
+        "/tmp/nsys-scada-proto-2250-wrong_opcode_minimal_v1.sock",
+        "--sampling-frequency",
+        "1"
+      ],
+      "first_request_hex": "0000000000",
+      "first_request_len": 5,
+      "layout": "opcode_len_le",
+      "listener_gid": 1001,
+      "listener_uid": 1001,
+      "name": "wrong_opcode_minimal_v1",
+      "opcode": 127,
+      "payload_len": 49,
+      "payload_utf8": "{\"SchemaVersion\":1,\"Counters\":[],\"Histograms\":[]}",
+      "peer": {
+        "gid": 0,
+        "pid": 2268,
+        "uid": 0
+      },
+      "peer_identity": {
+        "exe": null,
+        "exe_error": "PermissionError(13, 'Permission denied')",
+        "pid": 2268,
+        "status_gid": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "status_uid": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "post_response_hex": "",
+      "post_response_len": 0,
+      "process_rc": 0,
+      "process_timed_out": false,
+      "response_hex": "7f310000007b22536368656d6156657273696f6e223a312c22436f756e74657273223a5b5d2c22486973746f6772616d73223a5b5d7d",
+      "send_error": null,
+      "server_error": null,
+      "socket_path": "/tmp/nsys-scada-proto-2250-wrong_opcode_minimal_v1.sock",
+      "stderr": "ERROR: Expected GET_METRICS_SCHEMA opcode, got 127\nFailed to fetch metrics schema from SCADA profiling server at: /tmp/nsys-scada-proto-2250-wrong_opcode_minimal_v1.sock\n",
+      "stdout": "Using socket path: /tmp/nsys-scada-proto-2250-wrong_opcode_minimal_v1.sock\nSampling frequency set to 1 Hz (effective interval: 1000 ms).\nConnecting to server at: /tmp/nsys-scada-proto-2250-wrong_opcode_minimal_v1.sock\nConnected to server!\n"
+    }
+  ],
+  "generated_utc": "2026-12-14T20:30:50Z",
+  "instruction_version": "v2.0-KM1",
+  "limitations": [
+    "This maps framing and parser reachability only; it does not claim arbitrary code execution or a protected integrity/availability impact.",
+    "The plugin is deliberately run as root by the isolated harness; Linux Nsight Systems does not generally require root.",
+    "The fixed /tmp endpoint is the legacy_nsys compatibility mode; NVIDIA's scadactl managed mode uses /var/run/scada and is recommended.",
+    "No CVSS score or Scope Changed claim is assigned without a distinct protected effect and realistic supported workflow."
+  ],
+  "research_question": "Can an unprivileged local owner of the fixed legacy SCADA Unix socket supply bytes that the authentic root-run Nsight Systems 2026.6.1 scada_metrics plugin parses or advances into sampling state?",
+  "safety_bounds": {
+    "external_targets": false,
+    "max_read_bytes_per_phase": 65536,
+    "max_response_bytes": 54,
+    "payloads": "fixed small JSON/error-control frames only",
+    "persistent_changes": false,
+    "socket_namespace": "/tmp/nsys-scada-proto-*"
+  },
+  "schema": "nsys-scada-protocol-km1/v1"
+}
