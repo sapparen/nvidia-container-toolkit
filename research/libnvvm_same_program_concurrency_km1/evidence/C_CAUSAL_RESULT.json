@@ -1,0 +1,1067 @@
+{
+  "assessments": [
+    {
+      "failure_count": 3,
+      "memory_failure_count": 1,
+      "paired_control": "normal_mutex_compile_8",
+      "paired_control_pass": true,
+      "reproducible_memory_error": false,
+      "spec": "normal_same_compile_2",
+      "technical_candidate": false
+    },
+    {
+      "failure_count": 3,
+      "memory_failure_count": 2,
+      "paired_control": "normal_mutex_compile_8",
+      "paired_control_pass": true,
+      "reproducible_memory_error": true,
+      "spec": "normal_same_compile_8",
+      "technical_candidate": true
+    },
+    {
+      "failure_count": 3,
+      "memory_failure_count": 3,
+      "paired_control": "asan_mutex_compile_8",
+      "paired_control_pass": true,
+      "reproducible_memory_error": true,
+      "spec": "asan_same_compile_2",
+      "technical_candidate": true
+    },
+    {
+      "failure_count": 0,
+      "memory_failure_count": 0,
+      "paired_control": "asan_mutex_compile_8",
+      "paired_control_pass": true,
+      "reproducible_memory_error": false,
+      "spec": "asan_same_compile_8",
+      "technical_candidate": false
+    }
+  ],
+  "binary_identity": {
+    "asan": {
+      "build_id": "3e2bc0d12afa82d12590e9ebab02a348190c28d3",
+      "path": "/tmp/libnvvm-c-causal-build/c_same_program_repro_asan",
+      "sha256": "41d35a3af6fd04e2e601014f540e85fc37f9e830f185fde496f7271f3f0c2c28"
+    },
+    "normal": {
+      "build_id": "e985d079a5ceffbfb611c0cb045dffb14e093b9d",
+      "path": "/tmp/libnvvm-c-causal-build/c_same_program_repro",
+      "sha256": "7f5e77f4f155eafcaeb073b42f0e5c4178474e2faa8c19848cb18519e67f83c5"
+    }
+  },
+  "controls_pass": true,
+  "generated_utc": "2026-12-14T16:48:58Z",
+  "outcomes": {
+    "asan_mutex_compile_8": {
+      "category": "control",
+      "failure_count": 0,
+      "marker_sets": [],
+      "memory_failure_count": 0,
+      "paired_control": null,
+      "pass_count": 1,
+      "repetitions": 1,
+      "returncodes": [
+        0
+      ],
+      "signals": [],
+      "timeouts": 0
+    },
+    "asan_same_compile_2": {
+      "category": "stress",
+      "failure_count": 3,
+      "marker_sets": [
+        [
+          "AddressSanitizer",
+          "attempting double-free"
+        ],
+        [
+          "AddressSanitizer",
+          "attempting double-free"
+        ],
+        [
+          "AddressSanitizer",
+          "attempting double-free"
+        ]
+      ],
+      "memory_failure_count": 3,
+      "paired_control": "asan_mutex_compile_8",
+      "pass_count": 1,
+      "repetitions": 4,
+      "returncodes": [
+        -6,
+        0,
+        -6,
+        -6
+      ],
+      "signals": [
+        "SIGABRT",
+        "SIGABRT",
+        "SIGABRT"
+      ],
+      "timeouts": 0
+    },
+    "asan_same_compile_8": {
+      "category": "stress",
+      "failure_count": 0,
+      "marker_sets": [],
+      "memory_failure_count": 0,
+      "paired_control": "asan_mutex_compile_8",
+      "pass_count": 3,
+      "repetitions": 3,
+      "returncodes": [
+        0,
+        0,
+        0
+      ],
+      "signals": [],
+      "timeouts": 0
+    },
+    "asan_separate_compile_8": {
+      "category": "control",
+      "failure_count": 0,
+      "marker_sets": [],
+      "memory_failure_count": 0,
+      "paired_control": null,
+      "pass_count": 1,
+      "repetitions": 1,
+      "returncodes": [
+        0
+      ],
+      "signals": [],
+      "timeouts": 0
+    },
+    "normal_mutex_compile_8": {
+      "category": "control",
+      "failure_count": 0,
+      "marker_sets": [],
+      "memory_failure_count": 0,
+      "paired_control": null,
+      "pass_count": 2,
+      "repetitions": 2,
+      "returncodes": [
+        0,
+        0
+      ],
+      "signals": [],
+      "timeouts": 0
+    },
+    "normal_same_compile_2": {
+      "category": "stress",
+      "failure_count": 3,
+      "marker_sets": [
+        [
+          "double free or corruption"
+        ]
+      ],
+      "memory_failure_count": 1,
+      "paired_control": "normal_mutex_compile_8",
+      "pass_count": 2,
+      "repetitions": 5,
+      "returncodes": [
+        97,
+        0,
+        -6,
+        -6,
+        0
+      ],
+      "signals": [
+        "SIGABRT",
+        "SIGABRT"
+      ],
+      "timeouts": 0
+    },
+    "normal_same_compile_8": {
+      "category": "stress",
+      "failure_count": 3,
+      "marker_sets": [
+        [
+          "double free or corruption"
+        ],
+        [
+          "double free or corruption"
+        ]
+      ],
+      "memory_failure_count": 2,
+      "paired_control": "normal_mutex_compile_8",
+      "pass_count": 0,
+      "repetitions": 3,
+      "returncodes": [
+        -6,
+        -6,
+        -6
+      ],
+      "signals": [
+        "SIGABRT",
+        "SIGABRT",
+        "SIGABRT"
+      ],
+      "timeouts": 0
+    },
+    "normal_same_verify_8": {
+      "category": "control",
+      "failure_count": 0,
+      "marker_sets": [],
+      "memory_failure_count": 0,
+      "paired_control": null,
+      "pass_count": 2,
+      "repetitions": 2,
+      "returncodes": [
+        0,
+        0
+      ],
+      "signals": [],
+      "timeouts": 0
+    },
+    "normal_separate_compile_8": {
+      "category": "control",
+      "failure_count": 0,
+      "marker_sets": [],
+      "memory_failure_count": 0,
+      "paired_control": null,
+      "pass_count": 2,
+      "repetitions": 2,
+      "returncodes": [
+        0,
+        0
+      ],
+      "signals": [],
+      "timeouts": 0
+    },
+    "normal_serial_2": {
+      "category": "control",
+      "failure_count": 0,
+      "marker_sets": [],
+      "memory_failure_count": 0,
+      "paired_control": null,
+      "pass_count": 2,
+      "repetitions": 2,
+      "returncodes": [
+        0,
+        0
+      ],
+      "signals": [],
+      "timeouts": 0
+    },
+    "normal_single": {
+      "category": "control",
+      "failure_count": 0,
+      "marker_sets": [],
+      "memory_failure_count": 0,
+      "paired_control": null,
+      "pass_count": 2,
+      "repetitions": 2,
+      "returncodes": [
+        0,
+        0
+      ],
+      "signals": [],
+      "timeouts": 0
+    }
+  },
+  "product_identity": {
+    "expected_library_build_id": "e2cc09f0519aeb9e6a41767b1a98c4fe1161810f",
+    "expected_library_sha256": "2ed123395ddb65aa20403f84dce922d5a0951bbe40d5b57fd42a9cb842665bde",
+    "expected_package_version": "13.5.79",
+    "library_build_id": "e2cc09f0519aeb9e6a41767b1a98c4fe1161810f",
+    "library_path": "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+    "library_sha256": "2ed123395ddb65aa20403f84dce922d5a0951bbe40d5b57fd42a9cb842665bde",
+    "matches_expected": true,
+    "package_version": "13.5.79"
+  },
+  "research_question": "Does exact libNVVM 13.5.79 corrupt native heap state when its documented thread-safe API is used to compile one live nvvmProgram concurrently?",
+  "runs": [
+    {
+      "binary": "normal",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "single",
+        "1",
+        "5"
+      ],
+      "elapsed_ns": 9379789,
+      "iterations": 5,
+      "memory_error_markers": [],
+      "mode": "single",
+      "process_ok": true,
+      "repetition": 0,
+      "returncode": 0,
+      "signal": null,
+      "signal_name": null,
+      "spec": "normal_single",
+      "stderr": "",
+      "stdout": "{\"mode\":\"single\",\"workers\":1,\"iterations\":5,\"rc\":0}\n",
+      "timed_out": false,
+      "workers": 1
+    },
+    {
+      "binary": "normal",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "single",
+        "1",
+        "5"
+      ],
+      "elapsed_ns": 11450177,
+      "iterations": 5,
+      "memory_error_markers": [],
+      "mode": "single",
+      "process_ok": true,
+      "repetition": 1,
+      "returncode": 0,
+      "signal": null,
+      "signal_name": null,
+      "spec": "normal_single",
+      "stderr": "",
+      "stdout": "{\"mode\":\"single\",\"workers\":1,\"iterations\":5,\"rc\":0}\n",
+      "timed_out": false,
+      "workers": 1
+    },
+    {
+      "binary": "normal",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "serial",
+        "2",
+        "8"
+      ],
+      "elapsed_ns": 15106429,
+      "iterations": 8,
+      "memory_error_markers": [],
+      "mode": "serial",
+      "process_ok": true,
+      "repetition": 0,
+      "returncode": 0,
+      "signal": null,
+      "signal_name": null,
+      "spec": "normal_serial_2",
+      "stderr": "",
+      "stdout": "{\"mode\":\"serial\",\"workers\":2,\"iterations\":8,\"rc\":0}\n",
+      "timed_out": false,
+      "workers": 2
+    },
+    {
+      "binary": "normal",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "serial",
+        "2",
+        "8"
+      ],
+      "elapsed_ns": 14707225,
+      "iterations": 8,
+      "memory_error_markers": [],
+      "mode": "serial",
+      "process_ok": true,
+      "repetition": 1,
+      "returncode": 0,
+      "signal": null,
+      "signal_name": null,
+      "spec": "normal_serial_2",
+      "stderr": "",
+      "stdout": "{\"mode\":\"serial\",\"workers\":2,\"iterations\":8,\"rc\":0}\n",
+      "timed_out": false,
+      "workers": 2
+    },
+    {
+      "binary": "normal",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "mutex-compile",
+        "8",
+        "8"
+      ],
+      "elapsed_ns": 56842410,
+      "iterations": 8,
+      "memory_error_markers": [],
+      "mode": "mutex-compile",
+      "process_ok": true,
+      "repetition": 0,
+      "returncode": 0,
+      "signal": null,
+      "signal_name": null,
+      "spec": "normal_mutex_compile_8",
+      "stderr": "",
+      "stdout": "{\"mode\":\"mutex-compile\",\"workers\":8,\"iterations\":8,\"rc\":0}\n",
+      "timed_out": false,
+      "workers": 8
+    },
+    {
+      "binary": "normal",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "mutex-compile",
+        "8",
+        "8"
+      ],
+      "elapsed_ns": 57994911,
+      "iterations": 8,
+      "memory_error_markers": [],
+      "mode": "mutex-compile",
+      "process_ok": true,
+      "repetition": 1,
+      "returncode": 0,
+      "signal": null,
+      "signal_name": null,
+      "spec": "normal_mutex_compile_8",
+      "stderr": "",
+      "stdout": "{\"mode\":\"mutex-compile\",\"workers\":8,\"iterations\":8,\"rc\":0}\n",
+      "timed_out": false,
+      "workers": 8
+    },
+    {
+      "binary": "normal",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "separate-compile",
+        "8",
+        "8"
+      ],
+      "elapsed_ns": 32613318,
+      "iterations": 8,
+      "memory_error_markers": [],
+      "mode": "separate-compile",
+      "process_ok": true,
+      "repetition": 0,
+      "returncode": 0,
+      "signal": null,
+      "signal_name": null,
+      "spec": "normal_separate_compile_8",
+      "stderr": "",
+      "stdout": "{\"mode\":\"separate-compile\",\"workers\":8,\"iterations\":8,\"rc\":0}\n",
+      "timed_out": false,
+      "workers": 8
+    },
+    {
+      "binary": "normal",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "separate-compile",
+        "8",
+        "8"
+      ],
+      "elapsed_ns": 29475342,
+      "iterations": 8,
+      "memory_error_markers": [],
+      "mode": "separate-compile",
+      "process_ok": true,
+      "repetition": 1,
+      "returncode": 0,
+      "signal": null,
+      "signal_name": null,
+      "spec": "normal_separate_compile_8",
+      "stderr": "",
+      "stdout": "{\"mode\":\"separate-compile\",\"workers\":8,\"iterations\":8,\"rc\":0}\n",
+      "timed_out": false,
+      "workers": 8
+    },
+    {
+      "binary": "normal",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "same-verify",
+        "8",
+        "20"
+      ],
+      "elapsed_ns": 20699711,
+      "iterations": 20,
+      "memory_error_markers": [],
+      "mode": "same-verify",
+      "process_ok": true,
+      "repetition": 0,
+      "returncode": 0,
+      "signal": null,
+      "signal_name": null,
+      "spec": "normal_same_verify_8",
+      "stderr": "",
+      "stdout": "{\"mode\":\"same-verify\",\"workers\":8,\"iterations\":20,\"rc\":0}\n",
+      "timed_out": false,
+      "workers": 8
+    },
+    {
+      "binary": "normal",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "same-verify",
+        "8",
+        "20"
+      ],
+      "elapsed_ns": 19752429,
+      "iterations": 20,
+      "memory_error_markers": [],
+      "mode": "same-verify",
+      "process_ok": true,
+      "repetition": 1,
+      "returncode": 0,
+      "signal": null,
+      "signal_name": null,
+      "spec": "normal_same_verify_8",
+      "stderr": "",
+      "stdout": "{\"mode\":\"same-verify\",\"workers\":8,\"iterations\":20,\"rc\":0}\n",
+      "timed_out": false,
+      "workers": 8
+    },
+    {
+      "binary": "normal",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "same-compile",
+        "2",
+        "25"
+      ],
+      "elapsed_ns": 5850886,
+      "iterations": 25,
+      "memory_error_markers": [],
+      "mode": "same-compile",
+      "process_ok": false,
+      "repetition": 0,
+      "returncode": 97,
+      "signal": null,
+      "signal_name": null,
+      "spec": "normal_same_compile_2",
+      "stderr": "nvvmGetCompiledResult failed rc=0 kernel_present=0\n",
+      "stdout": "",
+      "timed_out": false,
+      "workers": 2
+    },
+    {
+      "binary": "normal",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "same-compile",
+        "2",
+        "25"
+      ],
+      "elapsed_ns": 28155295,
+      "iterations": 25,
+      "memory_error_markers": [],
+      "mode": "same-compile",
+      "process_ok": true,
+      "repetition": 1,
+      "returncode": 0,
+      "signal": null,
+      "signal_name": null,
+      "spec": "normal_same_compile_2",
+      "stderr": "",
+      "stdout": "{\"mode\":\"same-compile\",\"workers\":2,\"iterations\":25,\"rc\":0}\n",
+      "timed_out": false,
+      "workers": 2
+    },
+    {
+      "binary": "normal",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "same-compile",
+        "2",
+        "25"
+      ],
+      "elapsed_ns": 181691240,
+      "iterations": 25,
+      "memory_error_markers": [],
+      "mode": "same-compile",
+      "process_ok": false,
+      "repetition": 2,
+      "returncode": -6,
+      "signal": 6,
+      "signal_name": "SIGABRT",
+      "spec": "normal_same_compile_2",
+      "stderr": "tcache_thread_shutdown(): unaligned tcache chunk detected\n",
+      "stdout": "",
+      "timed_out": false,
+      "workers": 2
+    },
+    {
+      "binary": "normal",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "same-compile",
+        "2",
+        "25"
+      ],
+      "elapsed_ns": 102859256,
+      "iterations": 25,
+      "memory_error_markers": [
+        "double free or corruption"
+      ],
+      "mode": "same-compile",
+      "process_ok": false,
+      "repetition": 3,
+      "returncode": -6,
+      "signal": 6,
+      "signal_name": "SIGABRT",
+      "spec": "normal_same_compile_2",
+      "stderr": "double free or corruption (!prev)\n",
+      "stdout": "",
+      "timed_out": false,
+      "workers": 2
+    },
+    {
+      "binary": "normal",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "same-compile",
+        "2",
+        "25"
+      ],
+      "elapsed_ns": 42083472,
+      "iterations": 25,
+      "memory_error_markers": [],
+      "mode": "same-compile",
+      "process_ok": true,
+      "repetition": 4,
+      "returncode": 0,
+      "signal": null,
+      "signal_name": null,
+      "spec": "normal_same_compile_2",
+      "stderr": "",
+      "stdout": "{\"mode\":\"same-compile\",\"workers\":2,\"iterations\":25,\"rc\":0}\n",
+      "timed_out": false,
+      "workers": 2
+    },
+    {
+      "binary": "normal",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "same-compile",
+        "8",
+        "12"
+      ],
+      "elapsed_ns": 220427569,
+      "iterations": 12,
+      "memory_error_markers": [],
+      "mode": "same-compile",
+      "process_ok": false,
+      "repetition": 0,
+      "returncode": -6,
+      "signal": 6,
+      "signal_name": "SIGABRT",
+      "spec": "normal_same_compile_8",
+      "stderr": "munmap_chunk(): invalid pointer\n",
+      "stdout": "",
+      "timed_out": false,
+      "workers": 8
+    },
+    {
+      "binary": "normal",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "same-compile",
+        "8",
+        "12"
+      ],
+      "elapsed_ns": 195209686,
+      "iterations": 12,
+      "memory_error_markers": [
+        "double free or corruption"
+      ],
+      "mode": "same-compile",
+      "process_ok": false,
+      "repetition": 1,
+      "returncode": -6,
+      "signal": 6,
+      "signal_name": "SIGABRT",
+      "spec": "normal_same_compile_8",
+      "stderr": "double free or corruption (out)\n",
+      "stdout": "",
+      "timed_out": false,
+      "workers": 8
+    },
+    {
+      "binary": "normal",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "same-compile",
+        "8",
+        "12"
+      ],
+      "elapsed_ns": 245095840,
+      "iterations": 12,
+      "memory_error_markers": [
+        "double free or corruption"
+      ],
+      "mode": "same-compile",
+      "process_ok": false,
+      "repetition": 2,
+      "returncode": -6,
+      "signal": 6,
+      "signal_name": "SIGABRT",
+      "spec": "normal_same_compile_8",
+      "stderr": "double free or corruption (!prev)\n",
+      "stdout": "",
+      "timed_out": false,
+      "workers": 8
+    },
+    {
+      "binary": "asan",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro_asan",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "mutex-compile",
+        "8",
+        "5"
+      ],
+      "elapsed_ns": 1133088503,
+      "iterations": 5,
+      "memory_error_markers": [],
+      "mode": "mutex-compile",
+      "process_ok": true,
+      "repetition": 0,
+      "returncode": 0,
+      "signal": null,
+      "signal_name": null,
+      "spec": "asan_mutex_compile_8",
+      "stderr": "",
+      "stdout": "{\"mode\":\"mutex-compile\",\"workers\":8,\"iterations\":5,\"rc\":0}\n",
+      "timed_out": false,
+      "workers": 8
+    },
+    {
+      "binary": "asan",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro_asan",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "separate-compile",
+        "8",
+        "5"
+      ],
+      "elapsed_ns": 288533826,
+      "iterations": 5,
+      "memory_error_markers": [],
+      "mode": "separate-compile",
+      "process_ok": true,
+      "repetition": 0,
+      "returncode": 0,
+      "signal": null,
+      "signal_name": null,
+      "spec": "asan_separate_compile_8",
+      "stderr": "",
+      "stdout": "{\"mode\":\"separate-compile\",\"workers\":8,\"iterations\":5,\"rc\":0}\n",
+      "timed_out": false,
+      "workers": 8
+    },
+    {
+      "binary": "asan",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro_asan",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "same-compile",
+        "2",
+        "15"
+      ],
+      "elapsed_ns": 779874509,
+      "iterations": 15,
+      "memory_error_markers": [
+        "AddressSanitizer",
+        "attempting double-free"
+      ],
+      "mode": "same-compile",
+      "process_ok": false,
+      "repetition": 0,
+      "returncode": -6,
+      "signal": 6,
+      "signal_name": "SIGABRT",
+      "spec": "asan_same_compile_2",
+      "stderr": "=================================================================\n==3164==ERROR: AddressSanitizer: attempting double-free on 0x51200003ea40 in thread T11:\n    #0 0x7fa5684fc4d8 in free ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:52\n    #1 0x7fa5637e212f  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x35e212f) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #2 0x7fa5605d0bcb  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3d0bcb) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #3 0x7fa5605de88c  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3de88c) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #4 0x7fa5605decfa  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3decfa) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #5 0x7fa5605bb2a4  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3bb2a4) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #6 0x55725daad96e in worker_main research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:142\n    #7 0x7fa56845ea41 in asan_thread_start ../../../../src/libsanitizer/asan/asan_interceptors.cpp:234\n    #8 0x7fa56789cb63  (/lib/x86_64-linux-gnu/libc.so.6+0x9cb63) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n    #9 0x7fa567929e8b  (/lib/x86_64-linux-gnu/libc.so.6+0x129e8b) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n\n0x51200003ea40 is located 0 bytes inside of 285-byte region [0x51200003ea40,0x51200003eb5d)\nfreed by thread T12 here:\n    #0 0x7fa5684fc4d8 in free ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:52\n    #1 0x7fa5637e212f  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x35e212f) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #2 0x7fa5605d0bcb  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3d0bcb) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #3 0x7fa5605de88c  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3de88c) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #4 0x7fa5605decfa  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3decfa) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #5 0x7fa5605bb2a4  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3bb2a4) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #6 0x55725daad96e in worker_main research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:142\n    #7 0x7fa56845ea41 in asan_thread_start ../../../../src/libsanitizer/asan/asan_interceptors.cpp:234\n    #8 0x7fa56789cb63  (/lib/x86_64-linux-gnu/libc.so.6+0x9cb63) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n    #9 0x7fa567929e8b  (/lib/x86_64-linux-gnu/libc.so.6+0x129e8b) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n\npreviously allocated by thread T12 here:\n    #0 0x7fa5684fd9c7 in malloc ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:69\n    #1 0x7fa5637a82c4  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x35a82c4) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #2 0x7fa5637e20b9  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x35e20b9) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #3 0x7fa5637e27c5  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x35e27c5) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #4 0x7fa5605d05bc  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3d05bc) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #5 0x7fa5605de88c  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3de88c) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #6 0x7fa5605decfa  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3decfa) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #7 0x7fa5605bb2a4  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3bb2a4) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #8 0x55725daad96e in worker_main research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:142\n    #9 0x7fa56845ea41 in asan_thread_start ../../../../src/libsanitizer/asan/asan_interceptors.cpp:234\n    #10 0x7fa56789cb63  (/lib/x86_64-linux-gnu/libc.so.6+0x9cb63) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n    #11 0x7fa567929e8b  (/lib/x86_64-linux-gnu/libc.so.6+0x129e8b) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n\nThread T11 created by T0 here:\n    #0 0x7fa5684f51f9 in pthread_create ../../../../src/libsanitizer/asan/asan_interceptors.cpp:245\n    #1 0x55725daace26 in launch_workers research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:223\n    #2 0x55725daad60f in run_same research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:277\n    #3 0x55725daae7fd in main research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:334\n    #4 0x7fa56782a1c9  (/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n    #5 0x7fa56782a28a in __libc_start_main (/lib/x86_64-linux-gnu/libc.so.6+0x2a28a) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n    #6 0x55725daab644 in _start (/tmp/libnvvm-c-causal-build/c_same_program_repro_asan+0x6644) (BuildId: 3e2bc0d12afa82d12590e9ebab02a348190c28d3)\n\nThread T12 created by T0 here:\n    #0 0x7fa5684f51f9 in pthread_create ../../../../src/libsanitizer/asan/asan_interceptors.cpp:245\n    #1 0x55725daace26 in launch_workers research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:223\n    #2 0x55725daad60f in run_same research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:277\n    #3 0x55725daae7fd in main research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:334\n    #4 0x7fa56782a1c9  (/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n    #5 0x7fa56782a28a in __libc_start_main (/lib/x86_64-linux-gnu/libc.so.6+0x2a28a) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n    #6 0x55725daab644 in _start (/tmp/libnvvm-c-causal-build/c_same_program_repro_asan+0x6644) (BuildId: 3e2bc0d12afa82d12590e9ebab02a348190c28d3)\n\nSUMMARY: AddressSanitizer: double-free ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:52 in free\n==3164==ABORTING\n",
+      "stdout": "",
+      "timed_out": false,
+      "workers": 2
+    },
+    {
+      "binary": "asan",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro_asan",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "same-compile",
+        "2",
+        "15"
+      ],
+      "elapsed_ns": 349890811,
+      "iterations": 15,
+      "memory_error_markers": [],
+      "mode": "same-compile",
+      "process_ok": true,
+      "repetition": 1,
+      "returncode": 0,
+      "signal": null,
+      "signal_name": null,
+      "spec": "asan_same_compile_2",
+      "stderr": "",
+      "stdout": "{\"mode\":\"same-compile\",\"workers\":2,\"iterations\":15,\"rc\":0}\n",
+      "timed_out": false,
+      "workers": 2
+    },
+    {
+      "binary": "asan",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro_asan",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "same-compile",
+        "2",
+        "15"
+      ],
+      "elapsed_ns": 355045272,
+      "iterations": 15,
+      "memory_error_markers": [
+        "AddressSanitizer",
+        "attempting double-free"
+      ],
+      "mode": "same-compile",
+      "process_ok": false,
+      "repetition": 2,
+      "returncode": -6,
+      "signal": 6,
+      "signal_name": "SIGABRT",
+      "spec": "asan_same_compile_2",
+      "stderr": "=================================================================\n==3223==ERROR: AddressSanitizer: attempting double-free on 0x512000015040 in thread T1:\n    #0 0x7fe7396fc4d8 in free ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:52\n    #1 0x7fe7349e212f  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x35e212f) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #2 0x7fe7317d0bcb  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3d0bcb) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #3 0x7fe7317de88c  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3de88c) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #4 0x7fe7317decfa  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3decfa) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #5 0x7fe7317bb2a4  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3bb2a4) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #6 0x56240501996e in worker_main research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:142\n    #7 0x7fe73965ea41 in asan_thread_start ../../../../src/libsanitizer/asan/asan_interceptors.cpp:234\n    #8 0x7fe738a9cb63  (/lib/x86_64-linux-gnu/libc.so.6+0x9cb63) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n    #9 0x7fe738b29e8b  (/lib/x86_64-linux-gnu/libc.so.6+0x129e8b) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n\n0x512000015040 is located 0 bytes inside of 285-byte region [0x512000015040,0x51200001515d)\nfreed by thread T2 here:\n    #0 0x7fe7396fc4d8 in free ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:52\n    #1 0x7fe7349e212f  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x35e212f) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #2 0x7fe7317d0bcb  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3d0bcb) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #3 0x7fe7317de88c  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3de88c) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #4 0x7fe7317decfa  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3decfa) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #5 0x7fe7317bb2a4  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3bb2a4) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #6 0x56240501996e in worker_main research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:142\n    #7 0x7fe73965ea41 in asan_thread_start ../../../../src/libsanitizer/asan/asan_interceptors.cpp:234\n    #8 0x7fe738a9cb63  (/lib/x86_64-linux-gnu/libc.so.6+0x9cb63) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n    #9 0x7fe738b29e8b  (/lib/x86_64-linux-gnu/libc.so.6+0x129e8b) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n\npreviously allocated by thread T2 here:\n    #0 0x7fe7396fd9c7 in malloc ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:69\n    #1 0x7fe7349a82c4  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x35a82c4) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #2 0x7fe7349e20b9  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x35e20b9) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #3 0x7fe7349e27c5  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x35e27c5) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #4 0x7fe7317d05bc  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3d05bc) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #5 0x7fe7317de88c  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3de88c) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #6 0x7fe7317decfa  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3decfa) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #7 0x7fe7317bb2a4  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3bb2a4) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #8 0x56240501996e in worker_main research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:142\n    #9 0x7fe73965ea41 in asan_thread_start ../../../../src/libsanitizer/asan/asan_interceptors.cpp:234\n    #10 0x7fe738a9cb63  (/lib/x86_64-linux-gnu/libc.so.6+0x9cb63) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n    #11 0x7fe738b29e8b  (/lib/x86_64-linux-gnu/libc.so.6+0x129e8b) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n\nThread T1 created by T0 here:\n    #0 0x7fe7396f51f9 in pthread_create ../../../../src/libsanitizer/asan/asan_interceptors.cpp:245\n    #1 0x562405018e26 in launch_workers research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:223\n    #2 0x56240501960f in run_same research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:277\n    #3 0x56240501a7fd in main research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:334\n    #4 0x7fe738a2a1c9  (/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n    #5 0x7fe738a2a28a in __libc_start_main (/lib/x86_64-linux-gnu/libc.so.6+0x2a28a) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n    #6 0x562405017644 in _start (/tmp/libnvvm-c-causal-build/c_same_program_repro_asan+0x6644) (BuildId: 3e2bc0d12afa82d12590e9ebab02a348190c28d3)\n\nThread T2 created by T0 here:\n    #0 0x7fe7396f51f9 in pthread_create ../../../../src/libsanitizer/asan/asan_interceptors.cpp:245\n    #1 0x562405018e26 in launch_workers research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:223\n    #2 0x56240501960f in run_same research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:277\n    #3 0x56240501a7fd in main research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:334\n    #4 0x7fe738a2a1c9  (/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n    #5 0x7fe738a2a28a in __libc_start_main (/lib/x86_64-linux-gnu/libc.so.6+0x2a28a) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n    #6 0x562405017644 in _start (/tmp/libnvvm-c-causal-build/c_same_program_repro_asan+0x6644) (BuildId: 3e2bc0d12afa82d12590e9ebab02a348190c28d3)\n\nSUMMARY: AddressSanitizer: double-free ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:52 in free\n==3223==ABORTING\n",
+      "stdout": "",
+      "timed_out": false,
+      "workers": 2
+    },
+    {
+      "binary": "asan",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro_asan",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "same-compile",
+        "2",
+        "15"
+      ],
+      "elapsed_ns": 329474179,
+      "iterations": 15,
+      "memory_error_markers": [
+        "AddressSanitizer",
+        "attempting double-free"
+      ],
+      "mode": "same-compile",
+      "process_ok": false,
+      "repetition": 3,
+      "returncode": -6,
+      "signal": 6,
+      "signal_name": "SIGABRT",
+      "spec": "asan_same_compile_2",
+      "stderr": "=================================================================\n==3236==ERROR: AddressSanitizer: attempting double-free on 0x512000024ac0 in thread T1:\n    #0 0x7f96f1afc4d8 in free ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:52\n    #1 0x7f96ecde212f  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x35e212f) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #2 0x7f96e9bd0bcb  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3d0bcb) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #3 0x7f96e9bde88c  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3de88c) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #4 0x7f96e9bdecfa  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3decfa) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #5 0x7f96e9bbb2a4  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3bb2a4) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #6 0x5581c7c2596e in worker_main research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:142\n    #7 0x7f96f1a5ea41 in asan_thread_start ../../../../src/libsanitizer/asan/asan_interceptors.cpp:234\n    #8 0x7f96f0e9cb63  (/lib/x86_64-linux-gnu/libc.so.6+0x9cb63) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n    #9 0x7f96f0f29e8b  (/lib/x86_64-linux-gnu/libc.so.6+0x129e8b) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n\n0x512000024ac0 is located 0 bytes inside of 285-byte region [0x512000024ac0,0x512000024bdd)\nfreed by thread T2 here:\n    #0 0x7f96f1afc4d8 in free ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:52\n    #1 0x7f96ecde212f  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x35e212f) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #2 0x7f96e9bd0bcb  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3d0bcb) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #3 0x7f96e9bde88c  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3de88c) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #4 0x7f96e9bdecfa  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3decfa) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #5 0x7f96e9bbb2a4  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3bb2a4) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #6 0x5581c7c2596e in worker_main research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:142\n    #7 0x7f96f1a5ea41 in asan_thread_start ../../../../src/libsanitizer/asan/asan_interceptors.cpp:234\n    #8 0x7f96f0e9cb63  (/lib/x86_64-linux-gnu/libc.so.6+0x9cb63) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n    #9 0x7f96f0f29e8b  (/lib/x86_64-linux-gnu/libc.so.6+0x129e8b) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n\npreviously allocated by thread T2 here:\n    #0 0x7f96f1afd9c7 in malloc ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:69\n    #1 0x7f96ecda82c4  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x35a82c4) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #2 0x7f96ecde20b9  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x35e20b9) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #3 0x7f96ecde27c5  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x35e27c5) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #4 0x7f96e9bd05bc  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3d05bc) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #5 0x7f96e9bde88c  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3de88c) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #6 0x7f96e9bdecfa  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3decfa) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #7 0x7f96e9bbb2a4  (/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4+0x3bb2a4) (BuildId: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f)\n    #8 0x5581c7c2596e in worker_main research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:142\n    #9 0x7f96f1a5ea41 in asan_thread_start ../../../../src/libsanitizer/asan/asan_interceptors.cpp:234\n    #10 0x7f96f0e9cb63  (/lib/x86_64-linux-gnu/libc.so.6+0x9cb63) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n    #11 0x7f96f0f29e8b  (/lib/x86_64-linux-gnu/libc.so.6+0x129e8b) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n\nThread T1 created by T0 here:\n    #0 0x7f96f1af51f9 in pthread_create ../../../../src/libsanitizer/asan/asan_interceptors.cpp:245\n    #1 0x5581c7c24e26 in launch_workers research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:223\n    #2 0x5581c7c2560f in run_same research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:277\n    #3 0x5581c7c267fd in main research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:334\n    #4 0x7f96f0e2a1c9  (/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n    #5 0x7f96f0e2a28a in __libc_start_main (/lib/x86_64-linux-gnu/libc.so.6+0x2a28a) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n    #6 0x5581c7c23644 in _start (/tmp/libnvvm-c-causal-build/c_same_program_repro_asan+0x6644) (BuildId: 3e2bc0d12afa82d12590e9ebab02a348190c28d3)\n\nThread T2 created by T0 here:\n    #0 0x7f96f1af51f9 in pthread_create ../../../../src/libsanitizer/asan/asan_interceptors.cpp:245\n    #1 0x5581c7c24e26 in launch_workers research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:223\n    #2 0x5581c7c2560f in run_same research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:277\n    #3 0x5581c7c267fd in main research/libnvvm_same_program_concurrency_km1/c_same_program_repro.c:334\n    #4 0x7f96f0e2a1c9  (/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n    #5 0x7f96f0e2a28a in __libc_start_main (/lib/x86_64-linux-gnu/libc.so.6+0x2a28a) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)\n    #6 0x5581c7c23644 in _start (/tmp/libnvvm-c-causal-build/c_same_program_repro_asan+0x6644) (BuildId: 3e2bc0d12afa82d12590e9ebab02a348190c28d3)\n\nSUMMARY: AddressSanitizer: double-free ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:52 in free\n==3236==ABORTING\n",
+      "stdout": "",
+      "timed_out": false,
+      "workers": 2
+    },
+    {
+      "binary": "asan",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro_asan",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "same-compile",
+        "8",
+        "8"
+      ],
+      "elapsed_ns": 699060245,
+      "iterations": 8,
+      "memory_error_markers": [],
+      "mode": "same-compile",
+      "process_ok": true,
+      "repetition": 0,
+      "returncode": 0,
+      "signal": null,
+      "signal_name": null,
+      "spec": "asan_same_compile_8",
+      "stderr": "",
+      "stdout": "{\"mode\":\"same-compile\",\"workers\":8,\"iterations\":8,\"rc\":0}\n",
+      "timed_out": false,
+      "workers": 8
+    },
+    {
+      "binary": "asan",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro_asan",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "same-compile",
+        "8",
+        "8"
+      ],
+      "elapsed_ns": 693903343,
+      "iterations": 8,
+      "memory_error_markers": [],
+      "mode": "same-compile",
+      "process_ok": true,
+      "repetition": 1,
+      "returncode": 0,
+      "signal": null,
+      "signal_name": null,
+      "spec": "asan_same_compile_8",
+      "stderr": "",
+      "stdout": "{\"mode\":\"same-compile\",\"workers\":8,\"iterations\":8,\"rc\":0}\n",
+      "timed_out": false,
+      "workers": 8
+    },
+    {
+      "binary": "asan",
+      "command": [
+        "/tmp/libnvvm-c-causal-build/c_same_program_repro_asan",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvvm.so.4",
+        "same-compile",
+        "8",
+        "8"
+      ],
+      "elapsed_ns": 546970754,
+      "iterations": 8,
+      "memory_error_markers": [],
+      "mode": "same-compile",
+      "process_ok": true,
+      "repetition": 2,
+      "returncode": 0,
+      "signal": null,
+      "signal_name": null,
+      "spec": "asan_same_compile_8",
+      "stderr": "",
+      "stdout": "{\"mode\":\"same-compile\",\"workers\":8,\"iterations\":8,\"rc\":0}\n",
+      "timed_out": false,
+      "workers": 8
+    }
+  ],
+  "schema": "libnvvm-c-only-same-program-causal-km1/v1",
+  "security_caveat": "A reproducible memory-safety failure is not promoted without a supported same-handle contract and a realistic attacker-controlled protected effect.",
+  "specs": [
+    {
+      "binary": "normal",
+      "category": "control",
+      "iterations": 5,
+      "mode": "single",
+      "name": "normal_single",
+      "paired_control": null,
+      "repetitions": 2,
+      "timeout_seconds": 180,
+      "workers": 1
+    },
+    {
+      "binary": "normal",
+      "category": "control",
+      "iterations": 8,
+      "mode": "serial",
+      "name": "normal_serial_2",
+      "paired_control": null,
+      "repetitions": 2,
+      "timeout_seconds": 180,
+      "workers": 2
+    },
+    {
+      "binary": "normal",
+      "category": "control",
+      "iterations": 8,
+      "mode": "mutex-compile",
+      "name": "normal_mutex_compile_8",
+      "paired_control": null,
+      "repetitions": 2,
+      "timeout_seconds": 180,
+      "workers": 8
+    },
+    {
+      "binary": "normal",
+      "category": "control",
+      "iterations": 8,
+      "mode": "separate-compile",
+      "name": "normal_separate_compile_8",
+      "paired_control": null,
+      "repetitions": 2,
+      "timeout_seconds": 180,
+      "workers": 8
+    },
+    {
+      "binary": "normal",
+      "category": "control",
+      "iterations": 20,
+      "mode": "same-verify",
+      "name": "normal_same_verify_8",
+      "paired_control": null,
+      "repetitions": 2,
+      "timeout_seconds": 180,
+      "workers": 8
+    },
+    {
+      "binary": "normal",
+      "category": "stress",
+      "iterations": 25,
+      "mode": "same-compile",
+      "name": "normal_same_compile_2",
+      "paired_control": "normal_mutex_compile_8",
+      "repetitions": 5,
+      "timeout_seconds": 180,
+      "workers": 2
+    },
+    {
+      "binary": "normal",
+      "category": "stress",
+      "iterations": 12,
+      "mode": "same-compile",
+      "name": "normal_same_compile_8",
+      "paired_control": "normal_mutex_compile_8",
+      "repetitions": 3,
+      "timeout_seconds": 180,
+      "workers": 8
+    },
+    {
+      "binary": "asan",
+      "category": "control",
+      "iterations": 5,
+      "mode": "mutex-compile",
+      "name": "asan_mutex_compile_8",
+      "paired_control": null,
+      "repetitions": 1,
+      "timeout_seconds": 180,
+      "workers": 8
+    },
+    {
+      "binary": "asan",
+      "category": "control",
+      "iterations": 5,
+      "mode": "separate-compile",
+      "name": "asan_separate_compile_8",
+      "paired_control": null,
+      "repetitions": 1,
+      "timeout_seconds": 180,
+      "workers": 8
+    },
+    {
+      "binary": "asan",
+      "category": "stress",
+      "iterations": 15,
+      "mode": "same-compile",
+      "name": "asan_same_compile_2",
+      "paired_control": "asan_mutex_compile_8",
+      "repetitions": 4,
+      "timeout_seconds": 180,
+      "workers": 2
+    },
+    {
+      "binary": "asan",
+      "category": "stress",
+      "iterations": 8,
+      "mode": "same-compile",
+      "name": "asan_same_compile_8",
+      "paired_control": "asan_mutex_compile_8",
+      "repetitions": 3,
+      "timeout_seconds": 180,
+      "workers": 8
+    }
+  ],
+  "technical_candidates": [
+    "normal_same_compile_8",
+    "asan_same_compile_2"
+  ],
+  "verdict": "C_ONLY_REPRODUCIBLE_HEAP_CORRUPTION_CONTRACT_AND_IMPACT_REVIEW_REQUIRED"
+}
