@@ -33,7 +33,8 @@ sudo -n install -d -m 0755 "$PROTECTED" "$TARGET_HOME"
 sudo -n install -m 0755 "$SOURCE_DIR/probe.py" "$PROBE"
 
 create_group() {
-    local name="$1" gid="$2"
+    local name="$1"
+    local gid="$2"
     local existing
     existing="$(getent group "$gid" | cut -d: -f1 || true)"
     if [[ -n "$existing" && "$existing" != "$name" ]]; then
@@ -75,7 +76,9 @@ sudo -n chmod 0660 "$PROTECTED/secret-write"
 printf 'case\tcategory\tparent_mode\trun_as\tattempt\tnsys_rc\tresult_exists\tlog_path\n' > "$INVOCATIONS"
 
 capture_parent() {
-    local case_name="$1" parent_mode="$2" output="$LOGS/parent-${case_name}.txt"
+    local case_name="$1"
+    local parent_mode="$2"
+    local output="$LOGS/parent-${case_name}.txt"
     local -a prefix=(sudo -n setpriv --reuid=0 --regid=0)
     if [[ "$parent_mode" == "secret" ]]; then
         prefix+=(--groups="$SECRET_GID")
@@ -90,15 +93,23 @@ capture_parent() {
 }
 
 record_invocation() {
-    local case_name="$1" category="$2" parent_mode="$3" run_as="$4"
-    local attempt="$5" rc="$6" result_exists="$7" log_path="$8"
+    local case_name="$1"
+    local category="$2"
+    local parent_mode="$3"
+    local run_as="$4"
+    local attempt="$5"
+    local rc="$6"
+    local result_exists="$7"
+    local log_path="$8"
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
         "$case_name" "$category" "$parent_mode" "$run_as" \
         "$attempt" "$rc" "$result_exists" "$log_path" >> "$INVOCATIONS"
 }
 
 run_direct_case() {
-    local case_name="$1" group_mode="$2" log="$LOGS/${case_name}.log"
+    local case_name="$1"
+    local group_mode="$2"
+    local log="$LOGS/${case_name}.log"
     rm -f "$RESULTS/${case_name}.json"
     local -a command=(sudo -n setpriv --reuid="$TARGET_UID" --regid="$TARGET_GID")
     if [[ "$group_mode" == "secret" ]]; then
@@ -117,7 +128,10 @@ run_direct_case() {
 }
 
 run_nsys_case() {
-    local case_name="$1" category="$2" parent_mode="$3" run_as="$4"
+    local case_name="$1"
+    local category="$2"
+    local parent_mode="$3"
+    local run_as="$4"
     rm -f "$RESULTS/${case_name}.json"
     capture_parent "$case_name" "$parent_mode"
 
