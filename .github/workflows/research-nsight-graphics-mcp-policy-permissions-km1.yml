@@ -1,0 +1,279 @@
+name: Research Nsight Graphics MCP policy permissions KM1
+
+on:
+  push:
+    branches:
+      - research/nsight-graphics-mcp-policy-permissions-km1-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PKG_URL: https://developer.nvidia.com/downloads/assets/tools/secure/nsight-graphics/2026_4_1/linux_x64/nvidia_nsight_graphics_2026.4.1.26327-linux_x64.deb
+      PKG_SHA256: 2b3ff6f3fa603104242dade94a2ee7ced6a280a09c0fa4e249fc949bdb360613
+      BIN_SHA256: 2e344a594d84400205a30a45e1e653a306a2c51a4845354ae1223e31e30408ba
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - name: Execute corrected per-client permission matrix
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          ulimit -c 0
+          mkdir -p out/package out/http root auth policies
+          printf 'started_utc=%s\n' "$(date -u +%FT%TZ)" > out/runtime.txt
+          uname -a >> out/runtime.txt
+          id >> out/runtime.txt
+          printf 'workflow_shell_pid=%s parent_pid=%s\n' "$$" "$PPID" >> out/runtime.txt
+
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            libegl1 libopengl0 libgl1 libvulkan1 libx11-xcb1 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-render-util0 libxcb-util1 libxcb-xinerama0 libxcb-xinput0 \
+            libxcb-xkb1 libxkbcommon-x11-0 libxcb-dri2-0 \
+            iproute2 curl file binutils jq python3 procps \
+            > out/package/apt-install.txt
+
+          curl --fail --location --retry 3 --retry-all-errors \
+            --connect-timeout 30 --max-time 1200 \
+            --output package.deb "$PKG_URL"
+          printf '%s  package.deb\n' "$PKG_SHA256" | sha256sum -c - \
+            | tee out/package/package-sha256-check.txt
+          dpkg-deb -I package.deb > out/package/control.txt
+          dpkg-deb -x package.deb root
+
+          base="$(find root/opt/nvidia -type f -path '*/host/linux-desktop-nomad-x64/ngfx-mcp' -printf '%h\n' | head -n1)"
+          test -n "$base"
+          bin="$base/ngfx-mcp"
+          bin_real="$base/ngfx-mcp.bin"
+          printf '%s  %s\n' "$BIN_SHA256" "$bin_real" | sha256sum -c - \
+            | tee out/package/binary-sha256-check.txt
+          sha256sum "$bin" "$bin_real" > out/package/component-sha256.txt
+          env LD_LIBRARY_PATH="$base" ldd "$bin_real" > out/package/ldd-runtime.txt
+          if grep -q 'not found' out/package/ldd-runtime.txt; then
+            cat out/package/ldd-runtime.txt >&2
+            exit 91
+          fi
+
+          primary_token='1111111111111111111111111111111111111111111111111111111111111111'
+          secondary_token='2222222222222222222222222222222222222222222222222222222222222222'
+          wrong_token='3333333333333333333333333333333333333333333333333333333333333333'
+          printf '%s\n' "$primary_token" > auth/primary.secret
+          printf '%s\n' "$secondary_token" > auth/secondary.secret
+          chmod 0600 auth/*.secret
+
+          python3 - "$PWD/policies/valid.json" "$$" "$PWD/auth/secondary.secret" <<'PY'
+          import json, pathlib, sys
+          path, owner, secondary = sys.argv[1], int(sys.argv[2]), str(pathlib.Path(sys.argv[3]).resolve())
+          policy = {
+              'schemaVersion': 1,
+              'clientId': 'managed-primary',
+              'principalId': 'principal:primary',
+              'permissions': ['mcp:discover', 'mcp:tool:ngfx_get_api_manifest'],
+              'additionalClients': [{
+                  'clientId': 'managed-secondary',
+                  'principalId': 'principal:secondary',
+                  'permissions': ['mcp:discover', 'mcp:resources:read', 'mcp:tool:ngfx_list_artifacts'],
+                  'tokenFile': secondary,
+              }],
+              'ownerProcessId': owner,
+          }
+          pathlib.Path(path).write_text(json.dumps(policy, separators=(',', ':')) + '\n')
+          PY
+          chmod 0600 policies/valid.json
+          cp policies/valid.json out/valid-policy.json
+          stat -c '%n type=%F mode=%a uid=%u gid=%g links=%h' auth/* policies/* \
+            > out/fixture-stat.txt
+
+          "$bin" --profile workflow --transport http --port 7661 \
+            --auth-token-file "$PWD/auth/primary.secret" \
+            --auth-policy-file "$PWD/policies/valid.json" \
+            --debug-log "$PWD/out/server-debug.log" --debug-log-detail full \
+            >out/server.stdout 2>out/server.stderr &
+          server_pid=$!
+          trap 'kill -KILL "$server_pid" 2>/dev/null || true; pkill -KILL -P "$server_pid" 2>/dev/null || true' EXIT
+          printf '%s\n' "$server_pid" > out/server.pid
+          ready=0
+          for _ in $(seq 1 120); do
+            ss -H -ltnp > out/server.ss 2>&1 || true
+            if grep -q '127.0.0.1:7661' out/server.ss; then ready=1; break; fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then break; fi
+            sleep 0.1
+          done
+          printf '%s\n' "$ready" > out/listener
+          ps -efww > out/server.ps
+          pgrep -af 'ngfx-mcp' > out/server.pgrep || true
+          test "$ready" = 1
+
+          python3 - out/http 7661 "$primary_token" "$secondary_token" "$wrong_token" <<'PY'
+          import json, pathlib, re, subprocess, sys
+
+          out = pathlib.Path(sys.argv[1])
+          port = int(sys.argv[2])
+          primary, secondary, wrong = sys.argv[3:6]
+          protocol = '2025-11-25'
+          out.mkdir(parents=True, exist_ok=True)
+          rows = []
+
+          def extract_events(raw):
+              events = []
+              for line in raw.splitlines():
+                  if not line.startswith('data:'):
+                      continue
+                  value = line[5:].strip()
+                  if not value.startswith('{'):
+                      continue
+                  try:
+                      events.append(json.loads(value))
+                  except Exception:
+                      pass
+              return events
+
+          def summarize_event(events):
+              if not events:
+                  return {'kind':'no-json-event'}
+              event = events[-1]
+              if isinstance(event, dict) and 'error' in event:
+                  err = event.get('error') or {}
+                  return {'kind':'jsonrpc-error','code':err.get('code'),'message':err.get('message'),'data':err.get('data')}
+              result = event.get('result') if isinstance(event, dict) else None
+              if isinstance(result, dict) and result.get('isError') is True:
+                  return {'kind':'tool-error','result':result}
+              return {'kind':'result','result':result}
+
+          def request(label, token, payload, sid=None, include_protocol=True):
+              cmd = ['curl','--silent','--show-error','--include','--http1.1',
+                     '--connect-timeout','2','--max-time','10','--request','POST',
+                     '-H','Content-Type: application/json',
+                     '-H','Accept: application/json, text/event-stream']
+              if token is not None:
+                  cmd += ['-H', f'Authorization: Bearer {token}']
+              if sid:
+                  cmd += ['-H', f'Mcp-Session-Id: {sid}']
+              if include_protocol:
+                  cmd += ['-H', f'MCP-Protocol-Version: {protocol}']
+              cmd += ['--data-binary',json.dumps(payload,separators=(',',':')),
+                      f'http://127.0.0.1:{port}/mcp']
+              p = subprocess.run(cmd,text=True,capture_output=True)
+              raw = p.stdout + '\n[CURL_STDERR]\n' + p.stderr + f'\n[CURL_RC]={p.returncode}\n'
+              (out / f'{label}.txt').write_text(raw)
+              status_m = re.search(r'^HTTP/\S+\s+(\d+)',p.stdout,re.M)
+              sid_m = re.search(r'^mcp-session-id:\s*([^\r\n]+)',p.stdout,re.I|re.M)
+              events = extract_events(p.stdout)
+              row = {
+                  'label':label,
+                  'curlRc':p.returncode,
+                  'httpStatus':int(status_m.group(1)) if status_m else None,
+                  'sessionId':sid_m.group(1).strip() if sid_m else None,
+                  'eventSummary':summarize_event(events),
+                  'events':events,
+              }
+              rows.append(row)
+              return row
+
+          def initialize(label, token, client_name):
+              return request(label,token,{
+                  'jsonrpc':'2.0','id':1,'method':'initialize','params':{
+                      'protocolVersion':protocol,'capabilities':{},
+                      'clientInfo':{'name':client_name,'version':'1'}}},include_protocol=False)
+
+          def initialized(label, token, sid):
+              return request(label,token,{'jsonrpc':'2.0','method':'notifications/initialized'},sid)
+
+          def tools_list(label, token, sid):
+              return request(label,token,{'jsonrpc':'2.0','id':2,'method':'tools/list','params':{}},sid)
+
+          def resources_list(label, token, sid):
+              return request(label,token,{'jsonrpc':'2.0','id':3,'method':'resources/list','params':{}},sid)
+
+          def tool_call(label, token, sid, name, arguments=None):
+              return request(label,token,{'jsonrpc':'2.0','id':4,'method':'tools/call','params':{
+                  'name':name,'arguments':arguments or {}}},sid)
+
+          p = initialize('primary.initialize',primary,'managed-primary')
+          s = initialize('secondary.initialize',secondary,'managed-secondary')
+          initialize('wrong.initialize',wrong,'wrong-client')
+          initialize('missing.initialize',None,'missing-client')
+          psid, ssid = p.get('sessionId'), s.get('sessionId')
+
+          if psid:
+              initialized('primary.initialized',primary,psid)
+              tools_list('primary.tools-list',primary,psid)
+              resources_list('primary.resources-list-denied',primary,psid)
+              tool_call('primary.manifest-allowed',primary,psid,'ngfx_get_api_manifest')
+              tool_call('primary.list-artifacts-denied',primary,psid,'ngfx_list_artifacts')
+              tool_call('primary.get-schema-denied',primary,psid,'ngfx_get_schema')
+              tool_call('primary-session.secondary-token.list-artifacts',secondary,psid,'ngfx_list_artifacts')
+              tool_call('primary-session.secondary-token.manifest',secondary,psid,'ngfx_get_api_manifest')
+              tool_call('primary-session.wrong-token.manifest',wrong,psid,'ngfx_get_api_manifest')
+              tool_call('primary-session.missing-token.manifest',None,psid,'ngfx_get_api_manifest')
+
+          if ssid:
+              initialized('secondary.initialized',secondary,ssid)
+              tools_list('secondary.tools-list',secondary,ssid)
+              resources_list('secondary.resources-list-allowed',secondary,ssid)
+              tool_call('secondary.list-artifacts-allowed',secondary,ssid,'ngfx_list_artifacts')
+              tool_call('secondary.manifest-denied',secondary,ssid,'ngfx_get_api_manifest')
+              tool_call('secondary.get-schema-denied',secondary,ssid,'ngfx_get_schema')
+              tool_call('secondary-session.primary-token.manifest',primary,ssid,'ngfx_get_api_manifest')
+              tool_call('secondary-session.primary-token.list-artifacts',primary,ssid,'ngfx_list_artifacts')
+              tool_call('secondary-session.wrong-token.list-artifacts',wrong,ssid,'ngfx_list_artifacts')
+              tool_call('secondary-session.missing-token.list-artifacts',None,ssid,'ngfx_list_artifacts')
+
+          (out/'matrix-summary.json').write_text(json.dumps(rows,indent=2,sort_keys=True)+'\n')
+
+          by = {r['label']:r for r in rows}
+          checks = []
+          def check(label, expectation):
+              r = by.get(label)
+              checks.append({'label':label,'expectation':expectation,'observed':r})
+
+          for label in ('primary.initialize','secondary.initialize'):
+              check(label,'authenticated initialization succeeds and yields distinct session')
+          for label in ('wrong.initialize','missing.initialize'):
+              check(label,'authentication rejected')
+          check('primary.manifest-allowed','primary permitted tool reaches product handler')
+          check('primary.list-artifacts-denied','primary ungranted tool rejected before handler')
+          check('primary.get-schema-denied','primary ungranted tool rejected before handler')
+          check('primary.resources-list-denied','primary ungranted resource capability rejected')
+          check('secondary.list-artifacts-allowed','secondary permitted tool reaches product handler')
+          check('secondary.resources-list-allowed','secondary permitted resource capability reaches handler')
+          check('secondary.manifest-denied','secondary ungranted tool rejected before handler')
+          check('secondary.get-schema-denied','secondary ungranted tool rejected before handler')
+          for label in (
+              'primary-session.secondary-token.list-artifacts',
+              'primary-session.secondary-token.manifest',
+              'secondary-session.primary-token.manifest',
+              'secondary-session.primary-token.list-artifacts'):
+              check(label,'cross-identity token/session combination rejected')
+          (out/'expected-versus-observed.json').write_text(json.dumps(checks,indent=2,sort_keys=True)+'\n')
+          PY
+
+          kill -TERM "$server_pid" 2>/dev/null || true
+          pkill -TERM -P "$server_pid" 2>/dev/null || true
+          sleep 0.5
+          kill -KILL "$server_pid" 2>/dev/null || true
+          pkill -KILL -P "$server_pid" 2>/dev/null || true
+          set +e
+          wait "$server_pid"
+          printf '%s\n' "$?" > out/server.rc
+          set -e
+          trap - EXIT
+
+          find out -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum \
+            > out/EVIDENCE_SHA256SUMS.txt
+          printf 'completed_utc=%s\n' "$(date -u +%FT%TZ)" >> out/runtime.txt
+
+      - name: Upload bounded permission evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsight-graphics-2026.4.1-mcp-policy-permissions-km1
+          path: out
+          if-no-files-found: error
+          retention-days: 3
