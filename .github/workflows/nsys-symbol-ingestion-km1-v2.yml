@@ -1,0 +1,291 @@
+name: Nsight Systems 2026.6.1 symbol-ingestion boundary KM1 v2
+
+on:
+  push:
+    branches:
+      - research/nsys-2026.6.1-symbol-ingestion-20261214
+    paths:
+      - .github/workflows/nsys-symbol-ingestion-km1-v2.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nsys-symbol-ingestion-km1-v2-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-source-sink:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      NSYS_URL: https://developer.nvidia.com/downloads/assets/tools/secure/nsight-systems/2026_6/nsightsystems-linux-cli-public-2026.6.1.251-39333969.deb
+      EXPECTED_SHA256: 3455b6832266542fcf3b5a4c60a3abcdd1340444c7307c9ad20731efbeb0686a
+      EXPECTED_SIZE: "232894230"
+      EXPECTED_PACKAGE: nsight-systems-cli-2026.6.1
+      EXPECTED_VERSION: 2026.6.1.251-266139333969v0
+      DEB: /tmp/nsightsystems-linux-cli-public-2026.6.1.251-39333969.deb
+      ROOT: /tmp/nsys-symbol-ingestion-root
+      EVIDENCE: research/nsys_symbol_ingestion_km1_v2/evidence
+
+    steps:
+      - name: Check out isolated branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install bounded tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo -n apt-get update -qq
+          sudo -n apt-get install -y --no-install-recommends strace gcc binutils file ripgrep procps
+
+      - name: Acquire and verify exact released package
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf "$ROOT" "$EVIDENCE" "$DEB"
+          mkdir -p "$ROOT" "$EVIDENCE"
+          curl --fail --location --retry 4 --retry-all-errors \
+            --connect-timeout 30 --max-time 1200 \
+            --user-agent 'Mozilla/5.0 (compatible; authorized-security-research/1.0)' \
+            --output "$DEB" "$NSYS_URL"
+
+          actual_sha="$(sha256sum "$DEB" | awk '{print $1}')"
+          actual_size="$(stat -c %s "$DEB")"
+          package="$(dpkg-deb -f "$DEB" Package)"
+          version="$(dpkg-deb -f "$DEB" Version)"
+          arch="$(dpkg-deb -f "$DEB" Architecture)"
+          test "$actual_sha" = "$EXPECTED_SHA256"
+          test "$actual_size" = "$EXPECTED_SIZE"
+          test "$package" = "$EXPECTED_PACKAGE"
+          test "$version" = "$EXPECTED_VERSION"
+          test "$arch" = amd64
+          dpkg-deb --extract "$DEB" "$ROOT"
+
+          NSYS="$(find "$ROOT" -type f -path '*/target-linux-x64/nsys' -perm /111 -print -quit)"
+          test -n "$NSYS"
+          {
+            echo 'instruction_version=v2.0-KM1'
+            echo "package=$package"
+            echo "version=$version"
+            echo "architecture=$arch"
+            echo "size=$actual_size"
+            echo "sha256=$actual_sha"
+            echo "nsys_path=${NSYS#$ROOT}"
+            echo "nsys_sha256=$(sha256sum "$NSYS" | awk '{print $1}')"
+            echo "runner=$(uname -a)"
+            echo "perf_event_paranoid=$(cat /proc/sys/kernel/perf_event_paranoid 2>/dev/null || echo unavailable)"
+          } > "$EVIDENCE/package-and-environment.txt"
+          "$NSYS" --version >> "$EVIDENCE/package-and-environment.txt" 2>&1 || true
+          echo "NSYS=$NSYS" >> "$GITHUB_ENV"
+
+      - name: Record targeted parser and resolver inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          find "$ROOT" -type f \
+            | grep -Eai '(ResolveSymbols|symbol|dwarf|debug|jit|perf|elf)' \
+            | sed "s#^$ROOT##" | sort > "$EVIDENCE/relevant-filenames.txt" || true
+          rg -a -i -l --no-messages \
+            'jitdump|/tmp/perf|perf-[0-9%]|perf.*\.map|gnu_debuglink|DEBUGINFOD|debuginfod|ResolveSymbols' \
+            "$ROOT" | sed "s#^$ROOT##" | sort > "$EVIDENCE/exact-pattern-files.txt" || true
+          {
+            echo '===== profile help ====='
+            timeout 60s "$NSYS" profile --help 2>&1 || true
+            echo '===== environment ====='
+            timeout 60s "$NSYS" status --environment 2>&1 || true
+          } > "$EVIDENCE/help-and-environment.txt"
+          grep -Eai -C 3 'system-wide|process-tree|run-as|resolve-symbols|sample|root|admin' \
+            "$EVIDENCE/help-and-environment.txt" > "$EVIDENCE/relevant-help.txt" || true
+
+      - name: Trace root profiler against lower-trust targets
+        shell: bash
+        run: |
+          set -euo pipefail
+          target_pid=''
+          launcher_pid=''
+          cleanup() {
+            set +e
+            if [[ -n "${target_pid:-}" ]]; then sudo -n kill "$target_pid" 2>/dev/null || true; fi
+            if [[ -n "${launcher_pid:-}" ]]; then wait "$launcher_pid" 2>/dev/null || true; fi
+          }
+          trap cleanup EXIT
+
+          sudo -n useradd --create-home --shell /bin/bash nsysattacker 2>/dev/null || true
+          cat > /tmp/nsys-low-target.c <<'EOF'
+          #include <signal.h>
+          #include <stdint.h>
+          #include <stdio.h>
+          #include <unistd.h>
+          static volatile sig_atomic_t running = 1;
+          static void stop(int sig) { (void)sig; running = 0; }
+          __attribute__((noinline)) static uint64_t attacker_owned_symbol(uint64_t x) {
+              return (x * 0x9e3779b97f4a7c15ULL) ^ 0x4e5359534b4d3100ULL;
+          }
+          int main(void) {
+              signal(SIGTERM, stop); signal(SIGINT, stop);
+              volatile uint64_t value = 1;
+              printf("pid=%ld\n", (long)getpid()); fflush(stdout);
+              while (running) {
+                  for (unsigned i = 0; i < 1000000; ++i) value = attacker_owned_symbol(value + i);
+                  usleep(1000);
+              }
+              return (int)(value & 0xff);
+          }
+          EOF
+          gcc -O0 -g3 -fno-omit-frame-pointer -Wl,--build-id=sha1 \
+            -o /tmp/nsys-low-target /tmp/nsys-low-target.c
+          sudo -n chown nsysattacker:nsysattacker /tmp/nsys-low-target
+          sudo -n chmod 0755 /tmp/nsys-low-target
+
+          rm -f /tmp/nsys-low-target.stdout
+          sudo -n -u nsysattacker /tmp/nsys-low-target > /tmp/nsys-low-target.stdout 2>&1 &
+          launcher_pid=$!
+          for _ in $(seq 1 200); do
+            target_pid="$(sed -n 's/^pid=//p' /tmp/nsys-low-target.stdout | head -n1 || true)"
+            [[ "$target_pid" =~ ^[0-9]+$ ]] && break
+            sleep 0.05
+          done
+          test "${target_pid:-}" != ''
+          test -r "/proc/$target_pid/status"
+
+          perf_map="/tmp/perf-${target_pid}.map"
+          jit_dump="/tmp/jit-${target_pid}.dump"
+          sudo -n -u nsysattacker sh -c \
+            "printf '0000000000401000 40 NSYS_KM1_PERFMAP_CANARY_${target_pid}\\n' > '$perf_map'"
+          sudo -n -u nsysattacker sh -c \
+            "printf 'NSYS_KM1_JITDUMP_CANARY_${target_pid}\\n' > '$jit_dump'"
+          sudo -n chmod 0644 "$perf_map" "$jit_dump"
+
+          {
+            echo "launcher_pid=$launcher_pid"
+            echo "target_pid=$target_pid"
+            echo "target_uid=$(awk '/^Uid:/{print $2}' /proc/$target_pid/status)"
+            echo "target_gid=$(awk '/^Gid:/{print $2}' /proc/$target_pid/status)"
+            echo "target_exe=$(readlink /proc/$target_pid/exe)"
+            stat -c 'source=%n mode=%a uid=%u gid=%g size=%s' /tmp/nsys-low-target "$perf_map" "$jit_dump"
+            sha256sum /tmp/nsys-low-target "$perf_map" "$jit_dump"
+          } > "$EVIDENCE/low-trust-source-identity.txt"
+
+          run_profile() {
+            local label="$1"; shift
+            set +e
+            timeout --signal=TERM --kill-after=8s 45s \
+              sudo -n strace -ff -yy -s 256 \
+                -o "$EVIDENCE/strace-${label}" \
+                -e trace=%file,process,read,mmap,munmap \
+                "$NSYS" profile "$@" \
+              > "$EVIDENCE/${label}-stdout.txt" \
+              2> "$EVIDENCE/${label}-stderr.txt"
+            local rc=$?
+            set -e
+            echo "$rc" > "$EVIDENCE/${label}-exit-code.txt"
+          }
+
+          run_profile systemwide \
+            --trace=none --sample=system-wide --resolve-symbols=true \
+            --duration=4 --force-overwrite=true \
+            --output=/tmp/nsys-km1-systemwide /bin/sleep 6
+
+          run_profile runas \
+            --trace=none --sample=process-tree --resolve-symbols=true \
+            --run-as=nsysattacker --duration=4 --force-overwrite=true \
+            --output=/tmp/nsys-km1-runas /tmp/nsys-low-target
+
+          sudo -n chown -R "$(id -u):$(id -g)" "$EVIDENCE"
+          cat "$EVIDENCE"/strace-* 2>/dev/null \
+            | grep -E "/tmp/(perf-${target_pid}\.map|jit-${target_pid}\.dump|nsys-low-target)|/proc/${target_pid}/(maps|exe|mem|map_files)|gnu_debuglink|/usr/lib/debug|\.debug" \
+            > "$EVIDENCE/target-controlled-file-accesses.txt" || true
+          cat "$EVIDENCE"/strace-* 2>/dev/null \
+            | grep -E 'execve\(|clone\(|clone3\(|setuid\(|setgid\(|setresuid\(|setresgid\(' \
+            | head -n 1000 > "$EVIDENCE/process-and-identity-trace.txt" || true
+          find /tmp -maxdepth 2 -type f \
+            \( -name 'nsys-km1-*' -o -name '*.nsys-rep' -o -name '*.qdstrm' \) \
+            -printf '%m\t%u\t%g\t%s\t%p\n' | sort > "$EVIDENCE/profile-output-files.txt" || true
+
+      - name: Classify only the source-to-sink gate
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$EVIDENCE"
+          sudo -n chown -R "$(id -u):$(id -g)" "$EVIDENCE" 2>/dev/null || true
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          e = Path(os.environ['EVIDENCE'])
+          def text(name):
+              p=e/name
+              return p.read_text(errors='replace') if p.exists() else ''
+          access=text('target-controlled-file-accesses.txt')
+          modes={}
+          for mode in ('systemwide','runas'):
+              modes[mode]={
+                  'exit_code': text(f'{mode}-exit-code.txt').strip() or 'missing',
+                  'stdout_excerpt': text(f'{mode}-stdout.txt')[-4000:],
+                  'stderr_excerpt': text(f'{mode}-stderr.txt')[-4000:],
+              }
+          observations={
+              'perf_map_access_observed': bool(re.search(r'/tmp/perf-[0-9]+\.map',access)),
+              'jit_dump_access_observed': bool(re.search(r'/tmp/jit-[0-9]+\.dump',access)),
+              'target_elf_access_observed': '/tmp/nsys-low-target' in access,
+              'target_proc_mapping_access_observed': bool(re.search(r'/proc/[0-9]+/(maps|exe|mem|map_files)',access)),
+          }
+          reached=any(observations.values())
+          successful=any(v['exit_code']=='0' for v in modes.values())
+          if reached:
+              status='SOURCE_TO_SINK_SIGNAL_REQUIRES_CAUSAL_PARSER_TESTING'
+          elif successful:
+              status='PROFILING_EXECUTED_NO_TARGET_CONTROLLED_SYMBOL_SOURCE_OBSERVED'
+          else:
+              status='TEST_MODES_BLOCKED_OR_REJECTED'
+          result={
+              'schema':'nsys-symbol-ingestion-km1/v2',
+              'instruction_version':'v2.0-KM1',
+              'product':'NVIDIA Nsight Systems CLI 2026.6.1',
+              'package_version':os.environ['EXPECTED_VERSION'],
+              'package_sha256':os.environ['EXPECTED_SHA256'],
+              'status':status,
+              'modes':modes,
+              'observations':observations,
+              'technical_vulnerability_validated':False,
+              'separate_authority_compromise':False,
+              'protected_effect':False,
+              'report_folder':None,
+              'reason':'This run establishes only whether an authentic privileged profiler reaches lower-trust target-controlled inputs. File access, symbol pollution, parser rejection, and profiler crashes are not findings.',
+          }
+          (e/'RESULT.json').write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
+          lines=['# Nsight Systems 2026.6.1 source-to-sink gate','',f"- Status: {status}",'- Technical vulnerability validated: false','- Separate authority compromise: false','- Protected effect: false','- Report folder: none','','## Modes']
+          for mode,data in modes.items(): lines.append(f"- {mode}: exit_code={data['exit_code']}")
+          lines += ['', '## Observations']
+          for k,v in observations.items(): lines.append(f'- {k}: {str(v).lower()}')
+          lines += ['', '## Promotion gate','No promotion from file access, output pollution, parser rejection, or process crash alone. A deterministic compromise of a separate privileged authority and a protected confidentiality, integrity, or availability effect are required.','']
+          (e/'RESULT.md').write_text('\n'.join(lines))
+          print(json.dumps(result,indent=2,sort_keys=True))
+          PY
+
+      - name: Persist compact evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "$EVIDENCE"
+          if ! git diff --cached --quiet; then
+            git commit -m 'research: record corrected Nsight symbol-ingestion boundary'
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Upload ephemeral evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsys-2026.6.1-symbol-ingestion-km1-v2
+          path: research/nsys_symbol_ingestion_km1_v2/evidence
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 6
