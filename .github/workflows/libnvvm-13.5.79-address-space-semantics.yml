@@ -1,0 +1,508 @@
+name: libnvvm-13.5.79-address-space-semantics
+
+on:
+  push:
+    branches:
+      - research/libnvvm-13.5.79-address-space-semantics-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exact-release-matrix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Run exact released libNVVM semantic matrix
+        id: probe
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          ROOT="$RUNNER_TEMP/libnvvm-address-space"
+          mkdir -p "$ROOT"
+          cat > "$ROOT/probe.py" <<'PY'
+          import ctypes
+          import gzip
+          import hashlib
+          import json
+          import os
+          import re
+          import resource
+          import subprocess
+          import sys
+          import urllib.request
+          from pathlib import Path
+
+          BASE = "https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64"
+          PACKAGE = "libnvvm-13-5"
+          VERSION = "13.5.79-1"
+          EXPECTED_PACKAGE_SHA256 = "908895f2ca10314633a607099077e9bdc43dd50a6eff351f642b756f6f31c638"
+          EXPECTED_LIBRARY_SHA256 = "2ed123395ddb65aa20403f84dce922d5a0951bbe40d5b57fd42a9cb842665bde"
+          ROOT = Path(os.environ.get("ROOT", Path(os.environ["RUNNER_TEMP"]) / "libnvvm-address-space"))
+          ROOT.mkdir(parents=True, exist_ok=True)
+          EVENTS = ROOT / "events.jsonl"
+
+          DL = 'target datalayout = "e-p:64:64:64-p1:64:64:64-p3:64:64:64-p4:64:64:64-p5:64:64:64-i1:8:8-i8:8:8-i16:16:16-i32:32:32-i64:64:64-i128:128:128-f32:32:32-f64:64:64-v16:16:16-v32:32:32-v64:64:64-v128:128-n16:32:64"\n'
+          TRIPLE = 'target triple = "nvptx64-nvidia-cuda"\n'
+          NVVMVER = '!nvvmir.version = !{!0}\n!0 = !{i32 2, i32 0, i32 3, i32 1}\n'
+
+          def sha256(path):
+              h = hashlib.sha256()
+              with open(path, "rb") as f:
+                  for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                      h.update(chunk)
+              return h.hexdigest()
+
+          def emit(kind, obj):
+              rec = {"kind": kind, **obj}
+              line = json.dumps(rec, sort_keys=True)
+              print(line, flush=True)
+              with EVENTS.open("a") as f:
+                  f.write(line + "\n")
+
+          def fetch(url, path):
+              req = urllib.request.Request(url, headers={"User-Agent": "authorized-libnvvm-km1-research/1"})
+              h = hashlib.sha256()
+              size = 0
+              with urllib.request.urlopen(req, timeout=180) as r, open(path, "wb") as f:
+                  while True:
+                      chunk = r.read(1024 * 1024)
+                      if not chunk:
+                          break
+                      f.write(chunk)
+                      h.update(chunk)
+                      size += len(chunk)
+              return h.hexdigest(), size
+
+          def parse_packages(text):
+              entries = []
+              for raw in text.split("\n\n"):
+                  entry = {}
+                  key = None
+                  for line in raw.splitlines():
+                      if line.startswith((" ", "\t")) and key:
+                          entry[key] += "\n" + line[1:]
+                      elif ": " in line:
+                          key, value = line.split(": ", 1)
+                          entry[key] = value
+                  if entry:
+                      entries.append(entry)
+              return entries
+
+          def acquire():
+              packages_gz = ROOT / "Packages.gz"
+              index_sha, index_size = fetch(BASE + "/Packages.gz", packages_gz)
+              entries = parse_packages(gzip.decompress(packages_gz.read_bytes()).decode("utf-8", "replace"))
+              matches = [e for e in entries if e.get("Package") == PACKAGE and e.get("Version") == VERSION]
+              if len(matches) != 1:
+                  raise RuntimeError(f"expected one exact package, got {len(matches)}")
+              entry = matches[0]
+              deb = ROOT / Path(entry["Filename"]).name
+              observed_sha, observed_size = fetch(BASE + "/" + entry["Filename"], deb)
+              index_expected = entry.get("SHA256", "")
+              if observed_sha != index_expected:
+                  raise RuntimeError(f"package index hash mismatch {observed_sha} != {index_expected}")
+              if observed_sha != EXPECTED_PACKAGE_SHA256:
+                  raise RuntimeError(f"known package hash mismatch {observed_sha} != {EXPECTED_PACKAGE_SHA256}")
+              extract = ROOT / "pkg"
+              subprocess.run(["dpkg-deb", "-x", str(deb), str(extract)], check=True)
+              libs = sorted(extract.rglob("libnvvm.so.4.0.0"))
+              if len(libs) != 1:
+                  raise RuntimeError(f"expected one libnvvm.so.4.0.0, got {len(libs)}")
+              lib = libs[0]
+              lib_sha = sha256(lib)
+              if lib_sha != EXPECTED_LIBRARY_SHA256:
+                  raise RuntimeError(f"known library hash mismatch {lib_sha} != {EXPECTED_LIBRARY_SHA256}")
+              meta = {
+                  "package": PACKAGE,
+                  "version": VERSION,
+                  "filename": entry["Filename"],
+                  "package_sha256": observed_sha,
+                  "package_size": observed_size,
+                  "library": str(lib),
+                  "library_sha256": lib_sha,
+                  "index_sha256": index_sha,
+                  "index_size": index_size,
+              }
+              (ROOT / "artifact.json").write_text(json.dumps(meta, indent=2, sort_keys=True))
+              emit("ARTIFACT", meta)
+              return lib
+
+          def ptypes(dialect):
+              if dialect == "typed":
+                  return {
+                      "p1": "i32 addrspace(1)*",
+                      "p3": "i32 addrspace(3)*",
+                      "p4": "i32 addrspace(4)*",
+                      "p0": "i32*",
+                      "meta2": "void (i32 addrspace(1)*, i32)*",
+                      "meta1": "void (i32 addrspace(1)*)*",
+                  }
+              return {
+                  "p1": "ptr addrspace(1)",
+                  "p3": "ptr addrspace(3)",
+                  "p4": "ptr addrspace(4)",
+                  "p0": "ptr",
+                  "meta2": "ptr",
+                  "meta1": "ptr",
+              }
+
+          def module(dialect, case):
+              t = ptypes(dialect)
+              prefix = DL + TRIPLE
+              if case == "baseline":
+                  body = f'''define void @k_baseline({t["p1"]} %out, i32 %v) {{
+          entry:
+            store volatile i32 %v, {t["p1"]} %out, align 4
+            ret void
+          }}
+          !nvvm.annotations = !{{!1}}
+          !1 = !{{{t["meta2"]} @k_baseline, !"kernel", i32 1}}
+          '''
+              elif case == "global":
+                  body = f'''@g_global = external addrspace(1) global i32, align 4
+          define void @k_global({t["p1"]} %out, i32 %v) {{
+          entry:
+            %x = load volatile i32, {t["p1"]} @g_global, align 4
+            %y = add i32 %x, %v
+            store volatile i32 %y, {t["p1"]} %out, align 4
+            ret void
+          }}
+          !nvvm.annotations = !{{!1}}
+          !1 = !{{{t["meta2"]} @k_global, !"kernel", i32 1}}
+          '''
+              elif case == "constant":
+                  body = f'''@g_const = external addrspace(4) constant i32, align 4
+          define void @k_constant({t["p1"]} %out, i32 %v) {{
+          entry:
+            %x = load volatile i32, {t["p4"]} @g_const, align 4
+            %y = xor i32 %x, %v
+            store volatile i32 %y, {t["p1"]} %out, align 4
+            ret void
+          }}
+          !nvvm.annotations = !{{!1}}
+          !1 = !{{{t["meta2"]} @k_constant, !"kernel", i32 1}}
+          '''
+              elif case == "shared_direct":
+                  body = f'''@g_shared = internal addrspace(3) global i32 undef, align 4
+          define void @k_shared_direct({t["p1"]} %out, i32 %v) {{
+          entry:
+            store volatile i32 %v, {t["p3"]} @g_shared, align 4
+            %x = load volatile i32, {t["p3"]} @g_shared, align 4
+            store volatile i32 %x, {t["p1"]} %out, align 4
+            ret void
+          }}
+          !nvvm.annotations = !{{!1}}
+          !1 = !{{{t["meta2"]} @k_shared_direct, !"kernel", i32 1}}
+          '''
+              elif case == "shared_generic":
+                  if dialect == "typed":
+                      cast = '%gen = addrspacecast i32 addrspace(3)* @g_shared to i32*'
+                  else:
+                      cast = '%gen = addrspacecast ptr addrspace(3) @g_shared to ptr'
+                  body = f'''@g_shared = internal addrspace(3) global i32 undef, align 4
+          define void @k_shared_generic({t["p1"]} %out, i32 %v) {{
+          entry:
+            {cast}
+            store volatile i32 %v, {t["p0"]} %gen, align 4
+            %x = load volatile i32, {t["p0"]} %gen, align 4
+            store volatile i32 %x, {t["p1"]} %out, align 4
+            ret void
+          }}
+          !nvvm.annotations = !{{!1}}
+          !1 = !{{{t["meta2"]} @k_shared_generic, !"kernel", i32 1}}
+          '''
+              elif case == "local":
+                  slot = "i32*" if dialect == "typed" else "ptr"
+                  body = f'''define void @k_local({t["p1"]} %out, i32 %v) {{
+          entry:
+            %slot = alloca i32, align 4
+            store volatile i32 %v, {slot} %slot, align 4
+            %x = load volatile i32, {slot} %slot, align 4
+            store volatile i32 %x, {t["p1"]} %out, align 4
+            ret void
+          }}
+          !nvvm.annotations = !{{!1}}
+          !1 = !{{{t["meta2"]} @k_local, !"kernel", i32 1}}
+          '''
+              elif case == "invalid_ssa":
+                  body = f'''define void @k_invalid({t["p1"]} %out) {{
+          entry:
+            store volatile i32 %missing, {t["p1"]} %out, align 4
+            ret void
+          }}
+          !nvvm.annotations = !{{!1}}
+          !1 = !{{{t["meta1"]} @k_invalid, !"kernel", i32 1}}
+          '''
+              else:
+                  raise ValueError(case)
+              return (prefix + body + NVVMVER).encode()
+
+          def load_api(path):
+              lib = ctypes.CDLL(path)
+              program = ctypes.c_void_p
+              lib.nvvmVersion.argtypes = [ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_int)]
+              lib.nvvmVersion.restype = ctypes.c_int
+              lib.nvvmCreateProgram.argtypes = [ctypes.POINTER(program)]
+              lib.nvvmCreateProgram.restype = ctypes.c_int
+              lib.nvvmDestroyProgram.argtypes = [ctypes.POINTER(program)]
+              lib.nvvmDestroyProgram.restype = ctypes.c_int
+              lib.nvvmAddModuleToProgram.argtypes = [program, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_char_p]
+              lib.nvvmAddModuleToProgram.restype = ctypes.c_int
+              lib.nvvmVerifyProgram.argtypes = [program, ctypes.c_int, ctypes.POINTER(ctypes.c_char_p)]
+              lib.nvvmVerifyProgram.restype = ctypes.c_int
+              lib.nvvmCompileProgram.argtypes = [program, ctypes.c_int, ctypes.POINTER(ctypes.c_char_p)]
+              lib.nvvmCompileProgram.restype = ctypes.c_int
+              lib.nvvmGetCompiledResultSize.argtypes = [program, ctypes.POINTER(ctypes.c_size_t)]
+              lib.nvvmGetCompiledResultSize.restype = ctypes.c_int
+              lib.nvvmGetCompiledResult.argtypes = [program, ctypes.c_void_p]
+              lib.nvvmGetCompiledResult.restype = ctypes.c_int
+              lib.nvvmGetProgramLogSize.argtypes = [program, ctypes.POINTER(ctypes.c_size_t)]
+              lib.nvvmGetProgramLogSize.restype = ctypes.c_int
+              lib.nvvmGetProgramLog.argtypes = [program, ctypes.c_void_p]
+              lib.nvvmGetProgramLog.restype = ctypes.c_int
+              return lib, program
+
+          def get_log(lib, prog):
+              n = ctypes.c_size_t()
+              rc = lib.nvvmGetProgramLogSize(prog, ctypes.byref(n))
+              result = {"size_rc": rc, "size": n.value}
+              if rc == 0 and 0 < n.value <= 16 * 1024 * 1024:
+                  buf = ctypes.create_string_buffer(n.value)
+                  result["get_rc"] = lib.nvvmGetProgramLog(prog, buf)
+                  raw = bytes(buf.raw)
+                  result["sha256"] = hashlib.sha256(raw).hexdigest()
+                  result["text"] = raw.rstrip(b"\0").decode("utf-8", "replace")[:65536]
+              return result
+
+          def compile_one(libpath, payload):
+              lib, program_type = load_api(libpath)
+              prog = program_type()
+              major = ctypes.c_int()
+              minor = ctypes.c_int()
+              result = {
+                  "case": payload["case"],
+                  "dialect": payload["dialect"],
+                  "mode": payload["mode"],
+                  "repeat": payload["repeat"],
+                  "ir_sha256": hashlib.sha256(payload["ir"].encode()).hexdigest(),
+                  "version_rc": lib.nvvmVersion(ctypes.byref(major), ctypes.byref(minor)),
+                  "version": [major.value, minor.value],
+              }
+              result["create_rc"] = lib.nvvmCreateProgram(ctypes.byref(prog))
+              if result["create_rc"] != 0:
+                  return result
+              ir = payload["ir"].encode()
+              backing = ctypes.create_string_buffer(ir)
+              try:
+                  result["add_rc"] = lib.nvvmAddModuleToProgram(prog, ctypes.cast(backing, ctypes.c_void_p), len(ir), f'{payload["dialect"]}-{payload["case"]}'.encode())
+                  result["add_log"] = get_log(lib, prog)
+                  opts = [x.encode() for x in payload["options"]]
+                  arr = (ctypes.c_char_p * len(opts))(*opts) if opts else None
+                  if result["add_rc"] == 0:
+                      result["verify_rc"] = lib.nvvmVerifyProgram(prog, len(opts), arr)
+                      result["verify_log"] = get_log(lib, prog)
+                      result["compile_rc"] = lib.nvvmCompileProgram(prog, len(opts), arr)
+                      result["compile_log"] = get_log(lib, prog)
+                      if result["compile_rc"] == 0:
+                          n = ctypes.c_size_t()
+                          result["result_size_rc"] = lib.nvvmGetCompiledResultSize(prog, ctypes.byref(n))
+                          result["result_size"] = n.value
+                          if result["result_size_rc"] == 0 and 0 < n.value <= 64 * 1024 * 1024:
+                              out = ctypes.create_string_buffer(n.value)
+                              result["result_rc"] = lib.nvvmGetCompiledResult(prog, out)
+                              raw = bytes(out.raw).rstrip(b"\0")
+                              result["ptx"] = raw.decode("utf-8", "replace")
+                              result["ptx_sha256"] = hashlib.sha256(raw).hexdigest()
+              finally:
+                  result["destroy_rc"] = lib.nvvmDestroyProgram(ctypes.byref(prog))
+              return result
+
+          def worker(payload_path):
+              resource.setrlimit(resource.RLIMIT_CPU, (15, 15))
+              resource.setrlimit(resource.RLIMIT_AS, (4 << 30, 4 << 30))
+              resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+              payload = json.loads(Path(payload_path).read_text())
+              result = compile_one(os.environ["LIBNVVM_SO"], payload)
+              print(json.dumps(result, sort_keys=True))
+
+          def classify(ptx):
+              def has(pattern):
+                  return bool(re.search(pattern, ptx, re.MULTILINE))
+              return {
+                  "global_load": has(r"\bld(?:\.volatile)?\.global\b"),
+                  "global_store": has(r"\bst(?:\.volatile)?\.global\b"),
+                  "constant_load": has(r"\bld(?:\.volatile)?\.const\b"),
+                  "shared_load": has(r"\bld(?:\.volatile)?\.shared\b"),
+                  "shared_store": has(r"\bst(?:\.volatile)?\.shared\b"),
+                  "local_load": has(r"\bld(?:\.volatile)?\.local\b"),
+                  "local_store": has(r"\bst(?:\.volatile)?\.local\b"),
+                  "shared_decl": has(r"\.(?:visible\s+)?shared\b|\.shared\s+\.align"),
+                  "constant_decl": has(r"\.(?:extern\s+)?\.const\b|\.const\s+\.align|\.extern\s+\.const"),
+                  "cvta_shared": has(r"\bcvta(?:\.to)?\.shared\b|\bcvta\.shared\b"),
+              }
+
+          def expected_ok(case, dialect, mode):
+              if case == "invalid_ssa":
+                  return False
+              if dialect == "opaque" and mode == "legacy":
+                  return False
+              return True
+
+          def semantic_requirements(case):
+              req = {"baseline": ["global_store"],
+                     "global": ["global_load", "global_store"],
+                     "constant": ["constant_load", "global_store"],
+                     "shared_direct": ["shared_load", "shared_store", "global_store"],
+                     "local": ["local_load", "local_store", "global_store"]}
+              return req.get(case, [])
+
+          def suite():
+              lib = acquire()
+              env = dict(os.environ)
+              env["LIBNVVM_SO"] = str(lib)
+              cases = ["baseline", "global", "constant", "shared_direct", "shared_generic", "local", "invalid_ssa"]
+              profiles = [
+                  ("typed", "legacy", []),
+                  ("typed", "latest", ["-nvvm-latest"]),
+                  ("opaque", "legacy", []),
+                  ("opaque", "latest", ["-nvvm-latest"]),
+              ]
+              observations = []
+              for case in cases:
+                  for dialect, mode, options in profiles:
+                      ir = module(dialect, case).decode()
+                      ir_path = ROOT / f"{dialect}-{mode}-{case}.ll"
+                      ir_path.write_text(ir)
+                      for repeat in (1, 2):
+                          payload = {"case": case, "dialect": dialect, "mode": mode,
+                                     "options": options, "repeat": repeat, "ir": ir}
+                          payload_path = ROOT / f"payload-{dialect}-{mode}-{case}-{repeat}.json"
+                          payload_path.write_text(json.dumps(payload))
+                          try:
+                              cp = subprocess.run([sys.executable, __file__, "--worker", str(payload_path)],
+                                                  env=env, text=True, capture_output=True, timeout=25)
+                              obs = {"case": case, "dialect": dialect, "mode": mode,
+                                     "repeat": repeat, "process_rc": cp.returncode,
+                                     "stdout": cp.stdout[-131072:], "stderr": cp.stderr[-131072:]}
+                              if cp.returncode == 0:
+                                  lines = [x for x in cp.stdout.splitlines() if x.strip()]
+                                  if lines:
+                                      try:
+                                          detail = json.loads(lines[-1])
+                                          obs["detail"] = detail
+                                          if "ptx" in detail:
+                                              ptx = detail.pop("ptx")
+                                              ptx_path = ROOT / f"{dialect}-{mode}-{case}-{repeat}.ptx"
+                                              ptx_path.write_text(ptx)
+                                              detail["ptx_file"] = ptx_path.name
+                                              detail["semantics"] = classify(ptx)
+                                      except Exception as exc:
+                                          obs["decode_error"] = repr(exc)
+                          except subprocess.TimeoutExpired as exc:
+                              obs = {"case": case, "dialect": dialect, "mode": mode,
+                                     "repeat": repeat, "timeout": True,
+                                     "stdout": (exc.stdout or "")[-131072:] if isinstance(exc.stdout, str) else "",
+                                     "stderr": (exc.stderr or "")[-131072:] if isinstance(exc.stderr, str) else ""}
+                          observations.append(obs)
+                          emit("OBSERVATION", obs)
+
+              anomalies = []
+              groups = {}
+              for obs in observations:
+                  key = (obs["case"], obs["dialect"], obs["mode"])
+                  groups.setdefault(key, []).append(obs)
+                  should = expected_ok(*key)
+                  detail = obs.get("detail", {})
+                  succeeded = (obs.get("process_rc") == 0 and detail.get("add_rc") == 0 and
+                               detail.get("verify_rc") == 0 and detail.get("compile_rc") == 0 and
+                               detail.get("result_rc") == 0)
+                  if should != succeeded:
+                      anomalies.append({"type": "unexpected_accept_or_reject", "key": key,
+                                        "repeat": obs.get("repeat"), "expected_success": should,
+                                        "observed_success": succeeded,
+                                        "codes": {k: detail.get(k) for k in ("add_rc", "verify_rc", "compile_rc", "result_rc")},
+                                        "timeout": obs.get("timeout", False), "process_rc": obs.get("process_rc")})
+                  if should and succeeded:
+                      sem = detail.get("semantics", {})
+                      for requirement in semantic_requirements(key[0]):
+                          if not sem.get(requirement, False):
+                              anomalies.append({"type": "missing_address_space_operation", "key": key,
+                                                "repeat": obs.get("repeat"), "requirement": requirement,
+                                                "semantics": sem, "ptx_sha256": detail.get("ptx_sha256")})
+                      if key[0] == "shared_generic":
+                          shared_evidence = sem.get("shared_decl") and (sem.get("cvta_shared") or sem.get("shared_load") or sem.get("shared_store"))
+                          if not shared_evidence or not sem.get("global_store"):
+                              anomalies.append({"type": "shared_generic_lost_space", "key": key,
+                                                "repeat": obs.get("repeat"), "semantics": sem,
+                                                "ptx_sha256": detail.get("ptx_sha256")})
+
+              for key, rows in groups.items():
+                  successful = [r.get("detail", {}) for r in rows if r.get("detail", {}).get("compile_rc") == 0]
+                  hashes = {r.get("ptx_sha256") for r in successful if r.get("ptx_sha256")}
+                  if len(hashes) > 1:
+                      anomalies.append({"type": "nondeterministic_ptx", "key": key, "hashes": sorted(hashes)})
+
+              # A semantic equivalence control: each valid case must expose the same required
+              # address-space class in typed/legacy and opaque/latest output.
+              for case in ["baseline", "global", "constant", "shared_direct", "shared_generic", "local"]:
+                  a = groups.get((case, "typed", "legacy"), [])
+                  b = groups.get((case, "opaque", "latest"), [])
+                  if a and b:
+                      ad = a[0].get("detail", {}).get("semantics", {})
+                      bd = b[0].get("detail", {}).get("semantics", {})
+                      keys = set(semantic_requirements(case))
+                      if case == "shared_generic":
+                          keys |= {"shared_decl", "global_store"}
+                      mismatches = {k: [ad.get(k), bd.get(k)] for k in sorted(keys) if ad.get(k) != bd.get(k)}
+                      if mismatches:
+                          anomalies.append({"type": "typed_opaque_semantic_mismatch", "case": case,
+                                            "mismatches": mismatches, "typed": ad, "opaque": bd})
+
+              verdict = {
+                  "instruction_version": "v2.0-KM1",
+                  "product": "NVIDIA libNVVM API",
+                  "version": "13.5.79",
+                  "package": f"{PACKAGE} {VERSION}",
+                  "library_sha256": EXPECTED_LIBRARY_SHA256,
+                  "root_key": "libNVVM|13.5.79|typed-vs-opaque-pointer|address-space-semantic-preservation",
+                  "observations": len(observations),
+                  "anomalies": anomalies,
+                  "technical_result": "REVIEW_REQUIRED" if anomalies else "FALSIFIED_NO_SEMANTIC_LOSS_IN_MATRIX",
+                  "security_finding": False,
+                  "promotion_note": "Even an output anomaly requires a separate realistic authority and demonstrated protected impact before report promotion.",
+              }
+              (ROOT / "results.json").write_text(json.dumps(observations, indent=2, sort_keys=True))
+              (ROOT / "verdict.json").write_text(json.dumps(verdict, indent=2, sort_keys=True))
+              emit("VERDICT", verdict)
+              return 0
+
+          if __name__ == "__main__":
+              if len(sys.argv) == 3 and sys.argv[1] == "--worker":
+                  worker(sys.argv[2])
+              else:
+                  raise SystemExit(suite())
+          PY
+          ROOT="$ROOT" python3 "$ROOT/probe.py" 2>&1 | tee "$ROOT/console.log"
+          echo "root=$ROOT" >> "$GITHUB_OUTPUT"
+
+      - name: Hash evidence
+        if: always()
+        shell: bash
+        run: |
+          ROOT="$RUNNER_TEMP/libnvvm-address-space"
+          if [ -d "$ROOT" ]; then
+            find "$ROOT" -maxdepth 1 -type f -print0 | sort -z | xargs -0 sha256sum > "$ROOT/SHA256SUMS.txt" || true
+            cat "$ROOT/verdict.json" 2>/dev/null || true
+          fi
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-13.5.79-address-space-semantics
+          path: ${{ runner.temp }}/libnvvm-address-space
+          if-no-files-found: error
+          retention-days: 14
