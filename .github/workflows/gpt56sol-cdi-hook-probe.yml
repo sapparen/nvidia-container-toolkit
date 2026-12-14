@@ -1,0 +1,138 @@
+name: GPT56SOL isolated NVIDIA CTK CDI probe
+
+on:
+  push:
+    branches:
+      - gpt56sol-cdi-hook-probe-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Record runner and download released packages
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          OUT="$RUNNER_TEMP/nvidia-ctk-evidence"
+          ROOT="$RUNNER_TEMP/nvidia-ctk-root"
+          mkdir -p "$OUT" "$ROOT"
+          {
+            date -u +'%Y-%m-%dT%H:%M:%SZ'
+            uname -a
+            id
+            cat /etc/os-release
+          } > "$OUT/runner.txt"
+
+          BASE_URL='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64'
+          curl --fail --location --retry 4 --retry-all-errors \
+            "$BASE_URL/nvidia-container-toolkit-base_1.20.2-1_amd64.deb" \
+            -o "$RUNNER_TEMP/nvidia-container-toolkit-base_1.20.2-1_amd64.deb"
+          curl --fail --location --retry 4 --retry-all-errors \
+            "$BASE_URL/nvidia-container-toolkit_1.20.2-1_amd64.deb" \
+            -o "$RUNNER_TEMP/nvidia-container-toolkit_1.20.2-1_amd64.deb"
+
+          sha256sum "$RUNNER_TEMP"/nvidia-container-toolkit*_1.20.2-1_amd64.deb \
+            | tee "$OUT/package-sha256.txt"
+          dpkg-deb -I "$RUNNER_TEMP/nvidia-container-toolkit-base_1.20.2-1_amd64.deb" \
+            > "$OUT/base-package-control.txt"
+          dpkg-deb -I "$RUNNER_TEMP/nvidia-container-toolkit_1.20.2-1_amd64.deb" \
+            > "$OUT/toolkit-package-control.txt"
+          dpkg-deb -c "$RUNNER_TEMP/nvidia-container-toolkit-base_1.20.2-1_amd64.deb" \
+            > "$OUT/base-package-files.txt"
+          dpkg-deb -c "$RUNNER_TEMP/nvidia-container-toolkit_1.20.2-1_amd64.deb" \
+            > "$OUT/toolkit-package-files.txt"
+          dpkg-deb -x "$RUNNER_TEMP/nvidia-container-toolkit-base_1.20.2-1_amd64.deb" "$ROOT"
+          dpkg-deb -x "$RUNNER_TEMP/nvidia-container-toolkit_1.20.2-1_amd64.deb" "$ROOT"
+
+          find "$ROOT" -xdev -printf '%M %u:%g %s %p -> %l\n' | sort \
+            > "$OUT/extracted-tree.txt"
+          for bin in nvidia-ctk nvidia-cdi-hook nvidia-container-runtime nvidia-container-runtime-hook; do
+            p="$ROOT/usr/bin/$bin"
+            if [[ -e "$p" ]]; then
+              file "$p" >> "$OUT/binaries.txt"
+              sha256sum "$p" >> "$OUT/binaries.txt"
+            fi
+          done
+
+          "$ROOT/usr/bin/nvidia-ctk" --version > "$OUT/nvidia-ctk-version.txt" 2>&1 || true
+          "$ROOT/usr/bin/nvidia-ctk" --help > "$OUT/nvidia-ctk-help.txt" 2>&1 || true
+          "$ROOT/usr/bin/nvidia-ctk" cdi --help > "$OUT/nvidia-ctk-cdi-help.txt" 2>&1 || true
+          "$ROOT/usr/bin/nvidia-ctk" cdi generate --help > "$OUT/nvidia-ctk-cdi-generate-help.txt" 2>&1 || true
+          "$ROOT/usr/bin/nvidia-cdi-hook" --help > "$OUT/nvidia-cdi-hook-help.txt" 2>&1 || true
+
+          for sub in create-symlinks update-ldcache enable-cuda-compat disable-device-node-modification update-application-profile; do
+            "$ROOT/usr/bin/nvidia-cdi-hook" "$sub" --help \
+              > "$OUT/nvidia-cdi-hook-${sub}-help.txt" 2>&1 || true
+          done
+
+          if [[ -f "$ROOT/lib/systemd/system/nvidia-cdi-refresh.service" ]]; then
+            cp "$ROOT/lib/systemd/system/nvidia-cdi-refresh.service" "$OUT/"
+          fi
+          if [[ -f "$ROOT/lib/systemd/system/nvidia-cdi-refresh.path" ]]; then
+            cp "$ROOT/lib/systemd/system/nvidia-cdi-refresh.path" "$OUT/"
+          fi
+          if [[ -f "$ROOT/etc/nvidia-container-toolkit/nvidia-cdi-refresh.env" ]]; then
+            cp "$ROOT/etc/nvidia-container-toolkit/nvidia-cdi-refresh.env" "$OUT/"
+          fi
+
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+
+      - name: Check out exact upstream v1.20.2 source and run focused tests
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          git clone --depth 1 --branch v1.20.2 \
+            https://github.com/NVIDIA/nvidia-container-toolkit.git \
+            "$RUNNER_TEMP/nvidia-container-toolkit-v1.20.2"
+          cd "$RUNNER_TEMP/nvidia-container-toolkit-v1.20.2"
+          {
+            git rev-parse HEAD
+            git describe --tags --always --dirty
+            go version
+          } > "$OUT/source-identity.txt"
+
+          grep -RInE \
+            'ImexChannelRequests|NVIDIA_IMEX|NVIDIA_GDS|NVIDIA_MOFED|NVIDIA_GDRCOPY|NVIDIA_NVSWITCH|JitCDI|jit-cdi|create-symlinks|update-ldcache|enable-cuda-compat|disable-device-node-modification|update-application-profile' \
+            --exclude-dir=.git . > "$OUT/source-map.txt" || true
+
+          set +e
+          go test ./internal/modifier -count=1 -run 'Test(DeviceRequests|MigCaps|NewJitCDIModifier)' -v \
+            > "$OUT/go-test-modifier.txt" 2>&1
+          MOD_RC=$?
+          go test ./cmd/nvidia-cdi-hook/... -count=1 -v \
+            > "$OUT/go-test-cdi-hook.txt" 2>&1
+          HOOK_RC=$?
+          set -e
+          printf 'modifier_rc=%s\nhook_rc=%s\n' "$MOD_RC" "$HOOK_RC" \
+            > "$OUT/test-return-codes.txt"
+
+          # Preserve the exact source files that define the untrusted request ingress
+          # and the generated CDI/hook edits. These are public source artifacts only.
+          mkdir -p "$OUT/source-slices/internal/modifier" "$OUT/source-slices/internal/config/image"
+          cp internal/modifier/cdi.go "$OUT/source-slices/internal/modifier/"
+          cp internal/modifier/cdi_test.go "$OUT/source-slices/internal/modifier/"
+          find internal/config/image -maxdepth 1 -type f -name '*.go' -exec cp {} "$OUT/source-slices/internal/config/image/" \;
+
+      - name: Create integrity manifest
+        if: always()
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          OUT="${OUT:-$RUNNER_TEMP/nvidia-ctk-evidence}"
+          cd "$OUT"
+          find . -type f ! -name MANIFEST.sha256 -print0 \
+            | sort -z \
+            | xargs -0 sha256sum > MANIFEST.sha256
+
+      - name: Upload isolated evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvidia-ctk-1.20.2-cdi-probe
+          path: ${{ runner.temp }}/nvidia-ctk-evidence
+          if-no-files-found: error
+          retention-days: 7
