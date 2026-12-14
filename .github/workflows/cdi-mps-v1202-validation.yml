@@ -24,11 +24,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p research-evidence
+          base="$(git rev-parse 'v1.20.2^{commit}')"
           echo "HEAD=$(git rev-parse HEAD)" | tee research-evidence/revision.txt
-          echo "PARENT=$(git rev-parse HEAD^)" | tee -a research-evidence/revision.txt
-          echo "TAG=$(git rev-parse 'v1.20.2^{commit}')" | tee -a research-evidence/revision.txt
-          test "$(git rev-parse HEAD^)" = "$(git rev-parse 'v1.20.2^{commit}')"
-          test -z "$(git diff --name-only v1.20.2 -- . ':(exclude).github/workflows/cdi-mps-v1202-validation.yml')"
+          echo "BASE=$base" | tee -a research-evidence/revision.txt
+          git merge-base --is-ancestor "$base" HEAD
+          changed="$(git diff --name-only "$base"..HEAD -- . ':(exclude).github/workflows/cdi-mps-v1202-validation.yml')"
+          printf 'NON_WORKFLOW_DIFF=%s\n' "$changed" | tee -a research-evidence/revision.txt
+          test -z "$changed"
 
       - name: Set up Go from release go.mod
         uses: actions/setup-go@v5
@@ -47,10 +49,18 @@ jobs:
           curl -fL "$asset_url" -o research-evidence/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz
           echo '8faf7f3abbd13606d7a8519cec00f49fba407e136328850453ac1f0f94a0652f  research-evidence/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz' \
             | sha256sum -c - | tee research-evidence/release-sha256-check.txt
-          mkdir -p /tmp/nvidia-toolkit-release
-          tar -xzf research-evidence/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz -C /tmp/nvidia-toolkit-release
-          release_bin="$(find /tmp/nvidia-toolkit-release -type f -name nvidia-ctk -perm -111 | head -n1)"
+          rm -rf /tmp/nvidia-toolkit-release
+          mkdir -p /tmp/nvidia-toolkit-release/archive /tmp/nvidia-toolkit-release/root
+          tar -xzf research-evidence/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz \
+            -C /tmp/nvidia-toolkit-release/archive
+          find /tmp/nvidia-toolkit-release/archive -type f -name '*.deb' -print \
+            | tee research-evidence/release-deb-files.txt
+          while IFS= read -r deb; do
+            dpkg-deb -x "$deb" /tmp/nvidia-toolkit-release/root
+          done < research-evidence/release-deb-files.txt
+          release_bin="$(find /tmp/nvidia-toolkit-release/root -type f -path '*/usr/bin/nvidia-ctk' | head -n1)"
           test -n "$release_bin"
+          chmod +x "$release_bin"
           "$release_bin" --version 2>&1 | tee research-evidence/released-binary-version.txt
 
       - name: Execute v1.20.2 IPC discovery path with matched control
