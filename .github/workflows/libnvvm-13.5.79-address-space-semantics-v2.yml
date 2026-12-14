@@ -51,7 +51,7 @@ jobs:
               f"DL_LEGACY = {legacy_layout!r}\n"
               f"DL_LATEST = {latest_layout!r}"
           )
-          script, count = re.subn(r"^DL = .*$", replacement, script, count=1, flags=re.MULTILINE)
+          script, count = re.subn(r"^DL = .*$", lambda _match: replacement, script, count=1, flags=re.MULTILINE)
           if count != 1:
               raise SystemExit("failed to replace legacy-only DataLayout")
           script = script.replace(
