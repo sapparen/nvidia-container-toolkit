@@ -1,0 +1,91 @@
+name: Daybreak CUDA OpenCL 13.5.76 package audit
+
+on:
+  push:
+    branches:
+      - daybreak-cuda135-inventory-20261214-1848
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Acquire and inspect exact released package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/rootfs evidence/control evidence/elf
+          repo_base="https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64"
+          package_file="cuda-opencl-13-5_13.5.76-1_amd64.deb"
+          expected_sha="8ea254bba9ed658e92c1f1e0e0726a10513d1b3049de0b3f96f2765a73f912d3"
+
+          curl --fail --location --retry 3 --silent --show-error \
+            "$repo_base/$package_file" -o "evidence/$package_file"
+          printf '%s  %s\n' "$expected_sha" "evidence/$package_file" | sha256sum --check - \
+            | tee evidence/sha256-check.txt
+          dpkg-deb --info "evidence/$package_file" > evidence/package-info.txt
+          dpkg-deb --contents "evidence/$package_file" > evidence/package-contents.txt
+          dpkg-deb --extract "evidence/$package_file" evidence/rootfs
+          dpkg-deb --control "evidence/$package_file" evidence/control
+
+          find evidence/rootfs -printf '%y\t%M\t%u:%g\t%s\t%p\t%l\n' \
+            | LC_ALL=C sort > evidence/filesystem-manifest.tsv
+          find evidence/control -maxdepth 1 -type f -printf '%f\n' \
+            | LC_ALL=C sort > evidence/control-files.txt
+
+          {
+            echo 'PACKAGE=cuda-opencl-13-5'
+            echo 'VERSION=13.5.76-1'
+            echo 'EXPECTED_SHA256=8ea254bba9ed658e92c1f1e0e0726a10513d1b3049de0b3f96f2765a73f912d3'
+            echo '--- regular files ---'
+            find evidence/rootfs -type f -printf '%p\n' | LC_ALL=C sort
+            echo '--- symlinks ---'
+            find evidence/rootfs -type l -printf '%p -> %l\n' | LC_ALL=C sort
+          } > evidence/classification.txt
+
+          while IFS= read -r -d '' f; do
+            rel=${f#evidence/rootfs/}
+            safe=$(printf '%s' "$rel" | tr '/ ' '__')
+            file -L "$f" > "evidence/elf/${safe}.file.txt"
+            if file -L "$f" | grep -q 'ELF'; then
+              readelf -h -l -d -n -s -W "$f" > "evidence/elf/${safe}.readelf.txt" 2>&1 || true
+              objdump -T "$f" > "evidence/elf/${safe}.objdump-T.txt" 2>&1 || true
+              strings -a -n 5 "$f" \
+                | grep -Ei 'OpenCL|PTX|SPIR|NVVM|CUDA|compiler|binary|cache|plugin|\.so|/tmp|/etc|/usr|HOME|PATH' \
+                > "evidence/elf/${safe}.security-strings.txt" || true
+            else
+              sed -n '1,240p' "$f" > "evidence/elf/${safe}.text-preview.txt" 2>/dev/null || true
+            fi
+          done < <(find evidence/rootfs -type f -print0)
+
+          {
+            echo '--- package control ---'
+            cat evidence/control/control
+            echo
+            echo '--- maintainer scripts ---'
+            for f in evidence/control/preinst evidence/control/postinst evidence/control/prerm evidence/control/postrm evidence/control/triggers; do
+              if [ -f "$f" ]; then
+                echo "### $f"
+                cat "$f"
+                echo
+              fi
+            done
+          } > evidence/control-review.txt
+
+          sha256sum "evidence/$package_file" evidence/package-info.txt evidence/package-contents.txt \
+            evidence/filesystem-manifest.tsv evidence/classification.txt evidence/control-review.txt \
+            > evidence/SHA256SUMS
+
+      - name: Upload evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: cuda-opencl-13-5-13.5.76-package-audit
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 7
