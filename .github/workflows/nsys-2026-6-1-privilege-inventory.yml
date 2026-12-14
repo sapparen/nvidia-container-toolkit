@@ -1,0 +1,200 @@
+name: Nsight Systems 2026.6.1 privilege inventory
+
+on:
+  push:
+    branches:
+      - research/nsys-2026.6.1-privilege-inventory-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Configure official NVIDIA devtools repository
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence/packages evidence/control evidence/extracted
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ca-certificates wget gnupg2 libcap2-bin binutils file xz-utils dpkg-dev
+          wget -qO- https://developer.download.nvidia.com/compute/cuda/repos/ubuntu1804/x86_64/7fa2af80.pub \
+            | gpg --dearmor \
+            | sudo tee /usr/share/keyrings/nvidia-devtools-keyring.gpg >/dev/null
+          distro="ubuntu$(. /etc/os-release; printf '%s' "$VERSION_ID" | tr -d .)"
+          arch="$(dpkg --print-architecture)"
+          printf 'deb [signed-by=/usr/share/keyrings/nvidia-devtools-keyring.gpg] https://developer.download.nvidia.com/devtools/repos/%s/%s/ /\n' "$distro" "$arch" \
+            | sudo tee /etc/apt/sources.list.d/nvidia-devtools.list
+          sudo apt-get update
+          apt-cache policy nsight-systems-cli | tee evidence/apt-policy.txt
+          apt-cache madison nsight-systems-cli | tee evidence/apt-madison.txt
+          apt-cache show nsight-systems-cli | tee evidence/apt-show.txt
+          apt-cache depends nsight-systems-cli | tee evidence/apt-depends.txt
+          candidate="$(apt-cache policy nsight-systems-cli | awk '/Candidate:/ {print $2; exit}')"
+          test -n "$candidate"
+          test "$candidate" != '(none)'
+          printf 'candidate=%s\n' "$candidate" | tee evidence/candidate.txt
+
+      - name: Download and install exact candidate
+        shell: bash
+        run: |
+          set -euxo pipefail
+          candidate="$(cut -d= -f2 evidence/candidate.txt)"
+          (
+            cd evidence/packages
+            apt-get download "nsight-systems-cli=$candidate"
+          )
+          export DEBIAN_FRONTEND=noninteractive
+          sudo -E apt-get install -y --no-install-recommends "nsight-systems-cli=$candidate"
+          dpkg-query -W -f='${Package}\t${Version}\t${Architecture}\t${Status}\n' 'nsight-systems*' \
+            | tee evidence/installed-packages.txt
+          awk '$4=="installed" {print $1"="$2}' evidence/installed-packages.txt > evidence/package-pins.txt
+          while IFS='=' read -r pkg ver; do
+            [ -n "$pkg" ] || continue
+            (
+              cd evidence/packages
+              apt-get download "$pkg=$ver"
+            )
+          done < evidence/package-pins.txt
+          sha256sum evidence/packages/*.deb | tee evidence/package-sha256.txt
+
+      - name: Inspect package metadata and maintainer scripts
+        shell: bash
+        run: |
+          set -euxo pipefail
+          : > evidence/deb-info.txt
+          : > evidence/deb-file-modes.txt
+          for deb in evidence/packages/*.deb; do
+            base="$(basename "$deb" .deb)"
+            mkdir -p "evidence/control/$base" "evidence/extracted/$base"
+            {
+              echo "===== $base ====="
+              dpkg-deb -I "$deb"
+            } >> evidence/deb-info.txt
+            dpkg-deb -e "$deb" "evidence/control/$base"
+            dpkg-deb -x "$deb" "evidence/extracted/$base"
+            {
+              echo "===== $base ====="
+              dpkg-deb --fsys-tarfile "$deb" | tar -tvf -
+            } >> evidence/deb-file-modes.txt
+          done
+          find evidence/control -type f -maxdepth 3 -print -exec sh -c 'echo "--- $1"; sed -n "1,240p" "$1"' _ {} \; \
+            | tee evidence/control-scripts.txt
+          grep -RInE 'setcap|cap_(bpf|perfmon|sys_admin)|chmod|chown|setuid|setgid|sudo|sudoers|pkexec|polkit|systemctl|service |udev|dbus|socket|/var/lock|/tmp|mktemp' \
+            evidence/control 2>/dev/null | tee evidence/control-sensitive-hits.txt || true
+          find evidence/extracted -xdev -type f \( -perm -4000 -o -perm -2000 \) -printf '%m %u:%g %p\n' \
+            | sort | tee evidence/extracted-setid.txt
+          find evidence/extracted -xdev -type f -perm -0002 -printf '%m %u:%g %p\n' \
+            | sort | tee evidence/extracted-world-writable-files.txt
+          find evidence/extracted -xdev -type d -perm -0002 -printf '%m %u:%g %p\n' \
+            | sort | tee evidence/extracted-world-writable-dirs.txt
+          find evidence/extracted -type f \( \
+              -path '*/etc/*' -o -path '*/usr/lib/systemd/*' -o -path '*/lib/systemd/*' -o \
+              -path '*/usr/share/polkit-1/*' -o -path '*/etc/sudoers.d/*' -o \
+              -path '*/etc/udev/*' -o -path '*/usr/lib/udev/*' -o -path '*/usr/share/dbus-1/*' \
+            \) -printf '%m %u:%g %p\n' | sort | tee evidence/security-policy-files.txt
+
+      - name: Inspect installed permissions, capabilities, and execution identity
+        shell: bash
+        run: |
+          set -euxo pipefail
+          : > evidence/installed-files.txt
+          while IFS='=' read -r pkg ver; do
+            [ -n "$pkg" ] || continue
+            echo "===== $pkg $ver =====" >> evidence/installed-files.txt
+            dpkg -L "$pkg" | sort >> evidence/installed-files.txt
+          done < evidence/package-pins.txt
+
+          : > evidence/installed-stat.txt
+          while IFS= read -r p; do
+            case "$p" in
+              /*)
+                if [ -e "$p" ] || [ -L "$p" ]; then
+                  stat -Lc '%A %a %U:%G %F %n' "$p" >> evidence/installed-stat.txt 2>/dev/null || \
+                    stat -c '%A %a %U:%G %F %N' "$p" >> evidence/installed-stat.txt 2>/dev/null || true
+                fi
+                ;;
+            esac
+          done < evidence/installed-files.txt
+          sort -u -o evidence/installed-stat.txt evidence/installed-stat.txt
+
+          awk '$2 ~ /^[0-9]+$/ && ($2 ~ /[4567][0-9][0-9][0-9]$/ || $1 ~ /s/) {print}' evidence/installed-stat.txt \
+            | tee evidence/installed-setid.txt || true
+
+          : > evidence/installed-capabilities.txt
+          while IFS= read -r p; do
+            case "$p" in
+              /*)
+                if [ -f "$p" ]; then
+                  getcap -n "$p" >> evidence/installed-capabilities.txt 2>/dev/null || true
+                fi
+                ;;
+            esac
+          done < evidence/installed-files.txt
+          sort -u -o evidence/installed-capabilities.txt evidence/installed-capabilities.txt
+
+          command -v nsys | tee evidence/nsys-path.txt
+          readlink -f "$(command -v nsys)" | tee evidence/nsys-realpath.txt
+          file "$(readlink -f "$(command -v nsys)")" | tee evidence/nsys-file.txt
+          nsys --version | tee evidence/nsys-version.txt
+          set +e
+          nsys status -e >evidence/nsys-status.stdout 2>evidence/nsys-status.stderr
+          rc=$?
+          set -e
+          printf 'exit_code=%s\n' "$rc" | tee evidence/nsys-status-exit.txt
+          cat evidence/nsys-status.stdout evidence/nsys-status.stderr
+
+      - name: Inspect ELF search paths and privilege-related strings
+        shell: bash
+        run: |
+          set -euxo pipefail
+          : > evidence/elf-rpaths.txt
+          : > evidence/privilege-strings.txt
+          while IFS= read -r p; do
+            case "$p" in
+              /*)
+                [ -f "$p" ] || continue
+                if file -b "$p" 2>/dev/null | grep -q '^ELF'; then
+                  rpath="$(readelf -d "$p" 2>/dev/null | grep -E '\((RPATH|RUNPATH)\)' || true)"
+                  if [ -n "$rpath" ]; then
+                    printf '%s\n%s\n' "===== $p =====" "$rpath" >> evidence/elf-rpaths.txt
+                  fi
+                  hits="$(strings -a "$p" 2>/dev/null | grep -E -i 'CAP_BPF|CAP_PERFMON|CAP_SYS_ADMIN|setcap|pkexec|sudoers|/var/lock|perf_event_paranoid|RelaxPermissions|NSYS_CONFIG_DIRECTIVES|systemd|polkit' | sort -u | head -80 || true)"
+                  if [ -n "$hits" ]; then
+                    printf '%s\n%s\n' "===== $p =====" "$hits" >> evidence/privilege-strings.txt
+                  fi
+                fi
+                ;;
+            esac
+          done < evidence/installed-files.txt
+          cat evidence/elf-rpaths.txt
+          cat evidence/privilege-strings.txt
+
+      - name: Emit compact decision evidence
+        if: always()
+        shell: bash
+        run: |
+          set -u
+          for f in \
+            candidate.txt apt-policy.txt installed-packages.txt package-sha256.txt \
+            control-sensitive-hits.txt extracted-setid.txt extracted-world-writable-files.txt \
+            extracted-world-writable-dirs.txt security-policy-files.txt installed-setid.txt \
+            installed-capabilities.txt nsys-path.txt nsys-realpath.txt nsys-file.txt \
+            nsys-version.txt nsys-status-exit.txt nsys-status.stdout nsys-status.stderr \
+            elf-rpaths.txt privilege-strings.txt; do
+            echo "=== $f ==="
+            cat "evidence/$f" 2>/dev/null || true
+          done
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsys-2026.6.1-privilege-inventory
+          path: evidence
+          if-no-files-found: error
+          retention-days: 14
