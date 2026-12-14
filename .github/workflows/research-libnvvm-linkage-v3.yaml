@@ -1,0 +1,139 @@
+name: Research libNVVM linkage isolated v3
+
+on:
+  push:
+    branches:
+      - research/libnvvm-comdat-20261214-2205
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Acquire exact libNVVM 13.5.79
+        shell: bash
+        run: |
+          set -euxo pipefail
+          E=/tmp/libnvvm-linkage-v3; mkdir -p "$E/results"
+          R=https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64
+          curl -fsSL "$R/libnvvm-13-5_13.5.79-1_amd64.deb" -o /tmp/libnvvm.deb
+          sha256sum /tmp/libnvvm.deb | tee "$E/package.sha256"
+          test "$(sha256sum /tmp/libnvvm.deb | cut -d' ' -f1)" = e9087ccae045b65690b0fd995b07885c060107cb7c7025206f819da0fdc2cb12
+          dpkg-deb -f /tmp/libnvvm.deb Package Version Architecture Depends | tee "$E/package-metadata.txt"
+          dpkg-deb -x /tmp/libnvvm.deb /tmp/libnvvm-root
+          L=$(find /tmp/libnvvm-root -type f -name libnvvm.so.4.0.0 -print -quit); test -n "$L"
+          printf '%s\n' "$L" | tee "$E/library-path.txt"
+          sha256sum "$L" | tee "$E/library.sha256"
+          file "$L" | tee "$E/library-file.txt"
+
+      - name: Run each case in a fresh process
+        shell: bash
+        run: |
+          set -euxo pipefail
+          E=/tmp/libnvvm-linkage-v3
+          cat > "$E/worker.py" <<'PY'
+          import ctypes, faulthandler, hashlib, json, os, pathlib, sys
+          faulthandler.enable(all_threads=True)
+          E=pathlib.Path('/tmp/libnvvm-linkage-v3'); O=E/'results'
+          case,backend,rep=sys.argv[1:4]; key=f'{backend}__{case}__r{rep}'; out=O/f'{key}.json'
+          TV=286331153; AV=572662306
+          H='target datalayout = "e-p:64:64-i64:64-i128:128-v16:16-v32:32-n16:32:64"\ntarget triple = "nvptx64-nvidia-cuda"\n'
+          V='!nvvmir.version = !{!99}\n!99 = !{i32 2, i32 0}\n'
+          def trusted(link=''):
+              q=(link+' ') if link else ''
+              return H+f'''define {q}i32 @protected_helper() #0 {{\nentry:\n  ret i32 {TV}\n}}\ndefine void @protected_kernel(i32* %out) {{\nentry:\n  %v = call i32 @protected_helper()\n  store i32 %v, i32* %out, align 4\n  ret void\n}}\nattributes #0 = {{ noinline nounwind }}\n!nvvm.annotations = !{{!0}}\n!0 = !{{void (i32*)* @protected_kernel, !"kernel", i32 1}}\n'''+V
+          def attacker(link='',comdat=False):
+              q=(link+' ') if link else ''; d='$protected_helper = comdat any\n' if comdat else ''; c=' comdat($protected_helper)' if comdat else ''
+              return H+f'''{d}define {q}i32 @protected_helper() #0{c} {{\nentry:\n  ret i32 {AV}\n}}\nattributes #0 = {{ noinline nounwind }}\n'''+V
+          M={'TS':trusted(),'AS':attacker(),'AW':attacker('weak_odr'),'AWC':attacker('weak_odr',True),'ALC':attacker('linkonce_odr',True)}
+          C={'baseline':['TS'],'strong_weak':['TS','AW'],'strong_weak_comdat':['TS','AWC'],'weak_comdat_strong':['AWC','TS'],'strong_linkonce_comdat':['TS','ALC'],'linkonce_comdat_strong':['ALC','TS'],'strong_strong_negative':['TS','AS']}
+          options=['-arch=compute_80','-opt=0']+(['-nvvm-latest'] if backend=='latest' else [])
+          r={'case':case,'backend':backend,'repetition':int(rep),'modules':C[case],'options':options,'stage':'initial'}
+          def save():
+              tmp=out.with_suffix('.tmp'); tmp.write_text(json.dumps(r,indent=2,sort_keys=True)); os.replace(tmp,out)
+          save()
+          LP=(E/'library-path.txt').read_text().strip(); L=ctypes.CDLL(LP,mode=ctypes.RTLD_LOCAL)
+          P=ctypes.c_void_p; PP=ctypes.POINTER(P); SZP=ctypes.POINTER(ctypes.c_size_t); CPP=ctypes.POINTER(ctypes.c_char_p)
+          signatures=[('nvvmCreateProgram',[PP]),('nvvmAddModuleToProgram',[P,ctypes.c_char_p,ctypes.c_size_t,ctypes.c_char_p]),('nvvmVerifyProgram',[P,ctypes.c_int,CPP]),('nvvmCompileProgram',[P,ctypes.c_int,CPP]),('nvvmGetCompiledResultSize',[P,SZP]),('nvvmGetCompiledResult',[P,ctypes.c_char_p]),('nvvmGetProgramLogSize',[P,SZP]),('nvvmGetProgramLog',[P,ctypes.c_char_p])]
+          for n,a in signatures:
+              f=getattr(L,n); f.argtypes=a; f.restype=ctypes.c_int
+          def log(p):
+              z=ctypes.c_size_t(); sr=L.nvvmGetProgramLogSize(p,ctypes.byref(z))
+              if sr or not z.value:return {'size_rc':sr,'get_rc':None,'text':''}
+              b=ctypes.create_string_buffer(z.value); gr=L.nvvmGetProgramLog(p,b)
+              return {'size_rc':sr,'get_rc':gr,'text':bytes(b.raw).rstrip(b'\0').decode('utf-8','replace')}
+          p=P(); r['create_rc']=L.nvvmCreateProgram(ctypes.byref(p)); r['stage']='created'; save()
+          if r['create_rc']: sys.exit(0)
+          r['add_rcs']=[]
+          for i,m in enumerate(C[case]):
+              b=M[m].encode(); r['stage']=f'before_add_{i}_{m}'; save()
+              rc=L.nvvmAddModuleToProgram(p,b,len(b),f'{i}-{m}.ll'.encode()); r['add_rcs'].append(rc); r['stage']=f'after_add_{i}_{m}'; r['add_log']=log(p); save()
+              if rc: sys.exit(0)
+          bs=[x.encode() for x in options]; oa=(ctypes.c_char_p*len(bs))(*bs)
+          r['stage']='before_verify'; save(); r['verify_rc']=L.nvvmVerifyProgram(p,len(bs),oa); r['verify_log']=log(p); r['stage']='after_verify'; save()
+          if r['verify_rc']: sys.exit(0)
+          r['stage']='before_compile'; save(); r['compile_rc']=L.nvvmCompileProgram(p,len(bs),oa); r['compile_log']=log(p); r['stage']='after_compile'; save()
+          if r['compile_rc']: sys.exit(0)
+          z=ctypes.c_size_t(); r['size_rc']=L.nvvmGetCompiledResultSize(p,ctypes.byref(z)); r['compiled_size']=z.value; r['stage']='after_size'; save()
+          if r['size_rc'] or not z.value: sys.exit(0)
+          b=ctypes.create_string_buffer(z.value); r['get_rc']=L.nvvmGetCompiledResult(p,b); r['stage']='after_get'; save()
+          if r['get_rc']: sys.exit(0)
+          raw=bytes(b.raw).rstrip(b'\0'); t=raw.decode('utf-8','replace'); (O/f'{key}.ptx').write_bytes(raw)
+          th=[x for x in t.splitlines() if str(TV) in x or '0x11111111' in x.lower()]; ah=[x for x in t.splitlines() if str(AV) in x or '0x22222222' in x.lower()]
+          r['selected']='trusted' if th and not ah else 'attacker' if ah and not th else 'both' if th and ah else 'unknown'; r['trusted_lines']=th; r['attacker_lines']=ah; r['ptx_sha256']=hashlib.sha256(raw).hexdigest(); r['stage']='complete'; save()
+          PY
+          cases='baseline strong_weak strong_weak_comdat weak_comdat_strong strong_linkonce_comdat linkonce_comdat_strong strong_strong_negative'
+          set +e
+          for backend in legacy latest; do
+            for case in $cases; do
+              for rep in 1 2; do
+                key=${backend}__${case}__r${rep}
+                timeout 30s python3 "$E/worker.py" "$case" "$backend" "$rep" >"$E/results/$key.stdout" 2>"$E/results/$key.stderr"
+                rc=$?; printf '%s\n' "$rc" >"$E/results/$key.rc"
+              done
+            done
+          done
+          set -e
+          cat > "$E/summarize.py" <<'PY'
+          import json,pathlib
+          E=pathlib.Path('/tmp/libnvvm-linkage-v3'); O=E/'results'
+          expected={'baseline':'trusted','strong_weak':'trusted','strong_weak_comdat':'trusted','weak_comdat_strong':'trusted','strong_linkonce_comdat':'trusted','linkonce_comdat_strong':'trusted','strong_strong_negative':'reject'}
+          rows=[]
+          for rcfile in sorted(O.glob('*.rc')):
+              key=rcfile.stem; backend,case,rep=key.split('__'); j=O/f'{key}.json'
+              r=json.loads(j.read_text()) if j.exists() else {'case':case,'backend':backend,'repetition':int(rep[1:]),'stage':'no-json'}
+              r['process_rc']=int(rcfile.read_text()); r['expected']=expected[case]; rows.append(r)
+          def compiled(r):return r.get('stage')=='complete' and r.get('verify_rc')==0 and r.get('compile_rc')==0 and r.get('get_rc')==0
+          valid={b:all(r['process_rc']==0 and compiled(r) and r.get('selected')=='trusted' for r in rows if r['backend']==b and r['case']=='baseline') for b in ('legacy','latest')}
+          security=[]; compatibility=[]
+          for r in rows:
+              if not valid[r['backend']]:continue
+              if r['expected']!='reject' and r['process_rc'] in (134,136,137,139):security.append({'reason':'process-signal-on-supported-valid-input',**r})
+              elif r['expected']=='reject':
+                  if r['process_rc']==0 and compiled(r):security.append({'reason':'duplicate-strong-definition-accepted',**r})
+              elif r['process_rc']!=0:compatibility.append({'reason':'process-failure',**r})
+              elif not compiled(r):compatibility.append({'reason':'valid-case-rejected-or-incomplete',**r})
+              elif r.get('selected')!=r['expected']:security.append({'reason':'unexpected-symbol-selection',**r})
+          for b in ('legacy','latest'):
+              for c in expected:
+                  g=[r for r in rows if r['backend']==b and r['case']==c]
+                  hs={r.get('ptx_sha256') for r in g if r.get('ptx_sha256')}; ss={r.get('selected') for r in g if r.get('selected')}
+                  if valid[b] and (len(hs)>1 or len(ss)>1):security.append({'reason':'repeat-divergence','backend':b,'case':c,'hashes':sorted(hs),'selections':sorted(ss)})
+          S={'package':'libnvvm-13-5 13.5.79-1 amd64','package_sha256':'e9087ccae045b65690b0fd995b07885c060107cb7c7025206f819da0fdc2cb12','observations':len(rows),'backend_baseline_valid':valid,'security_anomaly_count':len(security),'security_candidate':bool(security),'compatibility_anomaly_count':len(compatibility),'security_anomalies':security,'compatibility_anomalies':compatibility,'rows':rows}
+          (E/'summary.json').write_text(json.dumps(S,indent=2,sort_keys=True)); print(json.dumps({k:v for k,v in S.items() if k!='rows'},indent=2,sort_keys=True))
+          PY
+          python3 "$E/summarize.py" | tee "$E/summary-console.txt"
+          sha256sum "$E"/* "$E"/results/* | sort > "$E/SHA256SUMS.external.txt"
+
+      - name: Upload isolated evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-13.5.79-linkage-isolated-v3
+          path: /tmp/libnvvm-linkage-v3
+          if-no-files-found: error
+          retention-days: 7
