@@ -1,0 +1,3 @@
+/tmp/nsys-2026.6.1-control/postinst:2:update-alternatives --install "/usr/local/bin/nsys" "nsys" "/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys" 0
+/tmp/nsys-2026.6.1-control/postinst:3:update-alternatives --set "nsys" "/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys"
+/tmp/nsys-2026.6.1-control/prerm:2:update-alternatives --remove "nsys" "/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys"

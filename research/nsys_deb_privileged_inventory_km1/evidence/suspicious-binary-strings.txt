@@ -1,0 +1,688 @@
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/DumpTimeline =====
+XDG_RUNTIME_DIR
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/ImportNvtxt =====
+XDG_RUNTIME_DIR
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libAgentAPI.so =====
+execve failed
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libAnalysis.so =====
+/tmp/nvidia
+execve failed
+/tmp/nsight_systems
+XDG_RUNTIME_DIR
+pkexec %1%
+        if [ -z ${XDG_RUNTIME_DIR} ] || [ ! -d ${XDG_RUNTIME_DIR} ]; then
+            echo /tmp/nsys-$(id -u).lock;
+            echo ${XDG_RUNTIME_DIR}/nsys.lock;
+mkdir /tmp/nsys.test && rmdir /tmp/nsys.test
+echo %1% | sudo -S sh -c "%2%"
+LD_LIBRARY_PATH=${NSYS_LD_LIBRARY_PATH}:%1% %1%/%2% --daemon --build_id
+env LD_LIBRARY_PATH=${NSYS_LD_LIBRARY_PATH}:%1% %5% env QUADD_INSTALL_DIR=%1% %6%=%7% %1%/%2% --daemon --lock_file %3% %4%
+LD_LIBRARY_PATH=${NSYS_LD_LIBRARY_PATH}:%1% %5% QUADD_INSTALL_DIR=%1% %6%=%7% %1%/%2% --daemon --lock_file %3% %4%
+/data/local/tmp/com.nvidia.nsightsystems.tools/nsys.lock
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libCore.so =====
+posix_spawn_file_actions_init
+posix_spawn_file_actions_adddup2
+posix_spawn
+posix_spawn_file_actions_destroy
+std::system() exited with exit status=%d, command=%s
+std::system() exited while running "%1%" with exit status=%2%
+std::system() failed, returned value=%d, command=%s
+std::system() failed while running "%1%", exit code=%2%
+posix_spawn_file_actions_init(&fileActions)
+posix_spawn_file_actions_adddup2(&fileActions, nullFd, STDIN_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, outFd, STDOUT_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, nullFd, STDOUT_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, errFd, STDERR_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, nullFd, STDERR_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, stdoutFd, STDOUT_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, stderrFd, STDERR_FILENO)
+posix_spawn( &pid, SHELL, &fileActions, nullptr , const_cast<char**>(argv), const_cast<char**>(env.data()))
+/data/local/tmp/com.nvidia.nsightsystems.tools
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libGpuInfo.so =====
+execve failed
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libLinuxPerf.so =====
+XDG_RUNTIME_DIR
+sudo sh -c 'echo [level] >/proc/sys/kernel/perf_event_paranoid'
+sudo sh -c 'echo 0 >/proc/sys/kernel/perf_event_paranoidUnable to collect CPU kernel IP/backtrace samples. perf event paranoid level is noid level to 1 to enable CPU kernel sample collection.
+sudo sh -c 'echo 1 >/proc/sys/kernel/perf_event_paranoid'
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libNvtxwBackend.so =====
+XDG_RUNTIME_DIR
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libProcessLauncher.so =====
+posix_spawn
+NSYS_LD_LIBRARY_PATH
+posix_spawn
+LD_LIBRARY_PATH
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libSessionState.so =====
+XDG_RUNTIME_DIR
+execveat
+posix_spawn
+posix_spawn_file_actions_init
+posix_spawnattr_destroy
+posix_spawnattr_getaslr
+posix_spawnattr_getcred
+posix_spawnattr_getflags
+posix_spawnattr_getnode
+posix_spawnattr_getpgroup
+posix_spawnattr_getrunmask
+posix_spawnattr_getschedparam
+posix_spawnattr_getsigdefault
+posix_spawnattr_getsigignore
+posix_spawnattr_getsigmask
+posix_spawnattr_getstackmax
+posix_spawnattr_gettypeid
+posix_spawnattr_getxflags
+posix_spawnattr_init
+posix_spawnattr_setasid
+posix_spawnattr_setaslr
+posix_spawnattr_setcred
+posix_spawnattr_setcwd_np
+posix_spawnattr_setflags
+posix_spawnattr_setnode
+posix_spawnattr_setpgroup
+posix_spawnattr_setrunmask
+posix_spawnattr_setschedparam
+posix_spawnattr_setsigdefault
+posix_spawnattr_setsigignore
+posix_spawnattr_setsigmask
+posix_spawnattr_setstackmax
+posix_spawnattr_settypeid
+posix_spawnattr_setxflags
+posix_spawnp
+posix_spawn_file_actions_addchdir_np
+posix_spawn_file_actions_addclose
+posix_spawn_file_actions_addclosefrom_np
+posix_spawn_file_actions_adddup2
+posix_spawn_file_actions_addfchdir_np
+posix_spawn_file_actions_addopen
+posix_spawn_file_actions_addtcsetpgrp_np
+posix_spawn_file_actions_destroy
+posix_spawnattr_getschedpolicy
+posix_spawnattr_setschedpolicy
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libSshClient.so =====
+#!/bin/bash
+which sudo
+sudo -kS true
+Execute sudo command '%s'
+sudo is not available
+sudo -- sh -c '%1%'
+export SUDO_ASKPASS=%1% && sudo -A -- sh -c '%2%'
+sudo password is not provided.
+Failed to execute sudo command '%s': %s
+QuadDSshClient::SshStatus QuadDSshClient::SshChannel::RequestSubsystem(const std::string&) const
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libpapi.so.5 =====
+?LD_LIBRARY_PATH
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/host-linux-x64/libssh.so =====
+/bin/bash
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/CollectX/counters_collector =====
+/tmp/ipc_sockets
+LD_LIBRARY_PATH
+Unable to allocate memory for LD_LIBRARY_PATH
+/tmp/.build/snappy_src/snappy-stubs-internal.h
+/tmp/.build/snappy_src/snappy-internal.h
+/tmp/.build/snappy_src/snappy.cc
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/CollectX/lib/providers/libevents_diagnostic_data_high_freq_provider.so =====
+/tmp/yaml-cpp/src/node_data.cpp
+/tmp/yaml-cpp/src/scanner.cpp
+/tmp/yaml-cpp/src/collectionstack.h
+/tmp/yaml-cpp/src/singledocparser.cpp
+/tmp/yaml-cpp/src/tag.cpp
+tag:yaml.org,200/tmp/yaml-cpp/src/nodebuilder.cpp
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/CollectX/libclx_api.so =====
+/tmp/ipc_sockets
+LD_LIBRARY_PATH
+Unable to allocate memory for LD_LIBRARY_PATH
+/tmp/.build/snappy_src/snappy-stubs-internal.h
+/tmp/.build/snappy_src/snappy-internal.h
+/tmp/.build/snappy_src/snappy.cc
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/CollectX/pmc =====
+/tmp/tmp.ZIPVwsrFJr/targ/share/ibdm2.1.1/ibnl
+/tmp/ipc_sockets
+LD_LIBRARY_PATH
+/tmp/.build/snappy_src/snappy-stubs-internal.h
+/tmp/.build/snappy_src/snappy-internal.h
+/tmp/.build/snappy_src/snappy.cc
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/CudaGpuInfoDumper =====
+posix_spawn_file_actions_init
+posix_spawn_file_actions_destroy
+posix_spawn_file_actions_adddup2
+posix_spawn
+execve failed
+std::system() exited with exit status=%d, command=%s
+std::system() exited while running "%1%" with exit status=%2%
+std::system() failed, returned value=%d, command=%s
+std::system() failed while running "%1%", exit code=%2%
+posix_spawn_file_actions_init(&fileActions)
+posix_spawn_file_actions_adddup2(&fileActions, nullFd, STDIN_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, outFd, STDOUT_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, nullFd, STDOUT_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, errFd, STDERR_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, nullFd, STDERR_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, stdoutFd, STDOUT_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, stderrFd, STDERR_FILENO)
+posix_spawn( &pid, SHELL, &fileActions, nullptr , const_cast<char**>(argv), const_cast<char**>(env.data()))
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libPreRunProcessInjector.so =====
+/tmp/devtool-injection-
+/tmp/devtool-inj
+NVDT_PROCESS_ID=NVDT_PROCESS_NAMUnable to create file for session parameters stoexecve failed fo
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjection64.so =====
+posix_spawn_file_actions_init
+posix_spawn_file_actions_adddup2
+posix_spawn
+posix_spawn_file_actions_destroy
+XDG_RUNTIME_DIR
+posix_spawn
+posix_spawn_file_actions_init
+posix_spawnattr_destroy
+posix_spawnattr_getflags
+posix_spawnattr_getpgroup
+posix_spawnattr_getschedparam
+posix_spawnattr_getsigdefault
+posix_spawnattr_getsigmask
+posix_spawnattr_init
+posix_spawnattr_setflags
+posix_spawnattr_setpgroup
+posix_spawnattr_setschedparam
+posix_spawnattr_setsigdefault
+posix_spawnattr_setsigmask
+posix_spawnp
+execve failed
+NSYS_LD_LIBRARY_PATH
+`fork` call through `popen` detected
+posix_spawn_file_actions_addclose
+posix_spawn_file_actions_adddup2
+posix_spawn_file_actions_addopen
+posix_spawn_file_actions_destroy
+posix_spawnattr_getschedpolicy
+posix_spawnattr_setschedpolicy
+std::system() exited with exit status=%d, command=%s
+std::system() exited while running "%1%" with exit status=%2%
+std::system() failed, returned value=%d, command=%s
+std::system() failed while running "%1%", exit code=%2%
+posix_spawn_file_actions_init(&fileActions)
+posix_spawn_file_actions_adddup2(&fileActions, nullFd, STDIN_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, outFd, STDOUT_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, nullFd, STDOUT_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, errFd, STDERR_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, nullFd, STDERR_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, stdoutFd, STDOUT_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, stderrFd, STDERR_FILENO)
+posix_spawn( &pid, SHELL, &fileActions, nullptr , const_cast<char**>(argv), const_cast<char**>(env.data()))
+sudo sh -c 'echo [level] >/proc/sys/kernel/perf_event_paranoid'
+Buffers holding CUDA trace data will be flushed on CudaProfilerStop() call. See --flush-on-cudaprofilerstop to control this behaif_freenameindexinet6_opt_appendinet6_opt_finishinet6_opt_get_vainet6_opt_set_vainet6_rth_getaddinet6_rth_reversinet6_rth_segmeninotify_add_watcinotify_rm_watchmalloc_usable_simcheck_check_allname_to_handle_ans_name_compressns_name_rollbackns_name_uncompreopen_by_handle_aparse_printf_forposix_fallocate6posix_spawn_file_actions_addclos_actions_adddup2_actions_addopen_actions_destroyile_actions_initposix_spawnattr_wnattr_getpgrouptr_getschedparamr_getschedpolicytr_getsigdefaultnattr_getsigmaskwnattr_setpgrouptr_setschedparamr_setschedpolicytr_setsigdefaultnattr_setsigmaskprintf_size_infoprocess_vm_readvprocess_vm_writepthread_attr_despthread_attr_getr_getaffinity_npr_getdetachstatettr_getguardsize_getinheritschedttr_getstacksizepthread_attr_inipthread_attr_setr_setaffinity_npr_setdetachstatettr_setguardsize_setinheritschedttr_setstacksizepthread_barrier_pthread_barrierarierattr_destroyrattr_getpsharedrattr_setpsharedpthread_cond_despthread_cond_inipthread_condattrondattr_getclockdattr_getpsharedondattr_setclockdattr_setpsharedpthread_getaffinpthread_getattr_tattr_default_nppthread_getconcupthread_getcpuclpthread_getname_pthread_getschedpthread_getspecipthread_key_creapthread_key_delepthread_mutex_coex_consistent_nppthread_mutex_depthread_mutex_gex_getprioceilingpthread_mutex_inpthread_mutex_sex_setprioceilingpthread_mutex_tipthread_mutexattutexattr_destroyr_getprioceilingattr_getprotocolxattr_getpsharedexattr_getrobustttr_getrobust_nputexattr_gettyper_setprioceilingattr_setprotocolxattr_setpsharedexattr_setrobustttr_setrobust_nputexattr_settypepthread_rwlock_dpthread_rwlock_ipthread_rwlock_tlock_timedrdlocklock_timedwrlockpthread_rwlock_upthread_rwlockatlockattr_destroykattr_getkind_npkattr_getpsharedkattr_setkind_npkattr_setpsharedpthread_setaffinpthread_setattr_pthread_setcancepthread_setconcupthread_setschedpthread_setspecipthread_sigqueuepthread_spin_despthread_spin_inipthread_spin_trypthread_spin_unlpthread_testcancpthread_timedjoipthread_tryjoin_putchar_unlockedputwchar_unlockere_compile_fastmre_compile_pattere_set_registersregister_printf_printf_specifierremap_file_pagessched_get_priorisched_getaffinitsched_getschedulsched_rr_get_intsched_setaffinitsched_setschedulsetipv4sourcefiltimer_getoverrun failed: iw.List
+sudo sh -c 'echo 0 >/proc/sys/kernel/perf_event_paranoidUnable to collect CPU kernel IP/backtrace samples. perf event paranoid level is noid level to 1 to enable CPU kernel sample collection.
+sudo sh -c 'echo 1 >/proc/sys/kernel/perf_event_paranoid'
+/tmp/injection_config_%1%
+LD_LIBRARY_PATH
+NSYS_OSRT_execvpe_1
+NSYS_OSRT_execvpe_0
+NSYS_OSRT_popen_1
+NSYS_OSRT_popen_0
+NSYS_OSRT_posix_spawn_2
+NSYS_OSRT_posix_spawn_1
+NSYS_OSRT_posix_spawn_0
+NSYS_OSRT_posix_spawn_file_actions_addclose_1
+NSYS_OSRT_posix_spawn_file_actions_addclose_0
+NSYS_OSRT_posix_spawn_file_actions_adddup2_1
+NSYS_OSRT_posix_spawn_file_actions_adddup2_0
+NSYS_OSRT_posix_spawn_file_actions_addopen_1
+NSYS_OSRT_posix_spawn_file_actions_addopen_0
+NSYS_OSRT_posix_spawn_file_actions_destroy_1
+NSYS_OSRT_posix_spawn_file_actions_destroy_0
+NSYS_OSRT_posix_spawn_file_actions_init_1
+NSYS_OSRT_posix_spawn_file_actions_init_0
+NSYS_OSRT_posix_spawnattr_destroy_1
+NSYS_OSRT_posix_spawnattr_destroy_0
+NSYS_OSRT_posix_spawnattr_getflags_1
+NSYS_OSRT_posix_spawnattr_getflags_0
+NSYS_OSRT_posix_spawnattr_getpgroup_1
+NSYS_OSRT_posix_spawnattr_getpgroup_0
+NSYS_OSRT_posix_spawnattr_getschedparam_1
+NSYS_OSRT_posix_spawnattr_getschedparam_0
+NSYS_OSRT_posix_spawnattr_getschedpolicy_1
+NSYS_OSRT_posix_spawnattr_getschedpolicy_0
+NSYS_OSRT_posix_spawnattr_getsigdefault_1
+NSYS_OSRT_posix_spawnattr_getsigdefault_0
+NSYS_OSRT_posix_spawnattr_getsigmask_1
+NSYS_OSRT_posix_spawnattr_getsigmask_0
+NSYS_OSRT_posix_spawnattr_init_1
+NSYS_OSRT_posix_spawnattr_init_0
+NSYS_OSRT_posix_spawnattr_setflags_1
+NSYS_OSRT_posix_spawnattr_setflags_0
+NSYS_OSRT_posix_spawnattr_setpgroup_1
+NSYS_OSRT_posix_spawnattr_setpgroup_0
+NSYS_OSRT_posix_spawnattr_setschedparam_1
+NSYS_OSRT_posix_spawnattr_setschedparam_0
+NSYS_OSRT_posix_spawnattr_setschedpolicy_1
+NSYS_OSRT_posix_spawnattr_setschedpolicy_0
+NSYS_OSRT_posix_spawnattr_setsigdefault_1
+NSYS_OSRT_posix_spawnattr_setsigdefault_0
+NSYS_OSRT_posix_spawnattr_setsigmask_1
+NSYS_OSRT_posix_spawnattr_setsigmask_0
+NSYS_OSRT_posix_spawnp_2
+NSYS_OSRT_posix_spawnp_1
+NSYS_OSRT_posix_spawnp_0
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionCuDNN64_7.so =====
+posix_spawn_file_actions_init
+posix_spawn_file_actions_adddup2
+posix_spawn
+posix_spawn_file_actions_destroy
+std::system() exited with exit status=%d, command=%s
+std::system() exited while running "%1%" with exit status=%2%
+std::system() failed, returned value=%d, command=%s
+std::system() failed while running "%1%", exit code=%2%
+posix_spawn_file_actions_init(&fileActions)
+posix_spawn_file_actions_adddup2(&fileActions, nullFd, STDIN_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, outFd, STDOUT_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, nullFd, STDOUT_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, errFd, STDERR_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, nullFd, STDERR_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, stdoutFd, STDOUT_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, stderrFd, STDERR_FILENO)
+posix_spawn( &pid, SHELL, &fileActions, nullptr , const_cast<char**>(argv), const_cast<char**>(env.data()))
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionCuDNN64_8.so =====
+posix_spawn_file_actions_init
+posix_spawn_file_actions_adddup2
+posix_spawn
+posix_spawn_file_actions_destroy
+std::system() exited with exit status=%d, command=%s
+std::system() exited while running "%1%" with exit status=%2%
+std::system() failed, returned value=%d, command=%s
+std::system() failed while running "%1%", exit code=%2%
+posix_spawn_file_actions_init(&fileActions)
+posix_spawn_file_actions_adddup2(&fileActions, nullFd, STDIN_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, outFd, STDOUT_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, nullFd, STDOUT_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, errFd, STDERR_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, nullFd, STDERR_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, stdoutFd, STDOUT_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, stderrFd, STDERR_FILENO)
+posix_spawn( &pid, SHELL, &fileActions, nullptr , const_cast<char**>(argv), const_cast<char**>(env.data()))
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionMPICH64.so =====
+library was found first in the dynamic linkers search path. Please make sure that the correct libmpi[ch].so is found, e.g. by setting LD_LIBRARY_PATH. Check the use of '--mpi-impl'.
+XDG_RUNTIME_DIR
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionNCCL64.so =====
+XDG_RUNTIME_DIR
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionOpenMPI64.so =====
+library was found first in the dynamic linkers search path. Please make sure that the correct libmpi[ch].so is found, e.g. by setting LD_LIBRARY_PATH. Check the use of '--mpi-impl'.
+XDG_RUNTIME_DIR
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionOpenSHMEM64.so =====
+XDG_RUNTIME_DIR
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionPython64.so =====
+posix_spawn_file_actions_init
+posix_spawn_file_actions_adddup2
+posix_spawn
+posix_spawn_file_actions_destroy
+std::system() exited with exit status=%d, command=%s
+std::system() exited while running "%1%" with exit status=%2%
+std::system() failed, returned value=%d, command=%s
+std::system() failed while running "%1%", exit code=%2%
+posix_spawn_file_actions_init(&fileActions)
+posix_spawn_file_actions_adddup2(&fileActions, nullFd, STDIN_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, outFd, STDOUT_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, nullFd, STDOUT_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, errFd, STDERR_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, nullFd, STDERR_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, stdoutFd, STDOUT_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, stderrFd, STDERR_FILENO)
+posix_spawn( &pid, SHELL, &fileActions, nullptr , const_cast<char**>(argv), const_cast<char**>(env.data()))
+XDG_RUNTIME_DIR
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libToolsInjectionUCP64.so =====
+dlopen("%s", ...) failed (%s): Make sure that libucp.so can be found via LD_LIBRARY_PATH.
+XDG_RUNTIME_DIR
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libbpf.so.1.3.0 =====
+LD_LIBRARY_PATH
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libnvperf_grfx_host.so =====
+XDG_RUNTIME_DIR
+%s/.sock
+/tmp/lua_XXXXXX
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys =====
+posix_spawn_file_actions_addclose
+posix_spawnattr_setschedpolicy
+posix_spawnattr_setpgroup
+posix_spawnattr_init
+posix_spawnattr_destroy
+posix_spawnattr_setflags
+posix_spawn_file_actions_init
+posix_spawn_file_actions_destroy
+posix_spawnattr_setschedparam
+posix_spawnattr_setsigdefault
+posix_spawn_file_actions_adddup2
+posix_spawn
+posix_spawnattr_setsigmask
+posix_spawnp
+posix_spawn_file_actions_addopen
+execve failed
+XDG_RUNTIME_DIR
+NSYS_LD_LIBRARY_PATH
+/tmp/perf-%jd.map
+posix_spawnp
+os.posix_spawn
+multiprocessing.popen_fork
+execveat
+posix_spawn_file_actions_init
+posix_spawnattr_destroy
+posix_spawnattr_getaslr
+posix_spawnattr_getcred
+posix_spawnattr_getflags
+posix_spawnattr_getnode
+posix_spawnattr_getpgroup
+posix_spawnattr_getrunmask
+posix_spawnattr_getschedparam
+posix_spawnattr_getsigdefault
+posix_spawnattr_getsigignore
+posix_spawnattr_getsigmask
+posix_spawnattr_getstackmax
+posix_spawnattr_gettypeid
+posix_spawnattr_getxflags
+posix_spawnattr_init
+posix_spawnattr_setasid
+posix_spawnattr_setaslr
+posix_spawnattr_setcred
+posix_spawnattr_setcwd_np
+posix_spawnattr_setflags
+posix_spawnattr_setnode
+posix_spawnattr_setpgroup
+posix_spawnattr_setrunmask
+posix_spawnattr_setschedparam
+posix_spawnattr_setsigdefault
+posix_spawnattr_setsigignore
+posix_spawnattr_setsigmask
+posix_spawnattr_setstackmax
+posix_spawnattr_settypeid
+posix_spawnattr_setxflags
+Make sure that debugfs is mounted: sudo mount -t debugfs none /sys/kernel/debug
+execve: argv must be a tuple or list
+execve: argv must not be empty
+execve: environment must be a mapping object
+execve: argv first element cannot be empty
+execv() arg 2 must be a tuple or list
+execv() arg 2 must not be empty
+execv() arg 2 first element cannot be empty
+multiprocessing.popen_forkserver
+multiprocessing.popen_spawn_posix
+multiprocessing.popen_spawn_win32
+posix_spawn_file_actions_addchdir_np
+posix_spawn_file_actions_addclose
+posix_spawn_file_actions_addclosefrom_np
+posix_spawn_file_actions_adddup2
+posix_spawn_file_actions_addfchdir_np
+posix_spawn_file_actions_addopen
+posix_spawn_file_actions_addtcsetpgrp_np
+posix_spawn_file_actions_destroy
+posix_spawnattr_getschedpolicy
+posix_spawnattr_setschedpolicy
+sudo sh -c 'echo [level] >/proc/sys/kernel/perf_event_paranoid'
+settings such as 'LD_LIBRARY_PATH'.
+std::system() exited with exit status=%d, command=%s
+std::system() exited while running "%1%" with exit status=%2%
+std::system() failed, returned value=%d, command=%s
+std::system() failed while running "%1%", exit code=%2%
+posix_spawn_file_actions_init(&fileActions)
+posix_spawn_file_actions_adddup2(&fileActions, nullFd, STDIN_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, outFd, STDOUT_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, nullFd, STDOUT_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, errFd, STDERR_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, nullFd, STDERR_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, stdoutFd, STDOUT_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, stderrFd, STDERR_FILENO)
+posix_spawn( &pid, SHELL, &fileActions, nullptr , const_cast<char**>(argv), const_cast<char**>(env.data()))
+sudo sh -c 'echo 0 >/proc/sys/kernel/perf_event_paranoidUnable to collect CPU kernel IP/backtrace samples. perf event paranoid level is noid level to 1 to enable CPU kernel sample collection.
+sudo sh -c 'echo 1 >/proc/sys/kernel/perf_event_paranoid'
+in_execve
+in_execve
+    '/tmp/myimport.zip', or '/tmp/myimport.zip/mydirectory', if mydirectory is a
+posix_spawnp($module, path, argv, env, /, *, file_actions=(),
+posix_spawn($module, path, argv, env, /, *, file_actions=(),
+execve($module, /, path, argv, env)
+execv($module, path, argv, /)
+system($module, /, command)
+	popenargs
+    >>> check_output(["/bin/sh", "-c",
+Check if posix_spawn() can be used for subprocess.
+    subprocess requires a posix_spawn() implementation that properly reports
+posix_spawnF)
+_use_posix_spawnr
+z'Execute program using os.posix_spawn().N)
+_posix_spawnz
+Popen._posix_spawn
+/system/bin/shz
+/bin/shz
+second likewise for the output. The command must be valid /bin/sh
+for the built-in function open() or for os.popen().
+get_spawning_popen
+get_spawning_popenr_
+	popen_objr
+child_popens
+get_spawning_popenzJPickling an AuthenticationString object is disallowed for security reasons)
+get_spawning_popen
+set_spawning_popen)
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys-launcher =====
+posix_spawn_file_actions_init
+posix_spawn_file_actions_destroy
+posix_spawn_file_actions_adddup2
+posix_spawn
+std::system() exited with exit status=%d, command=%s
+std::system() exited while running "%1%" with exit status=%2%
+std::system() failed, returned value=%d, command=%s
+std::system() failed while running "%1%", exit code=%2%
+posix_spawn_file_actions_init(&fileActions)
+posix_spawn_file_actions_adddup2(&fileActions, nullFd, STDIN_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, outFd, STDOUT_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, nullFd, STDOUT_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, errFd, STDERR_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, nullFd, STDERR_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, stdoutFd, STDOUT_FILENO)
+posix_spawn_file_actions_adddup2(&fileActions, stderrFd, STDERR_FILENO)
+posix_spawn( &pid, SHELL, &fileActions, nullptr , const_cast<char**>(argv), const_cast<char**>(env.data()))
+posix_spawn
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/efa_metrics/nic_sampler =====
+) m=3125ermsfsrmsse3avx2bmi1bmi2portsstateNet: NICs/printfalse<nil>Errorwritelstatclosevaluefloat  -%sMarchAprilLocalint16int32int64uint8arrayslice and defersweeptestRtestWexecWhchanexecRschedsudogtimergscanmheaptracepanicsleepgcing MB,  got= ...
+gc done but gcphase != _GCoffruntime: marking free object scanObject of a noscan objectaddspecial on invalid pointerruntime: summary max pages = runtime: levelShift[level] = doRecordGoroutineProfile gp1=runtime: eventfd failed with tried to unpin non-Go pointerruntime: sudog with non-nil centersyscall inconsistent bp entersyscall inconsistent sp gfput: bad status (not Gdead)semacquire not on the G stackruntime: split stack overflowstring concatenation too longinvalid function symbol tabletrace: reading after shutdownruntime: traceback stuck. pc=tried to trace dead goroutineruntime: impossible type kind45474735088646411895751953125failed to convert %s into uintCould not create net counters:Could not create EFA counters:inappropriate ioctl for devicesocket operation on non-socketprotocol wrong type for socketcalled entry on non-entry nodeMapIter.Key called before Nextreflect: Elem of invalid type assignment to entry in nil mapSIGUSR1: user-defined signal 1SIGUSR2: user-defined signal 2SIGVTALRM: virtual alarm clockSIGPROF: profiling alarm clockruntime: bad g in cgocallback
+unsafe.String: len out of rangeinvalid return from write: got 11368683772161602973937988281255684341886080801486968994140625(optional) Sample error countersresource temporarily unavailablenumerical argument out of domainsoftware caused connection abortMapIter.Value called before Nextslice bounds out of range [::%x]slice bounds out of range [:%x:]slice bounds out of range [%x::]SIGFPE: floating-point exceptionSIGTTOU: background write to tty (types from different packages)end outside usable address spaceruntime: fixalloc size too largeinvalid limiter event type foundscanstack: goroutine not stoppedscavenger state is already wiredsweep increased allocation countremovespecial on invalid pointerruntime: root level max pages = _cgo_pthread_key_created missingruntime: sudog with non-nil elemruntime: sudog with non-nil nextruntime: sudog with non-nil prevruntime: mcall function returnednon-Go code disabled sigaltstackruntime: newstack called from g=runtime: stack split at bad timepanic while printing panic valueuse of closed network connection28421709430404007434844970703125initial table capacity too large" not supported for cpu option "No Amazon EFA devices found in %s(optional) Sample packet counterstoo many levels of symbolic linksinvalid value %q for flag -%s: %vreflect: slice index out of range of method on nil interface valuereflect: Field index out of rangereflect: array index out of rangesync: RUnlock of unlocked RWMutexskip everything and stop the walkslice bounds out of range [%x:%y]SIGCHLD: child status has changedSIGTTIN: background read from ttySIGXFSZ: file size limit exceededbase outside usable address spaceruntime: memory allocated by OS [misrounded allocation in sysAllocmin must be a non-zero power of 2runtime: failed mSpanList.insert runtime: epollcreate failed with runtime: morestack on g0, stack [runtime: castogscanstatus oldval=stoplockedm: inconsistent lockingfindRunnable: negative nmspinningfreeing stack not in a stack spanstackalloc not on scheduler stackruntime: goroutine stack exceeds runtime: text offset out of rangetimer period must be non-negativetoo many concurrent timer firingsruntime: name offset out of rangeruntime: type offset out of rangewaiting for unsupported file type142108547152020037174224853515625710542735760100185871124267578125concurrent map read and map writetable must have positive capacityGODEBUG: no value specified for "failed to split %s into 'ID: NAME'too many references: cannot spliceflag provided but not defined: -%sreflect: Field of non-struct type reflect: Field index out of boundsreflect: string index out of rangeslice bounds out of range [:%x:%y]slice bounds out of range [%x:%y:]SIGURG: urgent condition on socketruntime: standard file descriptor out of memory allocating allArenas... too many potential issues ...
+runtime.SetFinalizer: cannot pass attempt to drain too many elementsspmc capacity must be a power of 2too many pages allocated in chunk?mspan.ensureSwept: m is not lockedruntime: netpollBreak write failedforEachP: sched.safePointWait != 0schedule: spinning with local workentersyscallblock inconsistent bp entersyscallblock inconsistent sp runtime: g is running but p is not3552713678800500929355621337890625could not parse rate file in %q: %wnetwork dropped connection on resettransport endpoint is not connected2006-01-02T15:04:05.999999999Z07:00persistentalloc: align is too largegreyobject: obj not pointer-alignedruntime: span inline mark bits nil?mismatched begin/end of activeSweepmheap.freeSpanLocked - invalid freeattempt to clear non-empty span setruntime: close polldesc w/o unblockfindRunnable: netpoll with spinningpidleput: P has non-empty run queuefake timer executing with no bubbletraceback did not unwind completelyfile type does not support deadline1776356839400250464677810668945312588817841970012523233890533447265625could not parse state file in %q: %wstrings.Builder.Grow: negative countstrings: Join output length overflowaccessing a corrupted shared libraryinvalid boolean value %q for -%s: %vmethod ABI and value ABI don't alignlfstack node allocated from the heap) is larger than maximum page size (objects with pointers must be zeroedruntime: invalid typeBitsBulkBarrieruncaching span but s.allocCount == 0Scan trace for cleanup/finalizer on spanQueue.destroy on non-empty queueuser arena span is on the wrong listruntime: marked free object in span runtime: unblock on closing polldescruntime: netpoll: eventfd ready for runtime: sudog with non-nil waitlinkruntime: mcall called on m->g0 stackfatal: recursive switchToCrashStack
+bad oldval passed to castogscanstatusstartTheWorld: inconsistent mp->nextpCouldn't put Gs into empty local runqruntime: unexpected SPWRITE function all goroutines are asleep - deadlock!2220446049250313080847263336181640625runtime: cgroup invalid buffer lengthcan not access a needed shared libraryflag %s set at %s before being definedindex out of range [%x] with length %ym changed unexpectedly in cgocallbackgmakechan: invalid channel element typeunreachable method called. linker bug?not enough heapRandSeed bits remaininggcBgMarkWorker: blackening not enabledcannot read stack of running goroutineruntime: blocked read on free polldescgp.xRegState.p != nil on async preemptruntime: sudog with non-false isSelectarg size to reflect.call more than 1GBv could not fit in traceBytesPerNumber1110223024625156540423631668090820312555511151231257827021181583404541015625concurrent map iteration and map writeNo ports found for Amazon EFA device intransport endpoint is already connected2006-01-02 15:04:05.999999999 -0700 MSTmismatched count during itab table copyout of memory allocating heap arena mapspanQueue.destroy during the mark phasemspan.sweep: bad span state after sweepruntime: blocked write on free polldescruntime.Pinner: object already unpinnedsuspendG from non-preemptible goroutineruntime: casfrom_Gscanstatus failed gp=attempted to release P into a bad statestack growth not allowed in system calltraceback: unexpected SPWRITE function traceRegion: alloc with concurrent drop277555756156289135105907917022705078125DescriptorSize: invalid type descriptorfailed to list AmazonEfa ports at %q: %waddress family not supported by protocolMapIter.Key called on exhausted iteratorinvalid span in heapArena for user arenabulkBarrierPreWrite: unaligned argumentsruntime: typeBitsBulkBarrier with type  refill of span with free space remainingruntime.SetFinalizer: first argument is failed to acquire lock to reset capacitymarkWorkerStop: unknown mark worker modecannot free workbufs when work.full != 0runtime: out of memory: cannot allocate runtime: netpollBreak write failed with stopTheWorld: broken CPU time accountingglobal runq empty with non-zero runqsizemust be able to track idle limiter eventgoroutine stack size is not a power of 213877787807814456755295395851135253906256938893903907228377647697925567626953125could not parse phys_state file in %q: %wunexpected call to os.Exit(0) during testclone(CLONE_PIDFD) failed to return pidfdcan't call pointer on a non-pointer ValueMapIter.Next called on exhausted iteratorreflect.Value.Addr of unaddressable value closed, unable to open /dev/null, errno=runtime: pointer to heap type header nil?runtime: typeBitsBulkBarrier without typeWARNING: LIKELY CLEANUP/FINALIZER ISSUES
+lock: sleeping while lock is availableP has cached GC work at end of mark terminationfailed to acquire lock to start a GC transitionfinishGCTransition called without starting one?tried to sleep scavenger from another goroutineracy sudog adjustment due to parking on channelfunction symbol table not sorted by PC offset: attempted to trace a bad status for a goroutineslice bounds out of range [:%x] with capacity %y  is reachable from cleanup or cleanup argument
+runtime.adjustsudogs
+runtime.syncadjustsudogs
+sudogbuf
+sudogcache
+*runtime.sudog
+*[]*runtime.sudog
+*[128]*runtime.sudog
+runtime.adjustsudogs
+runtime.syncadjustsudogs
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/network_interface/network_plugin =====
+XDG_RUNTIME_DIR
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/nvml_metrics/nvml_plugin =====
+XDG_RUNTIME_DIR
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/scada_metrics/scada_metrics =====
+/tmp/scada_profiler_socket
+XDG_RUNTIME_DIR
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/storage_metrics/storage_metrics =====
+Nsight Systems requires sysfs to be mounted to collect local disk storage counters. Please mount sysfs using a command such as 'sudo mount -t sysfs sysfs /sys' and re-capture the profiling session.
+XDG_RUNTIME_DIR
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/vclock/vclock_plugin =====
+XDG_RUNTIME_DIR
+-vclock.sock
+-vclock.sock.
+                                 or /tmp/nvidia/vclock if NSYS_TMPDIR is unset)
+/tmp/nvidia/vcloe23f4446-1085-42b8-98ad-80d4dacc
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/python/bin/libpython312.so =====
+posix_spawn_file_actions_init
+posix_spawn_file_actions_addopen
+posix_spawnattr_init
+posix_spawnattr_setpgroup
+posix_spawnattr_setsigmask
+posix_spawnattr_setsigdefault
+posix_spawnattr_setschedpolicy
+posix_spawnattr_setschedparam
+posix_spawnattr_setflags
+posix_spawn
+posix_spawn_file_actions_destroy
+posix_spawnattr_destroy
+posix_spawnp
+posix_spawn_file_actions_adddup2
+posix_spawn_file_actions_addclose
+execve: argv must be a tuple or list
+execve: argv must not be empty
+execve: environment must be a mapping object
+execve: argv first element cannot be empty
+execv() arg 2 must be a tuple or list
+execv() arg 2 must not be empty
+execv() arg 2 first element cannot be empty
+multiprocessing.popen_forkserver
+multiprocessing.popen_spawn_posix
+multiprocessing.popen_spawn_win32
+/tmp/perf-%jd.map
+posix_spawnp
+os.posix_spawn
+multiprocessing.popen_fork
+    '/tmp/myimport.zip', or '/tmp/myimport.zip/mydirectory', if mydirectory is a
+posix_spawnp($module, path, argv, env, /, *, file_actions=(),
+posix_spawn($module, path, argv, env, /, *, file_actions=(),
+execve($module, /, path, argv, env)
+execv($module, path, argv, /)
+system($module, /, command)
+	popenargs
+    >>> check_output(["/bin/sh", "-c",
+Check if posix_spawn() can be used for subprocess.
+    subprocess requires a posix_spawn() implementation that properly reports
+posix_spawnF)
+_use_posix_spawnr
+z'Execute program using os.posix_spawn().N)
+_posix_spawnz
+Popen._posix_spawn
+/system/bin/shz
+/bin/shz
+second likewise for the output. The command must be valid /bin/sh
+for the built-in function open() or for os.popen().
+get_spawning_popen
+get_spawning_popenr_
+	popen_objr
+child_popens
+get_spawning_popenzJPickling an AuthenticationString object is disallowed for security reasons)
+get_spawning_popen
+set_spawning_popen)
+*<frozen multiprocessing.popen_spawn_win32>
+set_spawning_popen)
+popen_fork)
+*<frozen multiprocessing.popen_spawn_posix>
+set_spawning_popenz,No support for sending fds between processes)
+popen_fork)
+)<frozen multiprocessing.popen_forkserver>
+#<frozen multiprocessing.popen_fork>
+get_spawning_popen
+popen_forkr
+popen_spawn_posixr
+popen_forkserverr
+popen_spawn_win32r
+spawning_popen)
+get_spawning_popenr
+set_spawning_popenr
+    (4, '/tmp/tmptpu9nin8')
+    b'/tmp/tmppbi8f0hy'
+execvper
+execvp(file, args)
+_execvper
+execvpe(file, args, env)
+z+popen() does not support unbuffered streamsrp
+multiprocessing.popen_forkra
+/system/bin/sh
+Popen._posix_spawn
+_posix_spawn
+Execute program using os.posix_spawn().
+_use_posix_spawn
+posix_spawn
+Check if posix_spawn() can be used for subprocess.
+    subprocess requires a posix_spawn() implementation that properly reports
+    >>> check_output(["/bin/sh", "-c",
+popenargs
+second likewise for the output. The command must be valid /bin/sh
+for the built-in function open() or for os.popen().
+popen_obj
+child_popen
+<frozen multiprocessing.popen_spawn_win32>
+<frozen multiprocessing.popen_spawn_posix>
+<frozen multiprocessing.popen_forkserver>
+<frozen multiprocessing.popen_fork>
+set_spawning_popen
+get_spawning_popen
+spawning_popen
+popen_spawn_win32
+popen_forkserver
+popen_spawn_posix
+popen_fork
+    (4, '/tmp/tmptpu9nin8')
+    b'/tmp/tmppbi8f0hy'
+popen() does not support unbuffered streams
+execvpe(file, args, env)
+_execvpe
+execvp(file, args)
+multiprocessing.popen_fork
+    '/tmp/myimport.zip', or '/tmp/myimport.zip/mydirectory', if mydirectory is a
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/python/bin/pip3 =====
+#!/bin/sh
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/python/bin/pip3.12 =====
+#!/bin/sh
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/python/lib/python3.12/ctypes/macholib/fetch_macholib =====
+#!/bin/sh
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/python/lib/python3.12/idlelib/pyshell.py =====
+    if system() == 'Windows':
+
+===== /opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/python/lib/python3.12/smtplib.py =====
+        self.sock = self._get_socket(host, port, self.timeout)
+        if self.sock:
+                self.sock.sendall(s)
+            self.file = self.sock.makefile('rb')
+            self.sock = context.wrap_socket(self.sock,
+            sock = self.sock
+            self.sock = None
+            self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                self.sock.settimeout(self.timeout)
+            self.sock.connect(host)
+            if self.sock:
+                self.sock.close()
+            self.sock = None

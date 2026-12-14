@@ -1,0 +1,8 @@
+
+===== postinst =====
+#!/bin/bash
+update-alternatives --install "/usr/local/bin/nsys" "nsys" "/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys" 0
+update-alternatives --set "nsys" "/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys"
+===== prerm =====
+#!/bin/bash
+update-alternatives --remove "nsys" "/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys"

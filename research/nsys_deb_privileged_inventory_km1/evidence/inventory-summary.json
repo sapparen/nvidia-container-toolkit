@@ -1,0 +1,52 @@
+{
+  "assessment": {
+    "reason": "Metadata and strings are discovery signals only. No attacker-controlled source, separate authority transition, or protected effect is claimed by this inventory.",
+    "status": "INVENTORY_COMPLETE_MANUAL_SOURCE_TO_SINK_REVIEW_REQUIRED"
+  },
+  "captured_utc": "2026-12-14T17:56:59Z",
+  "instruction_version": "v2.0-KM1",
+  "inventory_counts": {
+    "archive_special_modes": 11,
+    "control_risk_hits": 3,
+    "executables": 184,
+    "extracted_suid_sgid": 0,
+    "extracted_world_writable": 11,
+    "file_capabilities": 0,
+    "integration_paths": 0,
+    "suspicious_string_sections": 44
+  },
+  "observed_privileged_metadata": {
+    "archive_special_modes": [
+      "lrwxrwxrwx root/root         0 2026-11-11 15:12 ./opt/nvidia/nsight-systems-cli/2026.6.1/bin/nsys -> ../target-linux-x64/nsys",
+      "lrwxrwxrwx root/root         0 2026-11-11 15:12 ./opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libbpf.so -> libbpf.so.1",
+      "lrwxrwxrwx root/root         0 2026-11-11 15:12 ./opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libbpf.so.1 -> libbpf.so.1.3.0",
+      "lrwxrwxrwx root/root         0 2026-11-11 15:12 ./opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libcrypto.so -> libcrypto.so.3",
+      "lrwxrwxrwx root/root         0 2026-11-11 15:12 ./opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libdw.so -> libdw.so.1",
+      "lrwxrwxrwx root/root         0 2026-11-11 15:12 ./opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libelf.so -> libelf.so.1",
+      "lrwxrwxrwx root/root         0 2026-11-11 15:12 ./opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libssl.so -> libssl.so.3",
+      "lrwxrwxrwx root/root         0 2026-11-11 15:12 ./opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libz.so -> libz.so.1",
+      "lrwxrwxrwx root/root         0 2026-11-11 15:12 ./opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libz.so.1 -> libz.so.1.3.1",
+      "lrwxrwxrwx root/root         0 2026-11-11 15:12 ./opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/python/bin/libcrypto.so -> libcrypto.so.3",
+      "lrwxrwxrwx root/root         0 2026-11-11 15:12 ./opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/python/bin/libssl.so -> libssl.so.3"
+    ],
+    "control_risk_hits": [
+      "/tmp/nsys-2026.6.1-control/postinst:2:update-alternatives --install \"/usr/local/bin/nsys\" \"nsys\" \"/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys\" 0",
+      "/tmp/nsys-2026.6.1-control/postinst:3:update-alternatives --set \"nsys\" \"/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys\"",
+      "/tmp/nsys-2026.6.1-control/prerm:2:update-alternatives --remove \"nsys\" \"/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys\""
+    ],
+    "file_capabilities": [],
+    "integration_paths": []
+  },
+  "product": {
+    "architecture": "amd64",
+    "deb_sha256": "3455b6832266542fcf3b5a4c60a3abcdd1340444c7307c9ad20731efbeb0686a",
+    "deb_size": 232894230,
+    "package": "nsight-systems-cli-2026.6.1",
+    "source_url": "https://developer.nvidia.com/downloads/assets/tools/secure/nsight-systems/2026_6/nsightsystems-linux-cli-public-2026.6.1.251-39333969.deb",
+    "version": "2026.6.1.251-266139333969v0"
+  },
+  "report_ready": false,
+  "research_phase": true,
+  "schema": "nsys-deb-privileged-inventory-km1/v1",
+  "vulnerability_claim": null
+}

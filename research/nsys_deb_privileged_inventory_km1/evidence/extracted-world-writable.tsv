@@ -1,0 +1,11 @@
+lrwxrwxrwx	runner	runner	l	10	/tmp/nsys-2026.6.1-data/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libdw.so	libdw.so.1
+lrwxrwxrwx	runner	runner	l	11	/tmp/nsys-2026.6.1-data/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libbpf.so	libbpf.so.1
+lrwxrwxrwx	runner	runner	l	11	/tmp/nsys-2026.6.1-data/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libelf.so	libelf.so.1
+lrwxrwxrwx	runner	runner	l	11	/tmp/nsys-2026.6.1-data/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libssl.so	libssl.so.3
+lrwxrwxrwx	runner	runner	l	11	/tmp/nsys-2026.6.1-data/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/python/bin/libssl.so	libssl.so.3
+lrwxrwxrwx	runner	runner	l	13	/tmp/nsys-2026.6.1-data/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libz.so.1	libz.so.1.3.1
+lrwxrwxrwx	runner	runner	l	14	/tmp/nsys-2026.6.1-data/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libcrypto.so	libcrypto.so.3
+lrwxrwxrwx	runner	runner	l	14	/tmp/nsys-2026.6.1-data/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/python/bin/libcrypto.so	libcrypto.so.3
+lrwxrwxrwx	runner	runner	l	15	/tmp/nsys-2026.6.1-data/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libbpf.so.1	libbpf.so.1.3.0
+lrwxrwxrwx	runner	runner	l	24	/tmp/nsys-2026.6.1-data/opt/nvidia/nsight-systems-cli/2026.6.1/bin/nsys	../target-linux-x64/nsys
+lrwxrwxrwx	runner	runner	l	9	/tmp/nsys-2026.6.1-data/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/libz.so	libz.so.1

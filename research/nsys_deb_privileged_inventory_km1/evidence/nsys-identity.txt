@@ -1,0 +1,6 @@
+path=/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys
+sha256=d4cf2ebc13b2f5d3e2c95e60af5dbec24bbaed667de18d98b6424c98f5db9186
+file=ELF 64-bit LSB executable, x86-64, version 1 (GNU/Linux), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=772bcb89587e3b9dfefa9dc2ce7dc6d6214e9413, for GNU/Linux 4.15.18, stripped
+version_output_begin
+NVIDIA Nsight Systems version 2026.6.1.251-266139333969v0
+version_output_end
