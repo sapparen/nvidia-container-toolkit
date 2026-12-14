@@ -1,0 +1,127 @@
+name: Container Toolkit foreign CDI env authorization research
+
+"on":
+  push:
+    branches:
+      - research/ctk-foreign-cdi-env-authz-km1-20261214
+    paths:
+      - research/ctk_foreign_cdi_env_authz_probe.py
+      - research/patch_ctk_foreign_cdi_probe.py
+      - .github/workflows/ctk-foreign-cdi-env-authz-km1.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exact-product-matrix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out isolated research branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Go 1.26
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.0'
+          cache: false
+
+      - name: Install isolated runtime tools
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends runc busybox-static
+
+      - name: Prepare exact source worktrees and build binaries
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence/bin evidence/identity
+          git worktree add --detach /tmp/ctk-current b03454968902153b8f0a23d8066f1eaf29b65eb8
+          git worktree add --detach /tmp/ctk-release adbd28c39b60f8eb7e03115b5ac61e58703f0ce7
+          (cd /tmp/ctk-current && go build -mod=vendor -trimpath -o "$GITHUB_WORKSPACE/evidence/bin/nvidia-container-runtime.cdi-current" ./cmd/nvidia-container-runtime.cdi)
+          (cd /tmp/ctk-release && go build -mod=vendor -trimpath -o "$GITHUB_WORKSPACE/evidence/bin/nvidia-container-runtime.cdi-v1.20.2" ./cmd/nvidia-container-runtime.cdi)
+          git -C /tmp/ctk-current rev-parse HEAD | tee evidence/identity/current-commit.txt
+          git -C /tmp/ctk-release rev-parse HEAD | tee evidence/identity/release-commit.txt
+          for root in /tmp/ctk-current /tmp/ctk-release; do
+            label=$(basename "$root")
+            sha256sum \
+              "$root/api/config/v1/config.go" \
+              "$root/internal/config/image/cuda_image.go" \
+              "$root/internal/modifier/cdi.go" \
+              "$root/internal/modifier/cdi/registry.go" \
+              "$root/internal/modifier/cdi_test.go" \
+              > "evidence/identity/${label}-source-sha256.txt"
+          done
+          sha256sum evidence/bin/* | tee evidence/identity/binary-sha256.txt
+          file evidence/bin/* | tee evidence/identity/binary-file.txt
+
+      - name: Freeze corrected bounded harness
+        run: |
+          set -euxo pipefail
+          cp research/ctk_foreign_cdi_env_authz_probe.py evidence/harness.original.py
+          python3 research/patch_ctk_foreign_cdi_probe.py \
+            research/ctk_foreign_cdi_env_authz_probe.py \
+            evidence/harness.py
+          python3 -m py_compile evidence/harness.py
+          sha256sum \
+            research/ctk_foreign_cdi_env_authz_probe.py \
+            research/patch_ctk_foreign_cdi_probe.py \
+            evidence/harness.original.py \
+            evidence/harness.py \
+            | tee evidence/identity/harness-sha256.txt
+
+      - name: Record environment identity
+        run: |
+          set -euxo pipefail
+          uname -a | tee evidence/identity/uname.txt
+          cat /etc/os-release | tee evidence/identity/os-release.txt
+          go version | tee evidence/identity/go-version.txt
+          runc --version | tee evidence/identity/runc-version.txt
+          /bin/busybox | head -1 | tee evidence/identity/busybox-version.txt
+          git rev-parse HEAD | tee evidence/identity/research-commit.txt
+          cp .github/workflows/ctk-foreign-cdi-env-authz-km1.yml evidence/workflow.yml
+
+      - name: Run exact capture and live matrices
+        run: |
+          set -euxo pipefail
+          sudo -E python3 evidence/harness.py \
+            --current-binary evidence/bin/nvidia-container-runtime.cdi-current \
+            --release-binary evidence/bin/nvidia-container-runtime.cdi-v1.20.2 \
+            --runc "$(command -v runc)" \
+            --busybox "$(command -v busybox)" \
+            --output evidence/results
+          sudo chown -R "$(id -u):$(id -g)" evidence
+          cat evidence/results/RESULTS.json
+
+      - name: Verify evidence and expected controls
+        if: always()
+        run: |
+          set -euxo pipefail
+          test -f evidence/results/RESULTS.json
+          test -f evidence/results/IDENTITY.json
+          test -f evidence/results/MANIFEST.sha256
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path('evidence/results/RESULTS.json').read_text())
+          assert data['summary']['all_expected'] is True, data['summary']
+          assert data['summary']['arms'] == 14, data['summary']
+          for result in data['results']:
+              if result['arm'] == 'live_accept_true_unprivileged':
+                  assert result['protected_output_matches'] is True, result
+              if result['arm'] == 'live_accept_false_unprivileged':
+                  assert result['protected_output_matches'] is False, result
+          PY
+          (cd evidence/results && sha256sum -c MANIFEST.sha256)
+
+      - name: Upload hash-bound research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ctk-foreign-cdi-env-authz-km1-evidence
+          path: evidence
+          if-no-files-found: error
+          retention-days: 30
