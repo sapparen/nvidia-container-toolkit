@@ -40,7 +40,7 @@ jobs:
           lib="$(find probe/runtime -type f -name 'libcuobjserver.so.2.1.0' | head -n1)"
           sha256sum "$lib" | tee probe/results/elf-sha256.txt
           readelf -nW "$lib" | tee probe/results/elf-notes.txt
-          nm -D "$lib" | grep -E 'getRDMABufferFromSgList|putRDMABufferFromSgList' \
+          nm -D "$lib" | grep -E 'getRDMABufferFromSgList|putRDMABufferFromSgList|serverTelem' \
             | tee probe/results/exported-symbols.txt
 
       - name: Build exact released-function discriminator
@@ -53,10 +53,18 @@ jobs:
           #include <cstddef>
           #include <cstdint>
           #include <cstdio>
-          #include <cstdlib>
           #include <limits>
-          #include <string>
+          #include <memory>
           #include <vector>
+
+          class NullTelem final : public cuObjTelem {
+          public:
+              void logInfo(const char*, ...) override {}
+              void logDebug(const char*, ...) override {}
+              void logError(const char*, ...) override {}
+              void incPutCounter(int) override {}
+              void incGetCounter(int) override {}
+          };
 
           struct fake_device_layout {
               unsigned char prefix[0x28];
@@ -99,6 +107,13 @@ jobs:
               bool expect_accept;
           };
 
+          static long long address_delta(void* address, void* base) {
+              const auto a = reinterpret_cast<std::uintptr_t>(address);
+              const auto b = reinterpret_cast<std::uintptr_t>(base);
+              if (a >= b) return static_cast<long long>(a - b);
+              return -static_cast<long long>(b - a);
+          }
+
           int main(int argc, char** argv) {
               if (argc != 2) {
                   std::fprintf(stderr, "usage: %s /path/to/libcuobjserver.so.2.1.0\n", argv[0]);
@@ -115,10 +130,13 @@ jobs:
               auto put = reinterpret_cast<put_fn>(dlsym(
                   library,
                   "_ZN11cuObjServer23putRDMABufferFromSgListEP11rdma_buffer"));
-              if (!get || !put) {
-                  std::fprintf(stderr, "required exported methods unavailable\n");
+              auto telem = reinterpret_cast<std::shared_ptr<cuObjTelem>*>(
+                  dlsym(library, "serverTelem"));
+              if (!get || !put || !telem) {
+                  std::fprintf(stderr, "required exported methods or telemetry object unavailable\n");
                   return 4;
               }
+              *telem = std::make_shared<NullTelem>();
 
               alignas(4096) static unsigned char backing[4096]{};
               fake_device_layout device{};
@@ -149,8 +167,7 @@ jobs:
                       std::printf(" COUNT=%d TOTAL=%zu TYPE=%d", view->entry_count,
                                   view->total_size, view->type);
                       for (int i = 0; i < view->entry_count; ++i) {
-                          const auto delta = static_cast<long long>(
-                              static_cast<unsigned char*>(view->entries[i].address) - backing);
+                          const auto delta = address_delta(view->entries[i].address, backing);
                           std::printf(" E%d_DELTA=%lld E%d_SIZE=%zu", i, delta, i,
                                       view->entries[i].size);
                       }
@@ -173,6 +190,7 @@ jobs:
               if (multi) { ++failures; put(nullptr, multi); }
 
               std::printf("OVERALL=%s FAILURES=%d\n", failures ? "FAIL" : "PASS", failures);
+              telem->reset();
               dlclose(library);
               return failures ? 1 : 0;
           }
