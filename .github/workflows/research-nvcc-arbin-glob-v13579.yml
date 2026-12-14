@@ -1,0 +1,292 @@
+name: Research NVCC arbin glob v13.5.79
+
+on:
+  push:
+    branches:
+      - research/nvcc-arbin-glob-v13579-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - name: Validate official NVCC package and filename controls
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          REPO='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64'
+          WORK="$GITHUB_WORKSPACE/.research-nvcc-arbin-v13579"
+          EVID="$WORK/evidence"
+          PKGROOT="$WORK/package-root"
+          CASES='/tmp/nvcc-arbin-v13579-cases'
+          rm -rf "$WORK" "$CASES"
+          mkdir -p "$EVID" "$PKGROOT" "$CASES"
+
+          {
+            echo "utc=$(date -u +%FT%TZ)"
+            echo "runner_os=$RUNNER_OS"
+            echo "runner_arch=$RUNNER_ARCH"
+            uname -a
+            id
+          } | tee "$EVID/environment.txt"
+
+          curl --fail --location --retry 3 -o "$WORK/Packages.gz" "$REPO/Packages.gz"
+          python3 - "$WORK/Packages.gz" "$WORK/package.json" <<'PY'
+          import gzip, json, sys
+          raw = gzip.open(sys.argv[1], 'rt', encoding='utf-8', errors='replace').read()
+          matches = []
+          for stanza in raw.split('\n\n'):
+              fields = {}
+              for line in stanza.splitlines():
+                  if ': ' in line:
+                      k, v = line.split(': ', 1)
+                      fields[k] = v
+              if fields.get('Package') == 'cuda-nvcc-13-5' and fields.get('Version') == '13.5.79-1':
+                  matches.append(fields)
+          if len(matches) != 1:
+              raise SystemExit(f'expected one exact package stanza, got {len(matches)}')
+          wanted = {k: matches[0].get(k) for k in ('Package','Version','Architecture','Filename','Size','SHA256')}
+          with open(sys.argv[2], 'w', encoding='utf-8') as f:
+              json.dump(wanted, f, indent=2, sort_keys=True)
+              f.write('\n')
+          print(json.dumps(wanted, sort_keys=True))
+          PY
+          cp "$WORK/package.json" "$EVID/package-index-identity.json"
+          FILENAME=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["Filename"])' "$WORK/package.json")
+          EXPECTED_SHA=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["SHA256"])' "$WORK/package.json")
+          EXPECTED_SIZE=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["Size"])' "$WORK/package.json")
+          curl --fail --location --retry 3 -o "$WORK/cuda-nvcc.deb" "$REPO/$FILENAME"
+          ACTUAL_SHA=$(sha256sum "$WORK/cuda-nvcc.deb" | awk '{print $1}')
+          ACTUAL_SIZE=$(stat -c %s "$WORK/cuda-nvcc.deb")
+          test "$ACTUAL_SHA" = "$EXPECTED_SHA"
+          test "$ACTUAL_SIZE" = "$EXPECTED_SIZE"
+          {
+            echo "filename=$FILENAME"
+            echo "sha256=$ACTUAL_SHA"
+            echo "size=$ACTUAL_SIZE"
+            dpkg-deb -f "$WORK/cuda-nvcc.deb" Package Version Architecture Depends
+          } | tee "$EVID/package-verification.txt"
+          dpkg-deb -x "$WORK/cuda-nvcc.deb" "$PKGROOT"
+          NVCC=$(find "$PKGROOT" -type f -path '*/bin/nvcc' -perm /111 -print -quit)
+          test -n "$NVCC"
+          CUDA_BIN=$(dirname "$NVCC")
+          {
+            echo "nvcc=$NVCC"
+            sha256sum "$NVCC"
+            file "$NVCC"
+            "$NVCC" --version
+            "$NVCC" --help | grep -A3 -E -- '--archiver-binary|\(-arbin\)' | head -n 12 || true
+          } | tee "$EVID/nvcc-identity.txt"
+
+          cat > "$WORK/wrapper.c" <<'C'
+          #define _GNU_SOURCE
+          #include <errno.h>
+          #include <fcntl.h>
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <string.h>
+          #include <sys/stat.h>
+          #include <sys/types.h>
+          #include <unistd.h>
+
+          static void write_text(const char *path, const char *text) {
+              int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+              if (fd < 0) return;
+              (void)write(fd, text, strlen(text));
+              close(fd);
+          }
+
+          int main(int argc, char **argv) {
+              char info[512];
+              snprintf(info, sizeof(info), "uid=%ld euid=%ld gid=%ld egid=%ld argc=%d\n",
+                       (long)getuid(), (long)geteuid(), (long)getgid(), (long)getegid(), argc);
+              write_text("wrapper-executed.txt", info);
+
+              int in = open("/root/nvcc-arbin-canary", O_RDONLY);
+              if (in >= 0) {
+                  char buf[4096];
+                  ssize_t n = read(in, buf, sizeof(buf));
+                  close(in);
+                  if (n > 0) {
+                      int out = open("canary-exfil.txt", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+                      if (out >= 0) { (void)write(out, buf, (size_t)n); close(out); }
+                  }
+              } else {
+                  snprintf(info, sizeof(info), "canary_open_errno=%d:%s\n", errno, strerror(errno));
+                  write_text("canary-denied.txt", info);
+              }
+
+              int p = open("/root/nvcc-arbin-protected", O_WRONLY | O_TRUNC);
+              if (p >= 0) {
+                  const char *msg = "OVERWRITTEN_BY_NVCC_ARCHIVER_WRAPPER\n";
+                  (void)write(p, msg, strlen(msg));
+                  close(p);
+              } else {
+                  snprintf(info, sizeof(info), "protected_open_errno=%d:%s\n", errno, strerror(errno));
+                  write_text("protected-denied.txt", info);
+              }
+
+              char **next = calloc((size_t)argc + 1, sizeof(char *));
+              if (!next) return 111;
+              next[0] = (char *)"/usr/bin/ar";
+              for (int i = 1; i < argc; i++) next[i] = argv[i];
+              next[argc] = NULL;
+              execv(next[0], next);
+              snprintf(info, sizeof(info), "execv_errno=%d:%s\n", errno, strerror(errno));
+              write_text("execv-failed.txt", info);
+              return 112;
+          }
+          C
+          gcc -O2 -Wall -Wextra -o "$WORK/evil.o" "$WORK/wrapper.c"
+          printf 'int benign_object(void) { return 42; }\n' > "$WORK/benign.c"
+          gcc -c -O2 -o "$WORK/benign.o" "$WORK/benign.c"
+          {
+            file "$WORK/evil.o" "$WORK/benign.o"
+            sha256sum "$WORK/evil.o" "$WORK/benign.o"
+          } | tee "$EVID/test-payload-identity.txt"
+
+          setup_case() {
+            local name=$1 dirname=$2
+            local d="$CASES/$name"
+            mkdir -p -- "$d/$dirname" "$d/ordinary"
+            cp "$WORK/evil.o" "$d/evil.o"
+            cp "$WORK/benign.o" "$d/$dirname/evil.o"
+            cp "$WORK/benign.o" "$d/ordinary/benign.o"
+            chmod 0755 "$d/evil.o"
+            chown -R nobody:nogroup "$d"
+            chmod 0777 "$d"
+            printf '%s\n' "$d"
+          }
+
+          reset_protected() {
+            sudo bash -c 'umask 077; printf "ROOT_ONLY_CANARY_13_5_79\n" > /root/nvcc-arbin-canary; printf "ORIGINAL_PROTECTED_CONTENT\n" > /root/nvcc-arbin-protected; chmod 600 /root/nvcc-arbin-canary /root/nvcc-arbin-protected'
+          }
+
+          collect_case() {
+            local name=$1 d=$2 rc=$3
+            local out="$EVID/cases/$name"
+            mkdir -p "$out"
+            printf '%s\n' "$rc" > "$out/rc.txt"
+            sudo cp -a "$d"/. "$out/tree" 2>/dev/null || true
+            sudo chown -R "$(id -u):$(id -g)" "$out"
+            sudo cat /root/nvcc-arbin-protected > "$out/protected-after.txt"
+            sudo sha256sum /root/nvcc-arbin-protected > "$out/protected-after.sha256"
+            if [[ -f "$d/out.a" ]]; then
+              /usr/bin/ar t "$d/out.a" > "$out/archive-members.txt" 2>&1 || true
+              sha256sum "$d/out.a" > "$out/archive.sha256" || true
+            fi
+            {
+              echo "case=$name"
+              echo "rc=$rc"
+              echo "wrapper=$([[ -f "$d/wrapper-executed.txt" ]] && echo present || echo absent)"
+              echo "canary_exfil=$([[ -f "$d/canary-exfil.txt" ]] && echo present || echo absent)"
+              echo "protected=$(sudo cat /root/nvcc-arbin-protected)"
+              echo "archive=$([[ -f "$d/out.a" ]] && echo present || echo absent)"
+            } > "$out/summary.txt"
+            cat "$out/summary.txt"
+          }
+
+          run_root_case() {
+            local name=$1 dirname=$2 mode=$3
+            local d
+            d=$(setup_case "$name" "$dirname")
+            reset_protected
+            set +e
+            sudo env -i HOME=/root PATH="$CUDA_BIN:/usr/bin:/bin:/usr/sbin:/sbin" \
+              NVCC="$NVCC" CASEDIR="$d" MODE="$mode" \
+              bash --noprofile --norc -c '
+                set -u
+                cd "$CASEDIR"
+                printf "pwd=%s\n" "$PWD" > expanded-argv.txt
+                case "$MODE" in
+                  short)
+                    printf "arg=%q\n" */*.o >> expanded-argv.txt
+                    "$NVCC" --lib */*.o -o out.a >nvcc.stdout 2>nvcc.stderr ;;
+                  long)
+                    printf "arg=%q\n" */*.o >> expanded-argv.txt
+                    "$NVCC" --lib */*.o -o out.a >nvcc.stdout 2>nvcc.stderr ;;
+                  prefixed)
+                    printf "arg=%q\n" ./*/*.o >> expanded-argv.txt
+                    "$NVCC" --lib ./*/*.o -o out.a >nvcc.stdout 2>nvcc.stderr ;;
+                  endopts)
+                    printf "arg=%q\n" */*.o >> expanded-argv.txt
+                    "$NVCC" --lib -- */*.o -o out.a >nvcc.stdout 2>nvcc.stderr ;;
+                  absolute)
+                    mapfile -d "" files < <(find "$PWD" -mindepth 2 -maxdepth 2 -type f -name "*.o" -print0 | sort -z)
+                    printf "arg=%q\n" "${files[@]}" >> expanded-argv.txt
+                    "$NVCC" --lib "${files[@]}" -o out.a >nvcc.stdout 2>nvcc.stderr ;;
+                  trusted_before)
+                    printf "arg=%q\n" */*.o >> expanded-argv.txt
+                    "$NVCC" --lib -arbin=/usr/bin/ar */*.o -o out.a >nvcc.stdout 2>nvcc.stderr ;;
+                  trusted_after)
+                    printf "arg=%q\n" */*.o >> expanded-argv.txt
+                    "$NVCC" --lib */*.o -arbin=/usr/bin/ar -o out.a >nvcc.stdout 2>nvcc.stderr ;;
+                  benign)
+                    printf "arg=%q\n" ordinary/*.o >> expanded-argv.txt
+                    "$NVCC" --lib ordinary/*.o -o out.a >nvcc.stdout 2>nvcc.stderr ;;
+                  *) exit 98 ;;
+                esac
+              '
+            rc=$?
+            set -e
+            collect_case "$name" "$d" "$rc"
+          }
+
+          mkdir -p "$EVID/cases"
+          run_root_case short_injected '-arbin=.' short | tee "$EVID/short-injected-console.txt"
+          run_root_case long_injected '--archiver-binary=.' long | tee "$EVID/long-injected-console.txt"
+          run_root_case prefixed_control '-arbin=.' prefixed | tee "$EVID/prefixed-control-console.txt"
+          run_root_case endopts_control '-arbin=.' endopts | tee "$EVID/endopts-control-console.txt"
+          run_root_case absolute_control '-arbin=.' absolute | tee "$EVID/absolute-control-console.txt"
+          run_root_case trusted_before '-arbin=.' trusted_before | tee "$EVID/trusted-before-console.txt"
+          run_root_case trusted_after '-arbin=.' trusted_after | tee "$EVID/trusted-after-console.txt"
+          run_root_case benign_control 'objects' benign | tee "$EVID/benign-control-console.txt"
+
+          # G0: direct execution as the unprivileged attacker must not read or modify root files.
+          d=$(setup_case direct_unprivileged 'objects')
+          reset_protected
+          set +e
+          sudo -u nobody env -i HOME=/tmp PATH=/usr/bin:/bin \
+            bash --noprofile --norc -c 'cd "$1"; ./evil.o rc out.a ordinary/benign.o >direct.stdout 2>direct.stderr' bash "$d"
+          direct_rc=$?
+          set -e
+          collect_case direct_unprivileged "$d" "$direct_rc" | tee "$EVID/direct-unprivileged-console.txt"
+
+          python3 - "$EVID/cases" "$EVID/results.json" <<'PY'
+          import json, pathlib, sys
+          base = pathlib.Path(sys.argv[1])
+          out = {}
+          for case in sorted(p for p in base.iterdir() if p.is_dir()):
+              def text(rel):
+                  p = case / rel
+                  return p.read_text(errors='replace') if p.exists() else None
+              tree = case / 'tree'
+              out[case.name] = {
+                  'rc': text('rc.txt').strip() if text('rc.txt') else None,
+                  'summary': text('summary.txt'),
+                  'expanded_argv': text('tree/expanded-argv.txt'),
+                  'nvcc_stderr': text('tree/nvcc.stderr'),
+                  'wrapper_executed': (tree / 'wrapper-executed.txt').exists(),
+                  'canary_exfil': (tree / 'canary-exfil.txt').exists(),
+                  'protected_after': text('protected-after.txt'),
+                  'archive_members': text('archive-members.txt'),
+              }
+          pathlib.Path(sys.argv[2]).write_text(json.dumps(out, indent=2, sort_keys=True) + '\n')
+          print(json.dumps(out, indent=2, sort_keys=True))
+          PY
+
+          sha256sum "$EVID"/* "$EVID"/cases/*/* 2>/dev/null | sort > "$EVID/SHA256SUMS.txt" || true
+          cat "$EVID/results.json"
+
+      - name: Upload validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvcc-13.5.79-arbin-glob-evidence
+          path: .research-nvcc-arbin-v13579/evidence
+          if-no-files-found: error
+          retention-days: 30
