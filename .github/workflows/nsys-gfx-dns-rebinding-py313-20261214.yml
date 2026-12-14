@@ -1,0 +1,384 @@
+name: Nsight Systems 2026.5.2 GFX post-rebind browser discriminator (Python 3.13)
+
+on:
+  push:
+    branches:
+      - research/nsys-2026.5.2-audit-20261214T162100Z
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  discriminate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Use supported Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Fetch and verify exact official NVIDIA package
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64'
+          DEB='nsight-systems-2026.5.2_2026.5.2.448-1_amd64.deb'
+          mkdir -p root evidence
+          curl --fail --location --retry 5 --retry-all-errors -o Packages.gz "$BASE/Packages.gz"
+          curl --fail --location --retry 5 --retry-all-errors -o "$DEB" "$BASE/$DEB"
+          python - <<'PY'
+          import gzip, hashlib, json, pathlib
+          deb = pathlib.Path('nsight-systems-2026.5.2_2026.5.2.448-1_amd64.deb')
+          matches = []
+          for stanza in gzip.open('Packages.gz', 'rt', encoding='utf-8').read().split('\n\n'):
+              fields = {}
+              for line in stanza.splitlines():
+                  if ': ' in line:
+                      key, value = line.split(': ', 1)
+                      fields[key] = value
+              filename = fields.get('Filename', '')
+              if filename == deb.name or filename.endswith('/' + deb.name):
+                  matches.append((fields, stanza))
+          if len(matches) != 1:
+              raise SystemExit(f'Expected one package stanza; got {len(matches)}')
+          fields, stanza = matches[0]
+          actual = hashlib.sha256(deb.read_bytes()).hexdigest()
+          expected = fields.get('SHA256', '').lower()
+          if not expected or actual.lower() != expected:
+              raise SystemExit(f'SHA256 mismatch expected={expected} actual={actual}')
+          result = {
+              'origin': 'https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64',
+              'filename': deb.name,
+              'package': fields.get('Package'),
+              'version': fields.get('Version'),
+              'sha256_metadata': expected,
+              'sha256_actual': actual,
+              'sha256_match': True,
+          }
+          pathlib.Path('evidence/PACKAGE_PROVENANCE.json').write_text(json.dumps(result, indent=2) + '\n')
+          pathlib.Path('evidence/PACKAGES_STANZA.txt').write_text(stanza + '\n')
+          print(json.dumps(result, sort_keys=True))
+          PY
+          dpkg-deb --extract "$DEB" root
+          TARGET="$PWD/root/opt/nvidia/nsight-systems/2026.5.2/target-linux-x64/python/packages/nsys_recipe/recipes/gfx_hotspot/nsys_cpu_stats"
+          test -f "$TARGET/viewer/run_viewer.py"
+          test -f "$TARGET/server/app/main.py"
+          test -f "$TARGET/server/app/routes/report.py"
+          printf '%s\n' "$TARGET" > evidence/TARGET_PATH.txt
+          sha256sum \
+            "$TARGET/viewer/run_viewer.py" \
+            "$TARGET/server/app/main.py" \
+            "$TARGET/server/app/routes/report.py" \
+            "$TARGET/server/app/routes/hotspot_analysis.py" \
+            "$TARGET/server/run.py" \
+            > evidence/PRODUCT_SOURCE_SHA256SUMS.txt
+          cp "$TARGET/viewer/run_viewer.py" evidence/run_viewer.py
+          cp "$TARGET/server/app/main.py" evidence/server_main.py
+          cp "$TARGET/server/app/routes/report.py" evidence/report_routes.py
+          cp "$TARGET/server/app/routes/hotspot_analysis.py" evidence/hotspot_routes.py
+
+      - name: Install isolated dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="$PWD/root/opt/nvidia/nsight-systems/2026.5.2/target-linux-x64/python/packages/nsys_recipe/recipes/gfx_hotspot/nsys_cpu_stats"
+          python -m venv venv
+          source venv/bin/activate
+          python -m pip install --disable-pip-version-check --no-input --upgrade pip
+          python -m pip install --disable-pip-version-check --no-input -r "$TARGET/server/requirements.txt"
+          python -m pip install --disable-pip-version-check --no-input playwright
+          python -m playwright install chromium
+          {
+            python --version
+            python -m pip freeze
+          } > evidence/RUNTIME_ENVIRONMENT.txt
+
+      - name: Run product, post-rebind browser test, and matched controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          source venv/bin/activate
+          TARGET="$PWD/root/opt/nvidia/nsight-systems/2026.5.2/target-linux-x64/python/packages/nsys_recipe/recipes/gfx_hotspot/nsys_cpu_stats"
+          DB="$TARGET/viewer/data/gfx_hotspot.sqlite"
+          mkdir -p "$(dirname "$DB")"
+          export PYTHONPATH="$TARGET"
+          export TEST_DB_PATH="$DB"
+
+          cleanup() {
+            for file in evidence/VIEWER_PID.txt evidence/PROTECTED_SERVER_PID.txt; do
+              if [ -f "$file" ]; then
+                kill "$(cat "$file")" 2>/dev/null || true
+              fi
+            done
+          }
+          trap cleanup EXIT
+
+          python - <<'PY'
+          import json, os, pathlib
+          from sqlalchemy import create_engine
+          from sqlalchemy.orm import Session
+          from server.app.models.base import Base
+          import server.app.models.models  # register all mapped classes
+          from server.app.models.report import Report
+          from server.app.models.hotspot_analysis.hotspot_analysis import HotspotAnalysis
+
+          db_path = pathlib.Path(os.environ['TEST_DB_PATH']).resolve()
+          engine = create_engine(f'sqlite:///{db_path}')
+          Base.metadata.create_all(engine)
+          with Session(engine) as session:
+              report = Report(
+                  name='VICTIM_CONFIDENTIAL_PROFILE',
+                  gtl_application_name='VICTIM_SECRET_APPLICATION',
+                  fc_job_id='FC-SECRET-4242',
+                  fc_task_id='TASK-SECRET-31337',
+                  nsys_source_resolved_gtlfs_path='/home/victim/confidential/resolved-report.nsys-rep',
+                  nsys_source_gtlfs_path='/home/victim/confidential/original-report.nsys-rep',
+                  nsys_source_sqlite_gtlfs_path='/home/victim/confidential/report.sqlite',
+              )
+              session.add(report)
+              session.flush()
+              hotspot = HotspotAnalysis(
+                  report_id=report.id,
+                  process_name='VICTIM_SECRET_PROCESS',
+                  process_id=4242,
+                  region_description='VICTIM_SECRET_REGION',
+                  hotspot_range='SECRET_RANGE',
+                  hotspot_report_threading='SECRET_THREADING',
+                  app_health_gpu_bound=True,
+              )
+              session.add(hotspot)
+              session.commit()
+              result = {'database': str(db_path), 'report_id': report.id, 'hotspot_analysis_id': hotspot.id}
+          pathlib.Path('evidence/SEEDED_IDENTIFIERS.json').write_text(json.dumps(result, indent=2) + '\n')
+          PY
+          sha256sum "$DB" > evidence/SEEDED_DATABASE_SHA256.txt
+
+          export NSYS_CPU_STATS_DATABASE_PROVIDER=sqlite
+          export NSYS_CPU_STATS_DATABASE_HOST="$DB"
+          export NSYS_CPU_STATS_STANDALONE=True
+
+          (
+            cd "$TARGET"
+            python -u viewer/run_viewer.py > "$GITHUB_WORKSPACE/evidence/VIEWER_STDOUT.log" 2>&1
+          ) &
+          echo $! > evidence/VIEWER_PID.txt
+
+          port=''
+          for _ in $(seq 1 120); do
+            port=$(grep -Eo 'http://127\.0\.0\.1:[0-9]+' evidence/VIEWER_STDOUT.log 2>/dev/null | head -n1 | sed 's/.*://') || true
+            if [ -n "$port" ] && curl --noproxy '*' --silent --fail "http://127.0.0.1:$port/api/system/ping" >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          if [ -z "$port" ]; then
+            cat evidence/VIEWER_STDOUT.log >&2 || true
+            exit 1
+          fi
+          printf '%s\n' "$port" > evidence/VIEWER_PORT.txt
+
+          cat > protected_server.py <<'PY'
+          import os
+          import uvicorn
+          from starlette.middleware.trustedhost import TrustedHostMiddleware
+          from server.app.main import app
+          app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost'])
+          uvicorn.run(app, host='127.0.0.1', port=int(os.environ['PROTECTED_PORT']), log_level='critical')
+          PY
+          export PROTECTED_PORT=18081
+          python -u protected_server.py > evidence/PROTECTED_SERVER_STDOUT.log 2>&1 &
+          echo $! > evidence/PROTECTED_SERVER_PID.txt
+          for _ in $(seq 1 60); do
+            if curl --noproxy '*' --silent --fail "http://127.0.0.1:$PROTECTED_PORT/api/system/ping" >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          curl --noproxy '*' --silent --show-error --dump-header evidence/BASELINE_GET_HEADERS.txt \
+            --output evidence/BASELINE_GET_BODY.json "http://127.0.0.1:$port/api/report/1"
+          curl --noproxy '*' --silent --show-error --dump-header evidence/REBIND_GET_HEADERS.txt \
+            --output evidence/REBIND_GET_BODY.json --resolve "attacker.invalid:$port:127.0.0.1" \
+            "http://attacker.invalid:$port/api/report/1"
+          curl --noproxy '*' --silent --show-error --dump-header evidence/REBIND_HOTSPOT_HEADERS.txt \
+            --output evidence/REBIND_HOTSPOT_BODY.json --resolve "attacker.invalid:$port:127.0.0.1" \
+            "http://attacker.invalid:$port/api/hotspot_analysis/1"
+          curl --noproxy '*' --silent --show-error --request PATCH --header 'Content-Type: application/json' \
+            --data '{"name":"RAW_REBIND_MUTATED"}' --dump-header evidence/REBIND_PATCH_HEADERS.txt \
+            --output evidence/REBIND_PATCH_BODY.json --resolve "attacker.invalid:$port:127.0.0.1" \
+            "http://attacker.invalid:$port/api/report/1"
+          curl --noproxy '*' --silent --show-error --dump-header evidence/POST_RAW_MUTATION_HEADERS.txt \
+            --output evidence/POST_RAW_MUTATION_BODY.json "http://127.0.0.1:$port/api/report/1"
+          curl --noproxy '*' --silent --show-error --dump-header evidence/TRUSTED_HOST_CONTROL_HEADERS.txt \
+            --output evidence/TRUSTED_HOST_CONTROL_BODY.txt --resolve 'attacker.invalid:18081:127.0.0.1' \
+            'http://attacker.invalid:18081/api/report/1'
+
+          export VIEWER_PORT="$port"
+          python - <<'PY'
+          import json, os, pathlib, traceback
+          from playwright.sync_api import sync_playwright
+
+          viewer_port = int(os.environ['VIEWER_PORT'])
+          protected_port = int(os.environ['PROTECTED_PORT'])
+          result = {
+              'viewer_port': viewer_port,
+              'protected_port': protected_port,
+              'method': (
+                  'The initial attacker-controlled document is fulfilled only for the top-level navigation. '
+                  'All subsequent API requests use Chromium networking, attacker.invalid as the origin/Host, '
+                  'and DNS mapping to 127.0.0.1. This validates the post-rebind browser state, not DNS TTL transition.'
+              ),
+              'full_dns_transition_tested': False,
+          }
+
+          def page_test(browser, host, port, cross_target=None):
+              context = browser.new_context(service_workers='block')
+              page = context.new_page()
+              base = f'http://{host}:{port}/'
+              requests_failed = []
+              responses = []
+              page.on('requestfailed', lambda req: requests_failed.append({'url': req.url, 'failure': req.failure}))
+              page.on('response', lambda resp: responses.append({'url': resp.url, 'status': resp.status}))
+              if cross_target:
+                  html = f'''<!doctype html><meta charset="utf-8"><script>
+                  window.testResult = {{}};
+                  (async () => {{
+                    try {{
+                      const r = await fetch('{cross_target}');
+                      window.testResult.status = r.status;
+                      window.testResult.text = await r.text();
+                    }} catch (e) {{ window.testResult.error = String(e); }}
+                    finally {{ window.testDone = true; }}
+                  }})();
+                  </script>'''
+              else:
+                  html = '''<!doctype html><meta charset="utf-8"><script>
+                  window.testResult = {};
+                  (async () => {
+                    try {
+                      const r = await fetch('/api/report/1');
+                      window.testResult.getStatus = r.status;
+                      window.testResult.getText = await r.text();
+                      const h = await fetch('/api/hotspot_analysis/1');
+                      window.testResult.hotspotStatus = h.status;
+                      window.testResult.hotspotText = await h.text();
+                      const p = await fetch('/api/report/1', {
+                        method: 'PATCH',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({name: 'BROWSER_REBIND_MUTATED'})
+                      });
+                      window.testResult.patchStatus = p.status;
+                      window.testResult.patchText = await p.text();
+                    } catch (e) { window.testResult.error = String(e); }
+                    finally { window.testDone = true; }
+                  })();
+                  </script>'''
+              def handler(route):
+                  req = route.request
+                  if req.resource_type == 'document' and req.url.rstrip('/') == base.rstrip('/'):
+                      route.fulfill(status=200, content_type='text/html', body=html)
+                  else:
+                      route.continue_()
+              page.route('**/*', handler)
+              page.goto(base, wait_until='domcontentloaded', timeout=30000)
+              page.wait_for_function('window.testDone === true', timeout=30000)
+              value = page.evaluate('window.testResult')
+              value['page_url'] = page.url
+              value['request_failures'] = requests_failed
+              value['responses'] = responses
+              context.close()
+              return value
+
+          try:
+              with sync_playwright() as pw:
+                  browser = pw.chromium.launch(
+                      headless=True,
+                      args=[
+                          '--no-sandbox',
+                          '--disable-dev-shm-usage',
+                          '--no-proxy-server',
+                          '--host-resolver-rules=MAP attacker.invalid 127.0.0.1,MAP protected.invalid 127.0.0.1,MAP evil.invalid 127.0.0.1',
+                      ],
+                  )
+                  result['browser_version'] = browser.version
+                  result['product_post_rebind'] = page_test(browser, 'attacker.invalid', viewer_port)
+                  result['cross_origin_control'] = page_test(
+                      browser,
+                      'evil.invalid',
+                      19000,
+                      cross_target=f'http://127.0.0.1:{viewer_port}/api/report/1',
+                  )
+                  result['trusted_host_counterfactual'] = page_test(browser, 'protected.invalid', protected_port)
+                  browser.close()
+          except Exception as exc:
+              result['fatal_error'] = f'{type(exc).__name__}: {exc}'
+              result['traceback'] = traceback.format_exc()
+          pathlib.Path('evidence/BROWSER_RUNTIME.json').write_text(json.dumps(result, indent=2) + '\n')
+          print(json.dumps(result, sort_keys=True))
+          PY
+
+          curl --noproxy '*' --silent --show-error --dump-header evidence/POST_BROWSER_MUTATION_HEADERS.txt \
+            --output evidence/POST_BROWSER_MUTATION_BODY.json "http://127.0.0.1:$port/api/report/1"
+
+          python - <<'PY'
+          import json, pathlib
+          e = pathlib.Path('evidence')
+          browser = json.loads((e / 'BROWSER_RUNTIME.json').read_text())
+          raw_get = (e / 'REBIND_GET_BODY.json').read_text(errors='replace')
+          raw_hotspot = (e / 'REBIND_HOTSPOT_BODY.json').read_text(errors='replace')
+          post_raw = (e / 'POST_RAW_MUTATION_BODY.json').read_text(errors='replace')
+          post_browser = (e / 'POST_BROWSER_MUTATION_BODY.json').read_text(errors='replace')
+          trusted_status = (e / 'TRUSTED_HOST_CONTROL_HEADERS.txt').read_text(errors='replace').splitlines()[0]
+          product = browser.get('product_post_rebind', {})
+          cross = browser.get('cross_origin_control', {})
+          protected = browser.get('trusted_host_counterfactual', {})
+
+          raw_host_read = 'VICTIM_CONFIDENTIAL_PROFILE' in raw_get and 'VICTIM_SECRET_PROCESS' in raw_hotspot
+          raw_write = 'RAW_REBIND_MUTATED' in post_raw
+          browser_read = (
+              product.get('getStatus') == 200
+              and ('RAW_REBIND_MUTATED' in product.get('getText', '') or 'VICTIM_CONFIDENTIAL_PROFILE' in product.get('getText', ''))
+              and product.get('hotspotStatus') == 200
+              and 'VICTIM_SECRET_PROCESS' in product.get('hotspotText', '')
+          )
+          browser_write = product.get('patchStatus') == 200 and 'BROWSER_REBIND_MUTATED' in post_browser
+          cross_blocked = bool(cross.get('error')) and 'VICTIM_CONFIDENTIAL_PROFILE' not in cross.get('text', '')
+          trusted_blocked = (
+              protected.get('getStatus') == 400
+              or protected.get('patchStatus') == 400
+              or trusted_status.startswith('HTTP/') and ' 400 ' in trusted_status
+          )
+          post_rebind_validated = all([raw_host_read, raw_write, browser_read, browser_write, cross_blocked, trusted_blocked])
+          result = {
+              'classification': 'VALIDATED_POST_REBIND_BROWSER_READ_WRITE' if post_rebind_validated else 'NOT_VALIDATED',
+              'raw_arbitrary_host_read': raw_host_read,
+              'raw_arbitrary_host_write_persisted': raw_write,
+              'browser_post_rebind_read': browser_read,
+              'browser_post_rebind_write_persisted': browser_write,
+              'cross_origin_control_blocked': cross_blocked,
+              'trusted_host_counterfactual_blocked': trusted_blocked,
+              'full_dns_transition_tested': False,
+              'candidate_status': 'UNRESOLVED_UNTIL_REAL_DNS_TRANSITION' if post_rebind_validated else 'NEGATIVE_OR_HARNESS_BLOCKED',
+              'fatal_error': browser.get('fatal_error'),
+              'limitations': [
+                  'The attacker document is supplied by Playwright before API traffic; browser DNS TTL transition from a remote address to loopback is not tested in this run.',
+                  'All API requests, same-origin enforcement, CORS behavior, Host handling, and persistence are exercised by the unmodified packaged server and a real Chromium network stack.',
+                  'The database contains synthetic markers only; no production or third-party system is contacted or modified.',
+              ],
+          }
+          (e / 'DISCRIMINATOR_RESULT.json').write_text(json.dumps(result, indent=2) + '\n')
+          print(json.dumps(result, sort_keys=True))
+          PY
+
+          find evidence -type f -print0 | sort -z | xargs -0 sha256sum > evidence/EVIDENCE_SHA256SUMS.txt
+
+      - name: Upload generated evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsys-2026.5.2-gfx-post-rebind-py313
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 1
