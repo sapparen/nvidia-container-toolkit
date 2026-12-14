@@ -17,38 +17,38 @@ jobs:
       - name: Checkout exact research branch
         uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
 
       - name: Verify released-product baseline
         shell: bash
         run: |
           set -euo pipefail
+          release=adbd28c39b60f8eb7e03115b5ac61e58703f0ce7
           mkdir -p evidence/source
           {
-            echo "EXPECTED_RELEASE_COMMIT=adbd28c39b60f8eb7e03115b5ac61e58703f0ce7"
+            echo "EXPECTED_RELEASE_COMMIT=$release"
             echo "WORKFLOW_HEAD=$(git rev-parse HEAD)"
-            echo "WORKFLOW_PARENT=$(git rev-parse HEAD^)"
             echo "TREE=$(git rev-parse HEAD^{tree})"
             echo "VERSION=$(awk '/^LIB_VERSION[[:space:]]*:=[[:space:]]*/ {print $3}' versions.mk)"
             echo "CHANGED_FROM_RELEASE:"
-            git diff --name-only adbd28c39b60f8eb7e03115b5ac61e58703f0ce7..HEAD
+            git diff --name-only "$release"..HEAD
           } | tee evidence/source-identity.txt
-          test "$(git rev-parse HEAD^)" = "adbd28c39b60f8eb7e03115b5ac61e58703f0ce7"
+          git merge-base --is-ancestor "$release" HEAD
           test "$(awk '/^LIB_VERSION[[:space:]]*:=[[:space:]]*/ {print $3}' versions.mk)" = "1.20.2"
-          test "$(git diff --name-only adbd28c39b60f8eb7e03115b5ac61e58703f0ce7..HEAD | grep -vc '^.github/workflows/daybreak-boundary-audit.yml$' || true)" = "0"
+          test "$(git diff --name-only "$release"..HEAD | grep -vc '^.github/workflows/daybreak-boundary-audit.yml$' || true)" = "0"
 
       - name: Inventory privileged mount and path-boundary operations
         shell: bash
         run: |
           set -euo pipefail
-          roots=(cmd/nvidia-cdi-hook internal/ldconfig internal/oci pkg/nvcdi pkg/system/nvdevices deployments/systemd deployments/udev)
+          roots=(cmd internal pkg deployments)
           rg -n -C 14 --hidden -g '*.go' \
             'unix\.(Mount|Unmount|OpenTree|MoveMount|MountSetattr)|MS_(BIND|REMOUNT|RDONLY|NOSYMFOLLOW|PRIVATE)|os\.(OpenRoot|OpenFile|Create|CreateTemp|WriteFile|Rename|Chmod)|pathrs\.|GetProcFdPath' \
             "${roots[@]}" > evidence/privileged-boundary-context.txt || true
           rg -n --hidden -g '*.go' \
-            'tmpfs|OpenFile\([^\n]*(O_RDWR|O_WRONLY)|MS_BIND|MOUNT_ATTR_RDONLY|MS_RDONLY|MoveMount|MountSetattr' \
+            'tmpfs|/run/|OpenFile\([^\n]*(O_RDWR|O_WRONLY)|MS_BIND|MOUNT_ATTR_RDONLY|MS_RDONLY|MoveMount|MountSetattr|rbind|rprivate' \
             "${roots[@]}" > evidence/writable-source-ro-target-candidates.txt || true
-          find "${roots[@]}" -type f \( -name '*.go' -o -name '*.service' -o -name '*.rules' -o -name '*.env' \) -print0 \
+          find "${roots[@]}" -type f \( -name '*.go' -o -name '*.service' -o -name '*.rules' -o -name '*.env' -o -name '*.toml' -o -name '*.yaml' \) -print0 \
             | sort -z | xargs -0 -I{} sh -c 'mkdir -p "evidence/source/$(dirname "{}")"; cp "{}" "evidence/source/{}"'
 
       - name: Compile and run focused unit suites
@@ -62,7 +62,7 @@ jobs:
         run: |
           set -o pipefail
           go version | tee evidence/go-version.txt
-          go test -count=1 ./cmd/nvidia-cdi-hook/... ./internal/ldconfig/... ./internal/oci/... ./pkg/nvcdi/... ./pkg/system/nvdevices/... 2>&1 | tee evidence/focused-tests.txt
+          go test -count=1 ./cmd/nvidia-cdi-hook/... ./internal/discover/... ./internal/ldconfig/... ./internal/oci/... ./pkg/nvcdi/... ./pkg/system/nvdevices/... 2>&1 | tee evidence/focused-tests.txt
 
       - name: Hash evidence
         if: always()
