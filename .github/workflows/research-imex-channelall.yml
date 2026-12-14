@@ -26,7 +26,7 @@ jobs:
           BASE=adbd28c39b60f8eb7e03115b5ac61e58703f0ce7
           git merge-base --is-ancestor "$BASE" HEAD
           git diff --name-only "$BASE"...HEAD | tee changed-files.txt
-          unexpected="$(grep -Ev '^(internal/modifier/imex_channelall_security_test\.go|pkg/nvcdi/imex_channelall_security_test\.go|\.github/workflows/research-imex-channelall\.yml)$' changed-files.txt || true)"
+          unexpected="$(grep -Ev '^(internal/modifier/imex_channelall_security_test\.go|pkg/nvcdi/imex_channelall_security_test\.go|\.github/workflows/research-imex-channelall\.yml|\.github/workflows/research-imex-channelall-official-binary\.yml)$' changed-files.txt || true)"
           if [[ -n "$unexpected" ]]; then
             printf 'Unexpected changed files:\n%s\n' "$unexpected" >&2
             exit 1
