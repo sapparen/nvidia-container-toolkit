@@ -1,0 +1,102 @@
+name: CUDA 13.5.79 Package Acquisition
+
+on:
+  push:
+    branches:
+      - research/cuda-13.5.79-package-acquisition-20261214
+    paths:
+      - '.github/workflows/cuda-13-5-79-package-acquisition.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  acquire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Add NVIDIA CUDA repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ca-certificates curl gnupg dpkg-dev binutils
+          curl -fsSLo /tmp/cuda-keyring.deb https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb
+          sudo dpkg -i /tmp/cuda-keyring.deb
+          sudo apt-get update
+
+      - name: Download and install exact packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/evidence/debs" "$GITHUB_WORKSPACE/evidence/identity"
+          sudo apt-get clean
+          sudo apt-get -y --download-only install \
+            libnvvm-13-5=13.5.79-1 \
+            libnvjitlink-13-5=13.5.79-1 \
+            libnvjitlink-dev-13-5=13.5.79-1 \
+            cuda-nvcc-13-5=13.5.79-1
+          sudo cp -a /var/cache/apt/archives/*.deb "$GITHUB_WORKSPACE/evidence/debs/"
+          sudo chown -R "$USER:$USER" "$GITHUB_WORKSPACE/evidence"
+          sudo apt-get install -y --no-install-recommends \
+            libnvvm-13-5=13.5.79-1 \
+            libnvjitlink-13-5=13.5.79-1 \
+            libnvjitlink-dev-13-5=13.5.79-1 \
+            cuda-nvcc-13-5=13.5.79-1
+          dpkg-query -W -f='${Package}\t${Version}\t${Architecture}\n' \
+            libnvvm-13-5 libnvjitlink-13-5 libnvjitlink-dev-13-5 cuda-nvcc-13-5 \
+            | tee "$GITHUB_WORKSPACE/evidence/identity/requested-package-versions.tsv"
+          dpkg-query -W -f='${Package}\t${Version}\t${Architecture}\n' \
+            | sort > "$GITHUB_WORKSPACE/evidence/identity/all-installed-packages.tsv"
+          sha256sum "$GITHUB_WORKSPACE"/evidence/debs/*.deb \
+            | tee "$GITHUB_WORKSPACE/evidence/identity/deb-sha256.txt"
+
+      - name: Bind installed product identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          NVVM_SO="$(find /usr/local -type f -name 'libnvvm.so.4.0.0' | head -n1)"
+          NVJIT_SO="$(find /usr/local -type f -name 'libnvJitLink.so.13.5.79' | head -n1)"
+          NVJIT_HEADER="$(find /usr/local -type f -name nvJitLink.h | head -n1)"
+          NVCC="$(find /usr/local -type f -path '*/bin/nvcc' | grep '/cuda-13.5/' | head -n1)"
+          test -f "$NVVM_SO"
+          test -f "$NVJIT_SO"
+          test -f "$NVJIT_HEADER"
+          test -x "$NVCC"
+          printf 'NVVM_SO=%s\nNVJIT_SO=%s\nNVJIT_HEADER=%s\nNVCC=%s\n' \
+            "$NVVM_SO" "$NVJIT_SO" "$NVJIT_HEADER" "$NVCC" \
+            | tee "$GITHUB_WORKSPACE/evidence/identity/paths.env"
+          sha256sum "$NVVM_SO" "$NVJIT_SO" "$NVJIT_HEADER" "$NVCC" \
+            | tee "$GITHUB_WORKSPACE/evidence/identity/component-sha256.txt"
+          NVVM_HASH="$(sha256sum "$NVVM_SO" | awk '{print $1}')"
+          test "$NVVM_HASH" = '2ed123395ddb65aa20403f84dce922d5a0951bbe40d5b57fd42a9cb842665bde'
+          readelf -n "$NVVM_SO" | tee "$GITHUB_WORKSPACE/evidence/identity/libnvvm-readelf-notes.txt"
+          readelf -n "$NVJIT_SO" | tee "$GITHUB_WORKSPACE/evidence/identity/libnvjitlink-readelf-notes.txt"
+          ldd "$NVVM_SO" | tee "$GITHUB_WORKSPACE/evidence/identity/libnvvm-ldd.txt"
+          ldd "$NVJIT_SO" | tee "$GITHUB_WORKSPACE/evidence/identity/libnvjitlink-ldd.txt"
+          "$NVCC" --version | tee "$GITHUB_WORKSPACE/evidence/identity/nvcc-version.txt"
+          file "$NVVM_SO" "$NVJIT_SO" "$NVJIT_HEADER" "$NVCC" \
+            | tee "$GITHUB_WORKSPACE/evidence/identity/file.txt"
+          uname -a | tee "$GITHUB_WORKSPACE/evidence/identity/uname.txt"
+          cat /etc/os-release | tee "$GITHUB_WORKSPACE/evidence/identity/os-release.txt"
+
+      - name: Archive installed CUDA tree and evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar --sort=name --mtime='UTC 2026-12-14' --owner=0 --group=0 --numeric-owner \
+            -czf "$GITHUB_WORKSPACE/evidence/cuda-13.5-installed-tree.tar.gz" \
+            -C /usr/local cuda-13.5
+          sha256sum "$GITHUB_WORKSPACE/evidence/cuda-13.5-installed-tree.tar.gz" \
+            | tee "$GITHUB_WORKSPACE/evidence/identity/installed-tree-sha256.txt"
+          find "$GITHUB_WORKSPACE/evidence" -type f -print0 | sort -z | xargs -0 sha256sum \
+            > "$GITHUB_WORKSPACE/evidence/SHA256SUMS"
+
+      - name: Upload package evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: cuda-13-5-79-official-packages
+          path: evidence
+          if-no-files-found: error
+          retention-days: 3
