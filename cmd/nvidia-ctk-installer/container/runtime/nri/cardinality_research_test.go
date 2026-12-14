@@ -4,6 +4,7 @@ package nri
 
 import (
 	"encoding/json"
+	"fmt"
 	"runtime"
 	"strings"
 	"sync"
@@ -27,9 +28,7 @@ type cardinalityMetric struct {
 	MallocCount      uint64 `json:"malloc_count"`
 }
 
-func executeCardinalityCase(t *testing.T, caseName, annotationValue string) cardinalityMetric {
-	t.Helper()
-
+func measureCardinalityCase(caseName, annotationValue string) (cardinalityMetric, error) {
 	p := newTestPlugin(nil)
 	pod := podWithAnnotation("tenant", nriCDIAnnotationDomain+"/pod", annotationValue)
 
@@ -51,7 +50,7 @@ func executeCardinalityCase(t *testing.T, caseName, annotationValue string) card
 	marshalStart := time.Now()
 	wire, err := adjust.MarshalVT()
 	if err != nil {
-		t.Fatalf("MarshalVT(%s): %v", caseName, err)
+		return cardinalityMetric{}, fmt.Errorf("MarshalVT(%s): %w", caseName, err)
 	}
 	marshalDuration := time.Since(marshalStart)
 
@@ -70,7 +69,28 @@ func executeCardinalityCase(t *testing.T, caseName, annotationValue string) card
 		MarshalNanos:     marshalDuration.Nanoseconds(),
 		TotalAllocBytes:  after.TotalAlloc - before.TotalAlloc,
 		MallocCount:      after.Mallocs - before.Mallocs,
+	}, nil
+}
+
+// exerciseCardinalityCase performs the exact released parser, adjustment builder,
+// and serializer path without testing.T, runtime.GC, or global memory sampling.
+// It is safe to call from bounded parallel workers.
+func exerciseCardinalityCase(annotationValue string) (int, int, error) {
+	p := newTestPlugin(nil)
+	pod := podWithAnnotation("tenant", nriCDIAnnotationDomain+"/pod", annotationValue)
+	devices := p.parseCDIDevices(pod, nriCDIAnnotationDomain, "ctr")
+	adjust := &api.ContainerAdjustment{}
+	for _, name := range devices {
+		adjust.AddCDIDevice(&api.CDIDevice{Name: name})
 	}
+	wire, err := adjust.MarshalVT()
+	if err != nil {
+		return 0, 0, err
+	}
+	runtime.KeepAlive(devices)
+	runtime.KeepAlive(adjust)
+	runtime.KeepAlive(wire)
+	return len(devices), len(wire), nil
 }
 
 func denseTokens(count int) string {
@@ -91,6 +111,8 @@ func logMetric(t *testing.T, metric cardinalityMetric) {
 
 func TestResearchNRIAnnotationCardinality(t *testing.T) {
 	annotationKey := nriCDIAnnotationDomain + "/pod"
+	// Kubernetes enforces the 256 KiB aggregate annotation key+value budget.
+	// Keep one byte of headroom so the test remains strictly below that limit.
 	maxValueBytes := kubernetesAnnotationBudget - len(annotationKey) - 1
 	maxDenseCount := (maxValueBytes + 1) / 2
 	maxDense := denseTokens(maxDenseCount)
@@ -110,13 +132,16 @@ func TestResearchNRIAnnotationCardinality(t *testing.T) {
 	}
 
 	for _, tc := range cases {
-		metric := executeCardinalityCase(t, tc.name, tc.value)
+		metric, err := measureCardinalityCase(tc.name, tc.value)
+		if err != nil {
+			t.Fatal(err)
+		}
 		logMetric(t, metric)
 	}
 
-	// Bounded concurrent stress: exact released parser, adjustment builder and
-	// vtprotobuf serializer, using inputs that remain below Kubernetes' 256 KiB
-	// aggregate annotation limit. This is deliberately capped to avoid runner OOM.
+	// Bounded concurrent stress using realistic input size. The worker count is
+	// deliberately capped to avoid turning the research runner into an unsafe
+	// resource-exhaustion target.
 	const workers = 8
 	const requestsPerWorker = 4
 	runtime.GC()
@@ -124,27 +149,42 @@ func TestResearchNRIAnnotationCardinality(t *testing.T) {
 	runtime.ReadMemStats(&before)
 	start := time.Now()
 	var wg sync.WaitGroup
+	errors := make(chan error, workers)
 	wg.Add(workers)
 	for worker := 0; worker < workers; worker++ {
 		go func() {
 			defer wg.Done()
 			for i := 0; i < requestsPerWorker; i++ {
-				_ = executeCardinalityCase(t, "concurrent-max-dense", maxDense)
+				tokens, _, err := exerciseCardinalityCase(maxDense)
+				if err != nil {
+					errors <- err
+					return
+				}
+				if tokens != maxDenseCount {
+					errors <- fmt.Errorf("unexpected token count: got %d want %d", tokens, maxDenseCount)
+					return
+				}
 			}
 		}()
 	}
 	wg.Wait()
+	close(errors)
+	for err := range errors {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
 	elapsed := time.Since(start)
 	runtime.ReadMemStats(&after)
 	stress := map[string]any{
-		"case":               "bounded-concurrent-max-dense",
-		"workers":            workers,
+		"case":                "bounded-concurrent-max-dense",
+		"workers":             workers,
 		"requests_per_worker": requestsPerWorker,
-		"requests":           workers * requestsPerWorker,
-		"input_bytes_each":   len(maxDense),
-		"tokens_each":        maxDenseCount,
-		"wall_ns":            elapsed.Nanoseconds(),
-		"total_alloc_bytes":  after.TotalAlloc - before.TotalAlloc,
+		"requests":            workers * requestsPerWorker,
+		"input_bytes_each":    len(maxDense),
+		"tokens_each":         maxDenseCount,
+		"wall_ns":             elapsed.Nanoseconds(),
+		"total_alloc_bytes":   after.TotalAlloc - before.TotalAlloc,
 		"malloc_count":        after.Mallocs - before.Mallocs,
 	}
 	encoded, err := json.Marshal(stress)
