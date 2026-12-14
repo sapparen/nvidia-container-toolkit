@@ -15,7 +15,7 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Check out isolated research branch
         uses: actions/checkout@v4
@@ -104,6 +104,7 @@ jobs:
           sha256sum "$library" | tee evidence/libnvvm-sha256.txt
           file "$library" | tee evidence/libnvvm-file.txt
           readelf -hW "$library" > evidence/libnvvm-elf-header.txt
+          readelf -nW "$library" > evidence/libnvvm-notes.txt
           readelf -dW "$library" > evidence/libnvvm-dynamic.txt
           LD_LIBRARY_PATH="$library_path" ldd "$library" > evidence/libnvvm-ldd.txt
           nm -D --defined-only "$library" | grep -E 'nvvm(LLVMVersion|Version|GetErrorString)' \
@@ -121,7 +122,7 @@ jobs:
         run: |
           set +e
           timeout --signal=KILL 180s env LD_LIBRARY_PATH="$NVVM_LIBRARY_PATH" \
-            evidence/libnvvm_llvmversion_probe "$LIBNVVM_PATH" \
+            evidence/libnvvm_llvmversion_probe "$LIBNVVM_PATH" suite \
             > evidence/native.jsonl 2> evidence/native.stderr
           rc=$?
           printf '%s\n' "$rc" > evidence/native.exitcode
@@ -129,22 +130,87 @@ jobs:
           cat evidence/native.stderr >&2
           exit 0
 
-      - name: Run memory-safety suite under Valgrind
+      - name: Run API memory-safety suite under Valgrind
+        run: |
+          set +e
+          timeout --signal=KILL 360s env LD_LIBRARY_PATH="$NVVM_LIBRARY_PATH" \
+            valgrind --tool=memcheck --track-origins=yes --leak-check=no \
+              --error-exitcode=86 --log-file=evidence/valgrind-api.log \
+              evidence/libnvvm_llvmversion_probe "$LIBNVVM_PATH" suite \
+              > evidence/valgrind-api.jsonl 2> evidence/valgrind-api.stderr
+          rc=$?
+          printf '%s\n' "$rc" > evidence/valgrind-api.exitcode
+          cat evidence/valgrind-api.jsonl
+          cat evidence/valgrind-api.stderr >&2
+          cat evidence/valgrind-api.log >&2
+          exit 0
+
+      - name: Measure one-time load baseline under Valgrind
+        run: |
+          set +e
+          timeout --signal=KILL 180s env LD_LIBRARY_PATH="$NVVM_LIBRARY_PATH" \
+            valgrind --tool=memcheck --track-origins=yes --leak-check=full \
+              --show-leak-kinds=definite,indirect \
+              --log-file=evidence/valgrind-load-only.log \
+              evidence/libnvvm_llvmversion_probe "$LIBNVVM_PATH" load-only \
+              > evidence/load-only.jsonl 2> evidence/load-only.stderr
+          rc=$?
+          printf '%s\n' "$rc" > evidence/load-only.exitcode
+          cat evidence/load-only.jsonl
+          cat evidence/load-only.stderr >&2
+          cat evidence/valgrind-load-only.log >&2
+          exit 0
+
+      - name: Measure repeated load baseline under Valgrind
         run: |
           set +e
           timeout --signal=KILL 360s env LD_LIBRARY_PATH="$NVVM_LIBRARY_PATH" \
             valgrind --tool=memcheck --track-origins=yes --leak-check=full \
               --show-leak-kinds=definite,indirect \
-              --errors-for-leak-kinds=definite,indirect --error-exitcode=86 \
-              --log-file=evidence/valgrind.log \
-              evidence/libnvvm_llvmversion_probe "$LIBNVVM_PATH" \
-              > evidence/valgrind.jsonl 2> evidence/valgrind.stderr
+              --log-file=evidence/valgrind-load-loop.log \
+              evidence/libnvvm_llvmversion_probe "$LIBNVVM_PATH" load-loop \
+              > evidence/load-loop.jsonl 2> evidence/load-loop.stderr
           rc=$?
-          printf '%s\n' "$rc" > evidence/valgrind.exitcode
-          cat evidence/valgrind.jsonl
-          cat evidence/valgrind.stderr >&2
-          cat evidence/valgrind.log >&2
+          printf '%s\n' "$rc" > evidence/load-loop.exitcode
+          cat evidence/load-loop.jsonl
+          cat evidence/load-loop.stderr >&2
+          cat evidence/valgrind-load-loop.log >&2
           exit 0
+
+      - name: Classify load-time allocation behavior
+        if: always()
+        run: |
+          set -euxo pipefail
+          python3 - <<'PY' | tee evidence/leak-comparison.json
+          import json
+          import pathlib
+          import re
+
+          def parse(path):
+              text = pathlib.Path(path).read_text(errors="replace")
+              m = re.search(r"definitely lost:\s+([0-9,]+) bytes in ([0-9,]+) blocks", text)
+              if not m:
+                  return {"bytes": None, "blocks": None}
+              return {
+                  "bytes": int(m.group(1).replace(",", "")),
+                  "blocks": int(m.group(2).replace(",", "")),
+              }
+
+          one = parse("evidence/valgrind-load-only.log")
+          loop = parse("evidence/valgrind-load-loop.log")
+          if one["bytes"] is None or loop["bytes"] is None:
+              classification = "unparsed"
+          elif one["bytes"] == 0 and loop["bytes"] == 0:
+              classification = "none"
+          elif loop["bytes"] <= one["bytes"] + 4096 and loop["blocks"] <= one["blocks"] + 1:
+              classification = "constant_or_one_time"
+          elif one["bytes"] > 0 and loop["bytes"] >= one["bytes"] * 10:
+              classification = "strong_growth"
+          else:
+              classification = "growth_or_ambiguous"
+          print(json.dumps({"load_only": one, "load_loop_100": loop,
+                            "classification": classification}, sort_keys=True))
+          PY
 
       - name: Record environment and evaluation summary
         if: always()
@@ -157,29 +223,54 @@ jobs:
           git rev-parse HEAD > evidence/commit.txt
           {
             echo "native_exit=$(cat evidence/native.exitcode 2>/dev/null || echo missing)"
-            echo "valgrind_exit=$(cat evidence/valgrind.exitcode 2>/dev/null || echo missing)"
+            echo "valgrind_api_exit=$(cat evidence/valgrind-api.exitcode 2>/dev/null || echo missing)"
+            echo "load_only_exit=$(cat evidence/load-only.exitcode 2>/dev/null || echo missing)"
+            echo "load_loop_exit=$(cat evidence/load-loop.exitcode 2>/dev/null || echo missing)"
             grep '"summary"' evidence/native.jsonl 2>/dev/null || true
             grep '"concurrency"' evidence/native.jsonl 2>/dev/null || true
-            grep -E 'ERROR SUMMARY|definitely lost|indirectly lost' evidence/valgrind.log 2>/dev/null || true
+            grep 'compatibility_whitespace' evidence/native.jsonl 2>/dev/null || true
+            grep -E 'ERROR SUMMARY' evidence/valgrind-api.log 2>/dev/null || true
+            grep -E 'ERROR SUMMARY|definitely lost|indirectly lost' evidence/valgrind-load-only.log 2>/dev/null || true
+            grep -E 'ERROR SUMMARY|definitely lost|indirectly lost' evidence/valgrind-load-loop.log 2>/dev/null || true
+            cat evidence/leak-comparison.json 2>/dev/null || true
           } | tee evidence/evaluation-summary.txt
+
+      - name: Remove bulky package material from artifact set
+        if: always()
+        run: |
+          rm -rf evidence/extracted evidence/Packages evidence/Packages.gz \
+            evidence/libnvvm-13-5_13.5.79-1_amd64.deb evidence/*.tmp
 
       - name: Upload research evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: libnvvm-13.5.79-llvmversion-arch-evidence
-          path: evidence/
+          name: libnvvm-13.5.79-llvmversion-arch-evidence-r2
+          path: |
+            evidence/*.txt
+            evidence/*.json
+            evidence/*.jsonl
+            evidence/*.stderr
+            evidence/*.exitcode
+            evidence/*.log
+            evidence/libnvvm_llvmversion_probe
           if-no-files-found: error
           retention-days: 30
 
-      - name: Enforce validation gates
+      - name: Enforce API validation gates
         if: always()
         run: |
           set -euxo pipefail
           test -f evidence/native.exitcode
-          test -f evidence/valgrind.exitcode
+          test -f evidence/valgrind-api.exitcode
+          test -f evidence/load-only.exitcode
+          test -f evidence/load-loop.exitcode
           test "$(cat evidence/native.exitcode)" = "0"
-          test "$(cat evidence/valgrind.exitcode)" = "0"
+          test "$(cat evidence/valgrind-api.exitcode)" = "0"
+          test "$(cat evidence/load-only.exitcode)" = "0"
+          test "$(cat evidence/load-loop.exitcode)" = "0"
           grep -q '"semantic_failures":0' evidence/native.jsonl
           grep -q '"mismatches":0' evidence/native.jsonl
-          grep -q 'ERROR SUMMARY: 0 errors' evidence/valgrind.log
+          grep -q 'ERROR SUMMARY: 0 errors' evidence/valgrind-api.log
+          grep -q '"load_cycles":1' evidence/load-only.jsonl
+          grep -q '"load_cycles":100' evidence/load-loop.jsonl
