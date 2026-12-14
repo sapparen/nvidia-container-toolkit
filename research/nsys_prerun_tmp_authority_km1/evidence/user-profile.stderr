@@ -1,1 +1,1 @@
-strace: Can't fopen '/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit/research/nsys_prerun_tmp_authority_km1/evidence/traces/user-profile.2846': Permission denied
+strace: Can't fopen '/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit/research/nsys_prerun_tmp_authority_km1/evidence/traces/user-profile.2838': Permission denied

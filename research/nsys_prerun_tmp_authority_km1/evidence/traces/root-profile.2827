@@ -1,4 +1,6 @@
-mmap(NULL, 134217728, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f4c1c000000
-epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=2735538296, u64=6277682757752}}) = 0
+mmap(NULL, 134217728, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7fcc2f600000
+statx(AT_FDCWD</>, "/tmp/quadd-c69c-32f1-73e5-c50d-mmap.tmp", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_TYPE|STATX_MODE, 0x7fcc531f5680) = -1 ENOENT (No such file or directory)
+flock(8</tmp/nsys-root/nsys-report-da6c.qdstrm>(deleted), LOCK_UN) = 0
+close(8</tmp/nsys-root/nsys-report-da6c.qdstrm>(deleted)) = 0
 exit(0)                                 = ?
 +++ exited with 0 +++

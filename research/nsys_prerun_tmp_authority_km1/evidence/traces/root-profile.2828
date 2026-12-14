@@ -1,0 +1,12 @@
+openat(AT_FDCWD</>, "/sys/devices/system/cpu/online", O_RDONLY|O_CLOEXEC) = 9</sys/devices/system/cpu/online>
+read(9</sys/devices/system/cpu/online>, "0-3\n", 1024) = 4
+close(9</sys/devices/system/cpu/online>) = 0
+mmap(0x7fcc2c000000, 67108864, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7fcc2c000000
+epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=553450232, u64=553450232}}) = 0
+epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=553450232, u64=553450232}}) = 0
+epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_DEL, 7<TCP:[127.0.0.1:39499->127.0.0.1:35652]>, 0x7fcc529f4900) = 0
+close(7<TCP:[127.0.0.1:39499->127.0.0.1:35652]>) = 0
+epoll_ctl(4<anon_inode:[eventpoll]>, EPOLL_CTL_MOD, 3<anon_inode:[eventfd]>, {events=EPOLLIN|EPOLLERR|EPOLLET, data={u32=553450232, u64=553450232}}) = 0
+close(6<TCP:[0.0.0.0:39499]>)           = 0
+exit(0)                                 = ?
++++ exited with 0 +++
