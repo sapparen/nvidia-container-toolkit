@@ -1,56 +1,112 @@
-# Copyright 2025 NVIDIA CORPORATION
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
-
-name: CI Pipeline
+name: nvJitLink 13.5.79 exact artifact acquisition
 
 on:
   push:
     branches:
-      - "pull-request/[0-9]+"
-      - main
-      - release-*
+      - research/nvjitlink-13.5.79-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  code-scanning:
-    uses: ./.github/workflows/code_scanning.yaml
-
-  variables:
-    runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.version.outputs.version }}
+  acquire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
-      - name: Generate Commit Short SHA
-        id: version
-        run: echo "version=$(echo $GITHUB_SHA | cut -c1-8)" >> "$GITHUB_OUTPUT"
+      - name: Fetch and verify official NVIDIA packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/nvjitlink-13.5.79-exact-artifacts"
+          PKG="$ROOT/packages"
+          OUT="$ROOT/extracted"
+          META="$ROOT/metadata"
+          mkdir -p "$PKG" "$OUT/runtime" "$OUT/dev" "$META"
 
-  golang:
-    secrets: inherit
-    uses: ./.github/workflows/golang.yaml
+          BASE='https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64'
+          RUNTIME='libnvjitlink-13-5_13.5.79-1_amd64.deb'
+          DEV='libnvjitlink-dev-13-5_13.5.79-1_amd64.deb'
+          RUNTIME_SHA='98f24b6ce75801306ea815a135fef7aed6e219c686aea867012b9cdd52fd94c1'
+          DEV_SHA='3e4af1dd2ed0380da093c993f04f97fc178e5ed22b869e917d98f6cddc94b6fd'
+          RUNTIME_SIZE='33329014'
+          DEV_SIZE='29979482'
 
-  third-party-notices:
-    uses: ./.github/workflows/third-party-notices-check.yaml
+          curl --fail --location --silent --show-error --retry 3 --output "$PKG/$RUNTIME" "$BASE/$RUNTIME"
+          curl --fail --location --silent --show-error --retry 3 --output "$PKG/$DEV" "$BASE/$DEV"
 
-  image:
-    uses: ./.github/workflows/image.yaml
-    needs: [variables, golang, code-scanning]
-    secrets: inherit
-    with:
-      version: ${{ needs.variables.outputs.version }}
+          printf '%s  %s\n' "$RUNTIME_SHA" "$PKG/$RUNTIME" > "$META/expected.sha256"
+          printf '%s  %s\n' "$DEV_SHA" "$PKG/$DEV" >> "$META/expected.sha256"
+          sha256sum --check "$META/expected.sha256" | tee "$META/sha256-check.txt"
 
-  e2e-test:
-    needs: [image, variables]
-    secrets: inherit
-    uses: ./.github/workflows/e2e.yaml
-    with:
-      version: ${{ needs.variables.outputs.version }}
+          runtime_size="$(stat -c '%s' "$PKG/$RUNTIME")"
+          dev_size="$(stat -c '%s' "$PKG/$DEV")"
+          test "$runtime_size" = "$RUNTIME_SIZE"
+          test "$dev_size" = "$DEV_SIZE"
+
+          dpkg-deb -x "$PKG/$RUNTIME" "$OUT/runtime"
+          dpkg-deb -x "$PKG/$DEV" "$OUT/dev"
+          dpkg-deb -f "$PKG/$RUNTIME" > "$META/runtime-control.txt"
+          dpkg-deb -f "$PKG/$DEV" > "$META/dev-control.txt"
+
+          find "$OUT" -printf '%y\t%M\t%u\t%g\t%s\t%p\t%l\n' | LC_ALL=C sort > "$META/inventory.txt"
+          find "$OUT" -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > "$META/extracted-files.sha256"
+
+          mapfile -t libs < <(find "$OUT/runtime" -type f -name 'libnvJitLink.so*' | LC_ALL=C sort)
+          mapfile -t headers < <(find "$OUT/dev" -type f -name 'nvJitLink.h' | LC_ALL=C sort)
+          test "${#libs[@]}" -ge 1
+          test "${#headers[@]}" -eq 1
+
+          : > "$META/file.txt"
+          : > "$META/readelf-notes.txt"
+          : > "$META/readelf-dynamic.txt"
+          : > "$META/symbols.txt"
+          for f in "${libs[@]}"; do
+            file "$f" | tee -a "$META/file.txt"
+            readelf -n "$f" >> "$META/readelf-notes.txt" 2>&1 || true
+            readelf -d "$f" >> "$META/readelf-dynamic.txt" 2>&1 || true
+            readelf --dyn-syms --wide "$f" >> "$META/symbols.txt" 2>&1 || true
+          done
+
+          package_sha_runtime="$(sha256sum "$PKG/$RUNTIME" | awk '{print $1}')"
+          package_sha_dev="$(sha256sum "$PKG/$DEV" | awk '{print $1}')"
+          library_path="${libs[0]}"
+          library_sha="$(sha256sum "$library_path" | awk '{print $1}')"
+          header_path="${headers[0]}"
+          header_sha="$(sha256sum "$header_path" | awk '{print $1}')"
+          build_id="$(readelf -n "$library_path" 2>/dev/null | awk '/Build ID:/ {print $3; exit}')"
+          soname="$(readelf -d "$library_path" 2>/dev/null | sed -n 's/.*(SONAME).*\[\(.*\)\].*/\1/p' | head -n1)"
+
+          python3 - "$ROOT" "$RUNTIME" "$DEV" "$runtime_size" "$dev_size" "$package_sha_runtime" "$package_sha_dev" "$library_path" "$library_sha" "$header_path" "$header_sha" "$build_id" "$soname" <<'PY'
+          import json, os, sys
+          root, runtime, dev, rsize, dsize, rsha, dsha, lib, lsha, hdr, hsha, build_id, soname = sys.argv[1:]
+          rel = lambda p: os.path.relpath(p, root)
+          data = {
+              "source_base": "https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64",
+              "product": "NVIDIA CUDA nvJitLink",
+              "release": "CUDA Toolkit 13.5 Update 1",
+              "version": "13.5.79-1",
+              "runtime_package": {"filename": runtime, "size": int(rsize), "sha256": rsha},
+              "development_package": {"filename": dev, "size": int(dsize), "sha256": dsha},
+              "library": {"path": rel(lib), "sha256": lsha, "build_id": build_id or None, "soname": soname or None},
+              "header": {"path": rel(hdr), "sha256": hsha},
+              "runner": "GitHub-hosted ubuntu-24.04 in researcher-owned repository branch",
+              "purpose": "Exact public artifact acquisition only; no product security conclusion",
+          }
+          with open(os.path.join(root, "artifact.json"), "w", encoding="utf-8") as f:
+              json.dump(data, f, indent=2, sort_keys=True)
+              f.write("\n")
+          PY
+
+          (cd "$ROOT" && find . -type f ! -name MANIFEST.sha256 -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > MANIFEST.sha256)
+          cat "$ROOT/artifact.json"
+          cat "$ROOT/MANIFEST.sha256"
+
+      - name: Upload exact packages and extracted evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvjitlink-13.5.79-exact-artifacts
+          path: ${{ runner.temp }}/nvjitlink-13.5.79-exact-artifacts
+          if-no-files-found: error
+          retention-days: 14
