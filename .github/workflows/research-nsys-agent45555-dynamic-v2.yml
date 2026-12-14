@@ -1,0 +1,213 @@
+name: Research Nsight Systems 45555 dynamic boundary v2
+
+on:
+  push:
+    branches:
+      - research-nsys-2026.6.1-agent45555-auth-km1-20261214
+    paths:
+      - .github/workflows/research-nsys-agent45555-dynamic-v2.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  isolated-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      DEB_URL: https://developer.nvidia.com/downloads/assets/tools/secure/nsight-systems/2026_6/nsightsystems-linux-cli-public-2026.6.1.251-39333969.deb
+      DEB_SHA256: 3455b6832266542fcf3b5a4c60a3abcdd1340444c7307c9ad20731efbeb0686a
+      DEB_SIZE: '232894230'
+      BRANCH: research-nsys-2026.6.1-agent45555-auth-km1-20261214
+      OUT_REL: research/nsys_agent45555_auth_km1/dynamic_v2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research-nsys-2026.6.1-agent45555-auth-km1-20261214
+
+      - name: Prepare exact release
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            binutils file ripgrep strace lsof iproute2 procps psmisc util-linux python3
+          rm -rf /tmp/nsys-cli-root /tmp/nsys-cli.deb "$OUT_REL"
+          mkdir -p /tmp/nsys-cli-root "$OUT_REL"
+          curl --fail --location --retry 4 --retry-delay 3 \
+            -A 'Mozilla/5.0' "$DEB_URL" -o /tmp/nsys-cli.deb
+          actual_sha="$(sha256sum /tmp/nsys-cli.deb | awk '{print $1}')"
+          actual_size="$(stat -c %s /tmp/nsys-cli.deb)"
+          test "$actual_sha" = "$DEB_SHA256"
+          test "$actual_size" = "$DEB_SIZE"
+          dpkg-deb -x /tmp/nsys-cli.deb /tmp/nsys-cli-root
+          {
+            printf 'url=%s\nsha256=%s\nsize=%s\n' "$DEB_URL" "$actual_sha" "$actual_size"
+            printf 'package=%s\nversion=%s\narchitecture=%s\n' \
+              "$(dpkg-deb -f /tmp/nsys-cli.deb Package)" \
+              "$(dpkg-deb -f /tmp/nsys-cli.deb Version)" \
+              "$(dpkg-deb -f /tmp/nsys-cli.deb Architecture)"
+          } > "$OUT_REL/provenance.txt"
+
+      - name: Record exact daemon and protocol markers
+        run: |
+          set -euxo pipefail
+          base=/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1
+          target="$base/target-linux-x64"
+          host="$base/host-linux-x64"
+          out="$OUT_REL"
+          file "$target/nsys" "$target/nsys-launcher" "$host/libAgentAPI.so" \
+            "$host/libProtobufComm.so" "$host/libProtobufCommClient.so" \
+            > "$out/candidate-identities.txt"
+          sha256sum "$target/nsys" "$target/nsys-launcher" "$host/libAgentAPI.so" \
+            "$host/libProtobufComm.so" "$host/libProtobufCommClient.so" \
+            > "$out/candidate-sha256.txt"
+          {
+            printf '===== nsys --help service =====\n'
+            timeout 8s "$target/nsys" --help service 2>&1 || true
+            printf '\n===== nsys service --help =====\n'
+            timeout 8s "$target/nsys" service --help 2>&1 || true
+            printf '\n===== nsys --daemon --help =====\n'
+            timeout 8s "$target/nsys" --daemon --help 2>&1 || true
+            printf '\n===== nsys --daemon --build_id =====\n'
+            timeout 8s "$target/nsys" --daemon --build_id 2>&1 || true
+          } > "$out/command-help.txt"
+          : > "$out/marker-context.txt"
+          for f in "$target/nsys" "$host/libAgentAPI.so" "$host/libProtobufComm.so" \
+                   "$host/libProtobufCommClient.so"; do
+            printf '\n===== %s =====\n' "$f" >> "$out/marker-context.txt"
+            strings -a -n 4 "$f" | nl -ba \
+              | grep -Ein -C 14 -- '--daemon|--lock_file|45555|authentication|authorize|token|nonce|challenge|handshake|certificate|tls|ssl|listen|bind|accept|connect|protobuf|agent' \
+              | head -n 1800 >> "$out/marker-context.txt" || true
+          done
+          cp "$target/python/packages/NsysServer_pb2.py" "$out/NsysServer_pb2.py.txt"
+
+      - name: Run only inside a private network namespace
+        run: |
+          set -euxo pipefail
+          out_abs="$GITHUB_WORKSPACE/$OUT_REL"
+          mkdir -p "$out_abs/cases"
+          chmod -R a+rwx "$out_abs"
+          runner_uid="$(id -u)"
+          runner_gid="$(id -g)"
+          cat > /tmp/nsys-probe-v2.sh <<'BASH'
+          #!/usr/bin/env bash
+          set -u
+          ip link set lo up
+          OUT="$1"; NSYS="$2"; UID_UNPRIV="$3"; GID_UNPRIV="$4"
+          export LD_LIBRARY_PATH="$(dirname "$NSYS"):${LD_LIBRARY_PATH:-}"
+
+          probe_45555() {
+            python3 - <<'PY'
+          import socket, time
+          for name, payload in [('connect_only', None), ('four_nul', b'\x00\x00\x00\x00')]:
+              s=socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+              s.settimeout(0.75)
+              try:
+                  s.connect(('127.0.0.1',45555))
+                  print(name, 'CONNECT_OK')
+                  if payload is not None:
+                      s.sendall(payload)
+                      print(name, 'SENT', payload.hex())
+                  try:
+                      data=s.recv(256)
+                      print(name, 'RECV', data.hex(), 'LEN', len(data))
+                  except socket.timeout:
+                      print(name, 'RECV_TIMEOUT')
+              except Exception as e:
+                  print(name, type(e).__name__, str(e))
+              finally:
+                  s.close()
+              time.sleep(0.15)
+          PY
+          }
+
+          run_case() {
+            local name="$1" mode="$2"; shift 2
+            local d="$OUT/cases/$name"
+            mkdir -p "$d"; chmod 777 "$d"
+            printf 'name=%s\nmode=%s\nargv=' "$name" "$mode" > "$d/metadata.txt"
+            printf '%q ' "$@" >> "$d/metadata.txt"; printf '\n' >> "$d/metadata.txt"
+            ss -lntup > "$d/listeners-before.txt" 2>&1 || true
+            if [ "$mode" = user ]; then
+              timeout --signal=TERM --kill-after=1s 8s \
+                setpriv --reuid="$UID_UNPRIV" --regid="$GID_UNPRIV" --clear-groups \
+                strace -ff -s 512 -o "$d/strace" -e trace=network,process,file \
+                "$@" > "$d/stdout.txt" 2> "$d/stderr.txt" &
+            else
+              timeout --signal=TERM --kill-after=1s 8s \
+                strace -ff -s 512 -o "$d/strace" -e trace=network,process,file \
+                "$@" > "$d/stdout.txt" 2> "$d/stderr.txt" &
+            fi
+            local supervisor=$!
+            printf 'supervisor_pid=%s\n' "$supervisor" >> "$d/metadata.txt"
+            sleep 2
+            ps -eo pid,ppid,euid,egid,stat,args --forest > "$d/processes-during.txt" 2>&1 || true
+            ss -lntup > "$d/listeners-during.txt" 2>&1 || true
+            lsof -nP -iTCP -sTCP:LISTEN > "$d/lsof-listeners-during.txt" 2>&1 || true
+            probe_45555 > "$d/handshake-probes.txt" 2>&1 || true
+            ss -lntup > "$d/listeners-after-probes.txt" 2>&1 || true
+            if kill -0 "$supervisor" 2>/dev/null; then
+              printf 'alive_after_probes=true\n' >> "$d/metadata.txt"
+            else
+              printf 'alive_after_probes=false\n' >> "$d/metadata.txt"
+            fi
+            wait "$supervisor" || printf 'exit_status=%s\n' "$?" >> "$d/metadata.txt"
+            sleep 0.2
+          }
+
+          run_case user_service user "$NSYS" service
+          run_case root_service root "$NSYS" service
+          run_case user_daemon_lock user "$NSYS" --daemon --lock_file /tmp/nsys-user-agent-v2.lock
+          run_case root_daemon_lock root "$NSYS" --daemon --lock_file /tmp/nsys-root-agent-v2.lock
+          run_case user_profile_control user "$NSYS" profile --force-overwrite=true -o /tmp/nsys-control-v2 /bin/sleep 3
+          BASH
+          chmod +x /tmp/nsys-probe-v2.sh
+
+          if sudo unshare --net true; then
+            printf 'private_network_namespace=true\n' > "$out_abs/isolation.txt"
+            sudo unshare --net /tmp/nsys-probe-v2.sh \
+              "$out_abs" \
+              /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys \
+              "$runner_uid" "$runner_gid"
+          else
+            printf 'private_network_namespace=false\nprobe_skipped=true\n' > "$out_abs/isolation.txt"
+          fi
+          sudo chown -R "$(id -u):$(id -g)" "$out_abs"
+
+      - name: Apply strict finding gate
+        run: |
+          set -euxo pipefail
+          out="$OUT_REL"
+          {
+            printf 'case\tlistener_45555\tconnect_ok\talive_after_probes\n'
+            for d in "$out"/cases/*; do
+              [ -d "$d" ] || continue
+              listener=no; connect=no; alive=unknown
+              grep -q '45555' "$d/listeners-during.txt" 2>/dev/null && listener=yes || true
+              grep -q 'CONNECT_OK' "$d/handshake-probes.txt" 2>/dev/null && connect=yes || true
+              alive="$(awk -F= '$1=="alive_after_probes" {print $2}' "$d/metadata.txt" | tail -n1)"
+              printf '%s\t%s\t%s\t%s\n' "$(basename "$d")" "$listener" "$connect" "${alive:-unknown}"
+            done
+          } > "$out/case-summary.tsv"
+          {
+            printf '# Nsight Systems 2026.6.1 raw-agent boundary — dynamic v2\n\n'
+            printf -- '- INSTRUCTION_VERSION: v2.0-KM1\n'
+            printf -- '- Package SHA-256: %s\n' "$DEB_SHA256"
+            printf -- '- Isolation: %s\n' "$(tr '\n' ';' < "$out/isolation.txt")"
+            printf -- '- Vulnerability claim: none\n'
+            printf -- '- Report folder: none\n\n'
+            printf '## Case summary\n\n```\n'; cat "$out/case-summary.tsv"; printf '```\n\n'
+            printf '## Gate\n\n'
+            printf 'A report requires an unauthenticated peer to obtain a protected command or data capability from a separately privileged released-product agent, plus a legitimate-controller control and scope/duplicate clearance. An open port, cleartext transport, accepted connection, malformed-frame behavior, or crash is not sufficient.\n'
+          } > "$out/RESULT.md"
+
+      - name: Commit evidence safely
+        run: |
+          set -euxo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "$OUT_REL"
+          git commit -m 'research: record robust isolated Nsight Systems 45555 probe'
+          git pull --rebase origin "$BRANCH"
+          git push origin HEAD:"$BRANCH"
