@@ -1,0 +1,38 @@
+name: Research IPC v1.20.2
+
+on:
+  push:
+    branches:
+      - research/v1202-ipc-mps-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  validate-ipc-discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact research branch
+        uses: actions/checkout@v6
+
+      - name: Resolve repository Go version
+        run: |
+          GOLANG_VERSION=$(./hack/golang-version.sh)
+          echo "GOLANG_VERSION=${GOLANG_VERSION##GOLANG_VERSION := }" >> "$GITHUB_ENV"
+
+      - name: Install Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: ${{ env.GOLANG_VERSION }}
+
+      - name: Execute released-source IPC discovery test
+        env:
+          RESEARCH_OUTPUT: ${{ github.workspace }}/research-output.json
+        run: |
+          set -euo pipefail
+          go test ./internal/discover -run '^TestResearchIPCMountBehavior$' -count=1 -v
+          echo '--- BEGIN RESEARCH OUTPUT ---'
+          cat research-output.json
+          echo '--- END RESEARCH OUTPUT ---'
+          sha256sum research-output.json
