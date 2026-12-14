@@ -51,23 +51,22 @@ jobs:
             nvidia-cuda-runtime==13.5.76 \
             nvidia-nvjitlink==13.5.79
 
-          CUSPARSE_ROOT="$PKGS/nvidia/cusparse"
-          CUDART_ROOT="$PKGS/nvidia/cuda_runtime"
           NVIDIA_ROOT="$PKGS/nvidia"
-          CUSPARSE_INC="$CUSPARSE_ROOT/include"
-          CUDART_INC="$CUDART_ROOT/include"
+          CUSPARSE_HEADER="$(find "$NVIDIA_ROOT" -type f -name cusparse.h -print -quit)"
+          CUDART_HEADER="$(find "$NVIDIA_ROOT" -type f -name cuda_runtime_api.h -print -quit)"
+          test -n "$CUSPARSE_HEADER"
+          test -n "$CUDART_HEADER"
+          CUSPARSE_INC="$(dirname "$CUSPARSE_HEADER")"
+          CUDART_INC="$(dirname "$CUDART_HEADER")"
 
           {
             echo "nvidia-cusparse=12.9.8.2"
             echo "nvidia-cuda-runtime=13.5.76"
             echo "nvidia-nvjitlink=13.5.79"
-            echo "CUSPARSE_ROOT=$CUSPARSE_ROOT"
-            echo "CUDART_ROOT=$CUDART_ROOT"
+            echo "CUSPARSE_HEADER=$CUSPARSE_HEADER"
+            echo "CUDART_HEADER=$CUDART_HEADER"
             find "$NVIDIA_ROOT" -path '*/lib/lib*.so*' -printf '%p size=%s type=%y link=%l\n' | sort
           } | tee "$EVIDENCE/package-metadata.txt"
-
-          test -f "$CUSPARSE_INC/cusparse.h"
-          test -f "$CUDART_INC/cuda_runtime_api.h"
 
           sudo install -d -o root -g root -m 0755 /opt/cusparse-test/lib /opt/cusparse-test/bin
           while IFS= read -r -d '' f; do
