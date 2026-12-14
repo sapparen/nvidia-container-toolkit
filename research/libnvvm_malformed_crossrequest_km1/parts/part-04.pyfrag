@@ -1,0 +1,130 @@
+    valid = bitcode.read_bytes()
+    metadata.update({"valid_length": len(valid), "valid_sha256": sha256(valid)})
+    marker = "BITCODE_ATTACK_CROSSREQUEST_KM1"
+    cases = [
+        case_entry("bitcode-valid-control", valid, "kernel_BITCODE_ATTACK_CONTROL", "eager", "bitcode-control")
+    ]
+    truncations = sorted(
+        {
+            0,
+            1,
+            2,
+            4,
+            8,
+            16,
+            32,
+            64,
+            len(valid) // 4,
+            len(valid) // 2,
+            max(0, len(valid) - 1),
+        }
+    )
+    for index, position in enumerate(p for p in truncations if 0 <= p < len(valid)):
+        cases.append(
+            case_entry(
+                f"bitcode-truncate-{index:02d}-at-{position}",
+                valid[:position],
+                marker,
+                "lazy" if index % 4 == 0 else "eager",
+                "bitcode",
+            )
+        )
+    flip_positions = sorted({0, 1, 4, 8, 16, 32, len(valid) // 3, len(valid) // 2, max(0, len(valid) - 4)})
+    for index, position in enumerate(p for p in flip_positions if 0 <= p < len(valid)):
+        mutated = bytearray(valid)
+        mutated[position] ^= 0xA5
+        cases.append(
+            case_entry(
+                f"bitcode-flip-{index:02d}-at-{position}",
+                bytes(mutated),
+                marker,
+                "eager",
+                "bitcode",
+            )
+        )
+    cases.append(case_entry("bitcode-trailing-garbage", valid + b"\x00\xff" + marker.encode(), marker, "eager", "bitcode"))
+    return cases, metadata
+
+
+def child_command(script: Path, lib_path: str, arch: str, mode: str, output: Path, extra: list[str] | None = None) -> list[str]:
+    command = [
+        sys.executable,
+        str(script),
+        "--child-mode",
+        mode,
+        "--lib",
+        lib_path,
+        "--arch",
+        arch,
+        "--output",
+        str(output),
+    ]
+    if extra:
+        command.extend(extra)
+    return command
+
+
+def execute_child(command: list[str], output: Path, timeout_seconds: int) -> dict[str, Any]:
+    output.unlink(missing_ok=True)
+    started = time.monotonic()
+    try:
+        completed = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            timeout=timeout_seconds,
+            check=False,
+            env=os.environ.copy(),
+        )
+        timed_out = False
+        returncode: int | None = completed.returncode
+        stdout = completed.stdout[-4000:]
+        stderr = completed.stderr[-4000:]
+    except subprocess.TimeoutExpired as exc:
+        timed_out = True
+        returncode = None
+        stdout = safe_text(exc.stdout or b"")[-4000:] if isinstance(exc.stdout, bytes) else (exc.stdout or "")[-4000:]
+        stderr = safe_text(exc.stderr or b"")[-4000:] if isinstance(exc.stderr, bytes) else (exc.stderr or "")[-4000:]
+    result = None
+    if output.is_file():
+        try:
+            result = json.loads(output.read_text(encoding="utf-8"))
+        except Exception as exc:  # Evidence should preserve parse failure.
+            result = {"status": "UNREADABLE_OUTPUT", "error": repr(exc)}
+    return {
+        "command": command,
+        "returncode": returncode,
+        "timed_out": timed_out,
+        "elapsed_seconds": round(time.monotonic() - started, 6),
+        "stdout_tail": stdout,
+        "stderr_tail": stderr,
+        "result": result,
+    }
+
+
+def select_arch(script: Path, lib_path: str, workdir: Path) -> tuple[str | None, list[dict[str, Any]]]:
+    attempts: list[dict[str, Any]] = []
+    for arch in ("compute_75", "compute_80", "compute_90", "compute_100"):
+        records = []
+        for run in range(3):
+            output = workdir / f"baseline-{arch}-{run}.json"
+            record = execute_child(
+                child_command(script, lib_path, arch, "baseline", output),
+                output,
+                timeout_seconds=60,
+            )
+            records.append(record)
+        summaries = [item.get("result", {}).get("canary", {}) if item.get("result") else {} for item in records]
+        semantic = {item.get("semantic_sha256") for item in summaries if item.get("semantic_sha256")}
+        raw = {item.get("result_sha256") for item in summaries if item.get("result_sha256")}
+        usable = (
+            all(item.get("returncode") == 0 and not item.get("timed_out") for item in records)
+            and all(summary.get("ok") and summary.get("own_kernel_present") for summary in summaries)
+            and len(semantic) == 1
+            and len(raw) == 1
+        )
+        attempts.append({"arch": arch, "usable": usable, "records": records})
+        if usable:
+            return arch, attempts
+    return None, attempts
+
