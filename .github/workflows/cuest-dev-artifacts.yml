@@ -1,0 +1,55 @@
+name: cuEST 0.3.0 verified development artifacts
+
+on:
+  push:
+    branches:
+      - research/cuest-cache-static-20261214-km1
+    paths:
+      - .github/workflows/cuest-dev-artifacts.yml
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify exact NVIDIA development package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p cuest-dev/out cuest-dev/root
+          cd cuest-dev
+          base='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64'
+          curl -fsSL "$base/Packages.gz" -o Packages.gz
+          gzip -dc Packages.gz > Packages
+          python3 - <<'PY'
+          from pathlib import Path
+          for stanza in Path('Packages').read_text(errors='replace').split('\n\n'):
+              d={}
+              for line in stanza.splitlines():
+                  if ': ' in line:
+                      k,v=line.split(': ',1); d[k]=v
+              if d.get('Package') == 'libcuest0-dev-cuda-13' and d.get('Version') == '0.3.0.1-1':
+                  Path('selection.tsv').write_text(f"{d['Filename']}\t{d['SHA256']}\t{d['Size']}\n")
+                  break
+          else:
+              raise SystemExit('exact package unavailable')
+          PY
+          IFS=$'\t' read -r filename expected size < selection.tsv
+          curl -fsSL "$base/$(basename "$filename")" -o libcuest-dev.deb
+          actual=$(sha256sum libcuest-dev.deb | awk '{print $1}')
+          test "$actual" = "$expected"
+          dpkg-deb -x libcuest-dev.deb root
+          cp -a root/usr/include out/include
+          find out/include -type f -print0 | sort -z | xargs -0 sha256sum > out/HEADERS.sha256
+          printf 'package=libcuest0-dev-cuda-13\nversion=0.3.0.1-1\npackage_sha256=%s\npackage_size=%s\nsource=%s/%s\n' "$actual" "$size" "$base" "$(basename "$filename")" > out/PROVENANCE.txt
+      - name: Upload verified public development artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: cuest-0.3.0-verified-dev
+          path: cuest-dev/out/
+          if-no-files-found: error
+          retention-days: 7
