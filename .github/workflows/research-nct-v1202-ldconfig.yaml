@@ -8,26 +8,31 @@ on:
 permissions:
   contents: read
 
+env:
+  RELEASE_URL: https://github.com/NVIDIA/nvidia-container-toolkit/releases/download/v1.20.2/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz
+  RELEASE_SHA256: 8faf7f3abbd13606d7a8519cec00f49fba407e136328850453ac1f0f94a0652f
+
 jobs:
-  research:
+  runtime-impact:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
-      - name: Prepare tools
+      - name: Verify preinstalled runtime tools
         shell: bash
         run: |
           set -Eeuo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq file binutils jq runc
+          for command in curl sha256sum tar dpkg-deb file jq docker runc timeout; do
+            command -v "$command"
+          done
+          docker version
+          runc --version
 
       - name: Download and verify released NVIDIA package
         shell: bash
         run: |
           set -Eeuo pipefail
-          URL="https://github.com/NVIDIA/nvidia-container-toolkit/releases/download/v1.20.2/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz"
-          EXPECTED="8faf7f3abbd13606d7a8519cec00f49fba407e136328850453ac1f0f94a0652f"
-          curl --fail --silent --show-error --location "$URL" --output /tmp/nct-v1.20.2.tar.gz
-          printf '%s  %s\n' "$EXPECTED" /tmp/nct-v1.20.2.tar.gz | sha256sum --check --strict
+          curl --fail --silent --show-error --location "$RELEASE_URL" --output /tmp/nct-v1.20.2.tar.gz
+          printf '%s  %s\n' "$RELEASE_SHA256" /tmp/nct-v1.20.2.tar.gz | sha256sum --check --strict
           rm -rf /tmp/nct-dist /tmp/nct-root
           mkdir -p /tmp/nct-dist /tmp/nct-root
           tar -xzf /tmp/nct-v1.20.2.tar.gz -C /tmp/nct-dist
@@ -37,80 +42,16 @@ jobs:
           HOOK="$(find /tmp/nct-root -type f -name nvidia-cdi-hook -perm /111 -print -quit)"
           test -n "$HOOK"
           echo "HOOK=$HOOK" >> "$GITHUB_ENV"
+          HOST_LDCONFIG=/sbin/ldconfig
+          if [[ -x /sbin/ldconfig.real ]]; then HOST_LDCONFIG=/sbin/ldconfig.real; fi
+          echo "HOST_LDCONFIG=$HOST_LDCONFIG" >> "$GITHUB_ENV"
           echo '=== release identity ==='
           sha256sum "$HOOK"
           "$HOOK" --version
           go version -m "$HOOK" | sed -n '1,8p'
-
-      - name: Survey ldconfig linkage on NVIDIA-supported platform families
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          rm -rf /tmp/ldconfig-matrix
-          mkdir -p /tmp/ldconfig-matrix
-          images=(
-            amazonlinux:2
-            amazonlinux:2023
-            mcr.microsoft.com/azurelinux/base/core:4.0
-            debian:11
-            centos:8
-            registry.access.redhat.com/ubi8/ubi:latest
-            registry.access.redhat.com/ubi9/ubi:latest
-            registry.access.redhat.com/ubi10/ubi:latest
-            ubuntu:22.04
-            ubuntu:24.04
-            ubuntu:26.04
-            rockylinux:9
-            opensuse/leap:15.6
-          )
-          paths=(
-            /sbin/ldconfig
-            /usr/sbin/ldconfig
-            /sbin/ldconfig.real
-            /usr/sbin/ldconfig.real
-            /usr/lib/x86_64-linux-gnu/glibc/ldconfig.real
-          )
-          dynamic=0
-          inspected=0
-          for image in "${images[@]}"; do
-            echo "=== PLATFORM_IMAGE $image ==="
-            safe="$(printf '%s' "$image" | tr '/:' '__')"
-            if ! docker pull "$image"; then
-              echo "PULL_FAILED $image"
-              continue
-            fi
-            cid="$(docker create "$image")"
-            found=0
-            for p in "${paths[@]}"; do
-              out="/tmp/ldconfig-matrix/${safe}-$(printf '%s' "$p" | tr '/' '_')"
-              if docker cp "$cid:$p" "$out" 2>/dev/null; then
-                found=1
-                inspected=$((inspected + 1))
-                echo "PATH=$p"
-                sha256sum "$out"
-                file "$out"
-                magic="$(head -c4 "$out" | od -An -tx1 | tr -d ' \n')"
-                if [[ "$magic" == "7f454c46" ]]; then
-                  if readelf -l "$out" | grep -F 'Requesting program interpreter'; then
-                    echo "LINKAGE=DYNAMIC"
-                    dynamic=$((dynamic + 1))
-                  else
-                    echo "LINKAGE=NO_PT_INTERP"
-                  fi
-                else
-                  echo "NON_ELF_BEGIN"
-                  sed -n '1,24p' "$out" || true
-                  echo "NON_ELF_END"
-                fi
-              fi
-            done
-            docker rm -f "$cid" >/dev/null
-            if [[ "$found" -eq 0 ]]; then
-              echo "LDCONFIG_NOT_PRESENT"
-            fi
-          done
-          echo "INSPECTED_LDCONFIG_PATHS=$inspected"
-          echo "DYNAMIC_LDCONFIG_PATHS=$dynamic"
+          echo "HOST_LDCONFIG=$HOST_LDCONFIG"
+          file "$HOST_LDCONFIG"
+          sha256sum "$HOST_LDCONFIG"
 
       - name: Validate FIFO in an authentic runc createContainer lifecycle
         shell: bash
@@ -138,14 +79,14 @@ jobs:
             (
               cd "$bundle"
               runc spec
-              jq --arg hook "$HOOK" '
+              jq --arg hook "$HOOK" --arg ldconfig "$HOST_LDCONFIG" '
                 .process.terminal = false |
                 .process.args = ["/bin/true"] |
                 .root.path = "rootfs" |
                 .root.readonly = false |
                 .hooks.createContainer = [{
                   "path": $hook,
-                  "args": ["nvidia-cdi-hook", "update-ldcache", "--ldconfig-path", "/sbin/ldconfig"],
+                  "args": ["nvidia-cdi-hook", "update-ldcache", "--ldconfig-path", $ldconfig],
                   "env": ["NVIDIA_CTK_DEBUG=true"]
                 }]
               ' config.json > config.new.json
@@ -161,16 +102,17 @@ jobs:
           sudo stat -c 'mode=%F permissions=%A path=%n' "$MAL/rootfs/etc/ld.so.conf"
 
           set +e
-          sudo timeout --signal=TERM --kill-after=2s 10s \
+          sudo timeout --signal=TERM --kill-after=2s 12s \
             runc --root "$STATE" run --bundle "$MAL" nct-malicious \
             >/tmp/nct-malicious.stdout 2>/tmp/nct-malicious.stderr &
           malicious_wrapper=$!
-          sleep 3
+          sleep 4
           if kill -0 "$malicious_wrapper" 2>/dev/null; then
-            echo 'MALICIOUS_RUNC_STILL_BLOCKED_AFTER_3S=CONFIRMED'
+            echo 'MALICIOUS_RUNC_STILL_BLOCKED_AFTER_4S=CONFIRMED'
             blocked=1
+            ps -eo pid,ppid,user,stat,comm,args | grep -E 'nct-malicious|nvidia-cdi-hook|ldconfig' | grep -v grep || true
           else
-            echo 'MALICIOUS_RUNC_STILL_BLOCKED_AFTER_3S=NOT_CONFIRMED'
+            echo 'MALICIOUS_RUNC_STILL_BLOCKED_AFTER_4S=NOT_CONFIRMED'
             blocked=0
           fi
 
@@ -200,7 +142,7 @@ jobs:
 
           sudo runc --root "$STATE" delete -f nct-malicious 2>/dev/null || true
           sudo runc --root "$STATE" delete -f nct-control 2>/dev/null || true
-          sudo pkill -f '/tmp/nct-root/usr/bin/nvidia-cdi-hook update-ldcache' 2>/dev/null || true
+          sudo pkill -f 'nvidia-cdi-hook update-ldcache' 2>/dev/null || true
 
           test "$blocked" -eq 1
           test "$control_rc" -eq 0
@@ -211,3 +153,86 @@ jobs:
           fi
           echo 'AUTHENTIC_RUNC_FIFO_BLOCK=CONFIRMED'
           echo 'INDEPENDENT_RUNC_AND_DOCKER_PROGRESS_DURING_BLOCK=CONFIRMED'
+
+  platform-survey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Verify preinstalled survey tools
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          for command in docker file readelf sha256sum od; do command -v "$command"; done
+          docker version
+
+      - name: Survey ldconfig linkage on NVIDIA-supported platform families
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          rm -rf /tmp/ldconfig-matrix
+          mkdir -p /tmp/ldconfig-matrix
+          images=(
+            amazonlinux:2
+            amazonlinux:2023
+            mcr.microsoft.com/azurelinux/base/core:4.0
+            debian:11
+            registry.access.redhat.com/ubi8/ubi:latest
+            registry.access.redhat.com/ubi9/ubi:latest
+            registry.access.redhat.com/ubi10/ubi:latest
+            ubuntu:22.04
+            ubuntu:24.04
+            ubuntu:26.04
+            rockylinux:9
+            opensuse/leap:15.6
+          )
+          paths=(
+            /sbin/ldconfig
+            /usr/sbin/ldconfig
+            /sbin/ldconfig.real
+            /usr/sbin/ldconfig.real
+            /usr/lib/x86_64-linux-gnu/glibc/ldconfig.real
+          )
+          dynamic=0
+          inspected=0
+          pulled=0
+          for image in "${images[@]}"; do
+            echo "=== PLATFORM_IMAGE $image ==="
+            safe="$(printf '%s' "$image" | tr '/:' '__')"
+            if ! docker pull "$image"; then
+              echo "PULL_FAILED $image"
+              continue
+            fi
+            pulled=$((pulled + 1))
+            cid="$(docker create "$image")"
+            found=0
+            for p in "${paths[@]}"; do
+              out="/tmp/ldconfig-matrix/${safe}-$(printf '%s' "$p" | tr '/' '_')"
+              if docker cp -L "$cid:$p" "$out" 2>/dev/null; then
+                found=1
+                inspected=$((inspected + 1))
+                echo "PATH=$p"
+                sha256sum "$out"
+                file "$out"
+                magic="$(head -c4 "$out" | od -An -tx1 | tr -d ' \n')"
+                if [[ "$magic" == "7f454c46" ]]; then
+                  if readelf -l "$out" | grep -F 'Requesting program interpreter'; then
+                    echo 'LINKAGE=DYNAMIC'
+                    dynamic=$((dynamic + 1))
+                  else
+                    echo 'LINKAGE=NO_PT_INTERP'
+                  fi
+                else
+                  echo 'NON_ELF_BEGIN'
+                  sed -n '1,24p' "$out" || true
+                  echo 'NON_ELF_END'
+                fi
+              fi
+            done
+            docker rm -f "$cid" >/dev/null
+            if [[ "$found" -eq 0 ]]; then echo 'LDCONFIG_NOT_PRESENT'; fi
+          done
+          echo "PULLED_PLATFORM_IMAGES=$pulled"
+          echo "INSPECTED_LDCONFIG_PATHS=$inspected"
+          echo "DYNAMIC_LDCONFIG_PATHS=$dynamic"
+          test "$pulled" -ge 8
+          test "$inspected" -gt 0
