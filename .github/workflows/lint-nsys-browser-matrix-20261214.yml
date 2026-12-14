@@ -1,0 +1,50 @@
+name: Lint Nsight browser matrix workflow
+
+on:
+  push:
+    branches:
+      - research/nsys-workflow-lint-20261214T164900Z
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Install actionlint
+        shell: bash
+        run: |
+          set -euo pipefail
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+          "$(go env GOPATH)/bin/actionlint" -version
+
+      - name: Fetch and lint exact target workflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p lint-output
+          curl --fail --location --get \
+            --header 'Accept: application/vnd.github.raw+json' \
+            --data-urlencode 'ref=research/nsys-2026.5.2-browser-matrix-20261214T164500Z' \
+            'https://api.github.com/repos/sapparen/nvidia-container-toolkit/contents/.github/workflows/nsys-browser-family-matrix-20261214.yml' \
+            --output lint-output/target.yml
+          set +e
+          "$(go env GOPATH)/bin/actionlint" -format '{{json .}}' lint-output/target.yml \
+            > lint-output/actionlint.jsonl 2> lint-output/actionlint.stderr
+          status=$?
+          set -e
+          printf '%s\n' "$status" > lint-output/EXIT_STATUS.txt
+          cat lint-output/actionlint.jsonl
+          cat lint-output/actionlint.stderr >&2
+          exit 0
+
+      - name: Upload lint result
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsys-browser-matrix-actionlint
+          path: lint-output/
+          if-no-files-found: error
+          retention-days: 1
