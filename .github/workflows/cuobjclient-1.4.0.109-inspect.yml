@@ -1,0 +1,107 @@
+name: cuObjClient 1.4.0.109 exact-package inspection
+
+on:
+  push:
+    branches:
+      - research/cuobjclient-1.4.0.109-range-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Acquire and verify exact NVIDIA packages
+        shell: bash
+        run: |
+          set -euxo pipefail
+          BASE='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64'
+          RUNTIME='libcuobjclient-13-5_1.4.0.109-1_amd64.deb'
+          DEV='libcuobjclient-dev-13-5_1.4.0.109-1_amd64.deb'
+          mkdir -p out/pkgs out/extracted/runtime out/extracted/dev out/analysis
+          curl --fail --location --retry 5 --retry-all-errors --output out/pkgs/Packages.gz "$BASE/Packages.gz"
+          curl --fail --location --retry 5 --retry-all-errors --output "out/pkgs/$RUNTIME" "$BASE/$RUNTIME"
+          curl --fail --location --retry 5 --retry-all-errors --output "out/pkgs/$DEV" "$BASE/$DEV"
+          python3 - <<'PY'
+          import gzip, hashlib, pathlib
+          pkgdir = pathlib.Path('out/pkgs')
+          targets = {
+              'libcuobjclient-13-5_1.4.0.109-1_amd64.deb',
+              'libcuobjclient-dev-13-5_1.4.0.109-1_amd64.deb',
+          }
+          text = gzip.open(pkgdir / 'Packages.gz', 'rt', encoding='utf-8', errors='strict').read()
+          found = {}
+          for stanza in text.split('\n\n'):
+              fields = {}
+              for line in stanza.splitlines():
+                  if ': ' in line:
+                      k, v = line.split(': ', 1)
+                      fields[k] = v
+              name = pathlib.PurePosixPath(fields.get('Filename', '')).name
+              if name in targets:
+                  found[name] = fields
+          assert set(found) == targets, (found.keys(), targets)
+          lines = []
+          for name in sorted(targets):
+              data = (pkgdir / name).read_bytes()
+              actual = hashlib.sha256(data).hexdigest()
+              expected = found[name]['SHA256']
+              assert actual == expected, (name, actual, expected)
+              assert len(data) == int(found[name]['Size']), (name, len(data), found[name]['Size'])
+              lines += [
+                  f'FILE={name}',
+                  f'PACKAGE={found[name].get("Package")}',
+                  f'VERSION={found[name].get("Version")}',
+                  f'SIZE={len(data)}',
+                  f'SHA256={actual}',
+                  f'FILENAME={found[name].get("Filename")}',
+                  '',
+              ]
+          pathlib.Path('out/analysis/package-index-verification.txt').write_text('\n'.join(lines))
+          PY
+          sha256sum out/pkgs/*.deb out/pkgs/Packages.gz > out/analysis/SHA256SUMS.txt
+          dpkg-deb -I "out/pkgs/$RUNTIME" > out/analysis/runtime-control.txt
+          dpkg-deb -I "out/pkgs/$DEV" > out/analysis/dev-control.txt
+          dpkg-deb -c "out/pkgs/$RUNTIME" > out/analysis/runtime-files.txt
+          dpkg-deb -c "out/pkgs/$DEV" > out/analysis/dev-files.txt
+          dpkg-deb -x "out/pkgs/$RUNTIME" out/extracted/runtime
+          dpkg-deb -x "out/pkgs/$DEV" out/extracted/dev
+
+      - name: Inspect released ELF and public headers
+        shell: bash
+        run: |
+          set -euxo pipefail
+          find out/extracted -type f -o -type l | sort > out/analysis/extracted-tree.txt
+          SO="$(find out/extracted/runtime -type f -name 'libcuobjclient.so*' | head -n1)"
+          test -n "$SO"
+          printf 'ELF=%s\n' "$SO" > out/analysis/elf-path.txt
+          file "$SO" > out/analysis/file.txt
+          sha256sum "$SO" > out/analysis/elf-sha256.txt
+          readelf -hW "$SO" > out/analysis/readelf-header.txt
+          readelf -dW "$SO" > out/analysis/readelf-dynamic.txt
+          readelf -nW "$SO" > out/analysis/readelf-notes.txt
+          readelf -sW "$SO" > out/analysis/readelf-symbols.txt
+          nm -D --defined-only "$SO" > out/analysis/nm-dynamic-defined.txt || true
+          objdump -T "$SO" > out/analysis/objdump-dynamic.txt || true
+          ldd "$SO" > out/analysis/ldd.txt 2>&1 || true
+          strings -a -n 5 "$SO" > out/analysis/strings.txt
+          {
+            for f in $(find out/extracted/dev -type f \( -name '*.h' -o -name '*.hpp' \) | sort); do
+              echo "===== $f ====="
+              cat "$f"
+              echo
+            done
+          } > out/analysis/public-headers.txt
+          grep -RInE 'cuMemObj(Get|Put)(Descriptor|RDMAToken)|CUOBJ_MAX_MEMORY_REG_SIZE|buffer_offset|setupTelemetry|CUOBJ_RDMA' out/extracted/dev > out/analysis/api-boundary-grep.txt || true
+          tar -C out/extracted -czf out/cuobjclient-extracted.tar.gz runtime dev
+
+      - name: Upload immutable inspection evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: cuobjclient-1.4.0.109-inspection
+          path: out/
+          if-no-files-found: error
+          retention-days: 14
