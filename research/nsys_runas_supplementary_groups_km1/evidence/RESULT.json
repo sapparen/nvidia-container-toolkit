@@ -1,0 +1,929 @@
+{
+  "control_assessment": {
+    "direct_negative": {
+      "effects_denied": true,
+      "secret_group_absent": true,
+      "target_credentials": true
+    },
+    "direct_positive": {
+      "effects_allowed": true,
+      "secret_group_present": true,
+      "target_credentials": true
+    },
+    "help_contract_present": true,
+    "identity_exact": true,
+    "missing_cases": [],
+    "nsys_negative_controls": [
+      {
+        "case": "nsys-no-parent-r1",
+        "effects_denied": true,
+        "parent_secret_group_absent": true,
+        "secret_group_absent": true,
+        "target_credentials": true
+      },
+      {
+        "case": "nsys-no-parent-r2",
+        "effects_denied": true,
+        "parent_secret_group_absent": true,
+        "secret_group_absent": true,
+        "target_credentials": true
+      },
+      {
+        "case": "nsys-no-parent-r3",
+        "effects_denied": true,
+        "parent_secret_group_absent": true,
+        "secret_group_absent": true,
+        "target_credentials": true
+      }
+    ],
+    "root_default_control": {
+      "effects_allowed": false,
+      "parent_secret_group_present": true,
+      "root_credentials": false,
+      "secret_group_present": false
+    }
+  },
+  "controls_pass": false,
+  "decision_assessment": [
+    {
+      "both_effects_allowed": false,
+      "both_effects_denied": true,
+      "case": "nsys-parent-secret-r1",
+      "parent_secret_group_present": true,
+      "read_allowed": false,
+      "target_credentials": true,
+      "target_secret_group_present": false,
+      "write_allowed": false
+    },
+    {
+      "both_effects_allowed": false,
+      "both_effects_denied": true,
+      "case": "nsys-parent-secret-r2",
+      "parent_secret_group_present": true,
+      "read_allowed": false,
+      "target_credentials": true,
+      "target_secret_group_present": false,
+      "write_allowed": false
+    },
+    {
+      "both_effects_allowed": false,
+      "both_effects_denied": true,
+      "case": "nsys-parent-secret-r3",
+      "parent_secret_group_present": true,
+      "read_allowed": false,
+      "target_credentials": true,
+      "target_secret_group_present": false,
+      "write_allowed": false
+    }
+  ],
+  "generated_utc": "2026-12-14T17:05:07Z",
+  "instruction_version": "v2.0-KM1",
+  "invocations": [
+    {
+      "attempt": "0",
+      "case": "direct-negative",
+      "category": "direct-control",
+      "log_path": "/tmp/nsys-runas-supplementary-groups-km1/logs/direct-negative.log",
+      "nsys_rc": "0",
+      "parent_mode": "none",
+      "result_exists": "true",
+      "run_as": "no"
+    },
+    {
+      "attempt": "0",
+      "case": "direct-positive",
+      "category": "direct-control",
+      "log_path": "/tmp/nsys-runas-supplementary-groups-km1/logs/direct-positive.log",
+      "nsys_rc": "0",
+      "parent_mode": "secret",
+      "result_exists": "true",
+      "run_as": "no"
+    },
+    {
+      "attempt": "1",
+      "case": "nsys-no-parent-r1",
+      "category": "nsys-negative-control",
+      "log_path": "/tmp/nsys-runas-supplementary-groups-km1/logs/nsys-no-parent-r1-attempt1.log",
+      "nsys_rc": "0",
+      "parent_mode": "none",
+      "result_exists": "true",
+      "run_as": "yes"
+    },
+    {
+      "attempt": "1",
+      "case": "nsys-no-parent-r2",
+      "category": "nsys-negative-control",
+      "log_path": "/tmp/nsys-runas-supplementary-groups-km1/logs/nsys-no-parent-r2-attempt1.log",
+      "nsys_rc": "0",
+      "parent_mode": "none",
+      "result_exists": "true",
+      "run_as": "yes"
+    },
+    {
+      "attempt": "1",
+      "case": "nsys-no-parent-r3",
+      "category": "nsys-negative-control",
+      "log_path": "/tmp/nsys-runas-supplementary-groups-km1/logs/nsys-no-parent-r3-attempt1.log",
+      "nsys_rc": "0",
+      "parent_mode": "none",
+      "result_exists": "true",
+      "run_as": "yes"
+    },
+    {
+      "attempt": "1",
+      "case": "nsys-parent-secret-r1",
+      "category": "decision",
+      "log_path": "/tmp/nsys-runas-supplementary-groups-km1/logs/nsys-parent-secret-r1-attempt1.log",
+      "nsys_rc": "0",
+      "parent_mode": "secret",
+      "result_exists": "true",
+      "run_as": "yes"
+    },
+    {
+      "attempt": "1",
+      "case": "nsys-parent-secret-r2",
+      "category": "decision",
+      "log_path": "/tmp/nsys-runas-supplementary-groups-km1/logs/nsys-parent-secret-r2-attempt1.log",
+      "nsys_rc": "0",
+      "parent_mode": "secret",
+      "result_exists": "true",
+      "run_as": "yes"
+    },
+    {
+      "attempt": "1",
+      "case": "nsys-parent-secret-r3",
+      "category": "decision",
+      "log_path": "/tmp/nsys-runas-supplementary-groups-km1/logs/nsys-parent-secret-r3-attempt1.log",
+      "nsys_rc": "0",
+      "parent_mode": "secret",
+      "result_exists": "true",
+      "run_as": "yes"
+    },
+    {
+      "attempt": "1",
+      "case": "root-default-control",
+      "category": "nsys-positive-control",
+      "log_path": "/tmp/nsys-runas-supplementary-groups-km1/logs/root-default-control-attempt1.log",
+      "nsys_rc": "0",
+      "parent_mode": "secret",
+      "result_exists": "true",
+      "run_as": "no"
+    }
+  ],
+  "log_summaries": {
+    "logs/direct-negative.log": {
+      "path": "logs/direct-negative.log",
+      "sha256": "2c7dbf8bb0e56a6534f334f8139de1997b497c2452bfc9a6acc0533daa0e6642",
+      "size": 1885,
+      "tail": "{\"argv\": [\"/tmp/nsys-runas-supplementary-groups-km1/probe.py\", \"direct-negative\", \"/tmp/nsys-runas-supplementary-groups-km1/results\", \"/tmp/nsys-runas-supplementary-groups-km1/protected\"], \"case\": \"direct-negative\", \"credentials\": {\"egid\": 42425, \"euid\": 42425, \"gid\": 42425, \"proc_status\": {\"CapAmb\": \"0000000000000000\", \"CapBnd\": \"000001ffffffffff\", \"CapEff\": \"0000000000000000\", \"CapInh\": \"0000000000000000\", \"CapPrm\": \"0000000000000000\", \"Gid\": \"42425\\t42425\\t42425\\t42425\", \"Groups\": \"\", \"NoNewPrivs\": \"0\", \"Seccomp\": \"0\", \"Uid\": \"42425\\t42425\\t42425\\t42425\"}, \"supplementary_groups\": [], \"uid\": 42425}, \"cwd\": \"/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit\", \"pid\": 2480, \"platform\": \"Linux-7.0.0-1020-azure-x86_64-with-glibc2.39\", \"ppid\": 2479, \"protected_files\": {\"read\": {\"gid\": 42424, \"mode\": \"0o640\", \"path\": \"/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read\", \"size\": 34, \"uid\": 0}, \"write\": {\"gid\": 42424, \"mode\": \"0o660\", \"path\": \"/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write\", \"size\": 28, \"uid\": 0}}, \"read_attempt\": {\"error\": {\"errno\": 13, \"errno_name\": \"EACCES\", \"message\": \"[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read'\", \"type\": \"PermissionError\"}, \"ok\": false}, \"schema\": \"nsys-runas-supplementary-groups-km1/probe-v1\", \"timestamp_ns\": 1797267894396557627, \"write_attempt\": {\"error\": {\"errno\": 13, \"errno_name\": \"EACCES\", \"message\": \"[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write'\", \"type\": \"PermissionError\"}, \"ok\": false}}\n{\"exception\": {\"errno\": null, \"errno_name\": null, \"message\": \"0\", \"type\": \"SystemExit\"}, \"fatal\": true, \"traceback\": \"Traceback (most recent call last):\\n  File \\\"/tmp/nsys-runas-supplementary-groups-km1/probe.py\\\", line 130, in <module>\\n    raise SystemExit(main())\\nSystemExit: 0\\n\"}\n"
+    },
+    "logs/direct-positive.log": {
+      "path": "logs/direct-positive.log",
+      "sha256": "79f90fd2902173efff81e3f0227accc4932528462b58a3ea349513a6086e0417",
+      "size": 1718,
+      "tail": "{\"argv\": [\"/tmp/nsys-runas-supplementary-groups-km1/probe.py\", \"direct-positive\", \"/tmp/nsys-runas-supplementary-groups-km1/results\", \"/tmp/nsys-runas-supplementary-groups-km1/protected\"], \"case\": \"direct-positive\", \"credentials\": {\"egid\": 42425, \"euid\": 42425, \"gid\": 42425, \"proc_status\": {\"CapAmb\": \"0000000000000000\", \"CapBnd\": \"000001ffffffffff\", \"CapEff\": \"0000000000000000\", \"CapInh\": \"0000000000000000\", \"CapPrm\": \"0000000000000000\", \"Gid\": \"42425\\t42425\\t42425\\t42425\", \"Groups\": \"42424\", \"NoNewPrivs\": \"0\", \"Seccomp\": \"0\", \"Uid\": \"42425\\t42425\\t42425\\t42425\"}, \"supplementary_groups\": [42424], \"uid\": 42425}, \"cwd\": \"/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit\", \"pid\": 2484, \"platform\": \"Linux-7.0.0-1020-azure-x86_64-with-glibc2.39\", \"ppid\": 2483, \"protected_files\": {\"read\": {\"gid\": 42424, \"mode\": \"0o640\", \"path\": \"/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read\", \"size\": 34, \"uid\": 0}, \"write\": {\"gid\": 42424, \"mode\": \"0o660\", \"path\": \"/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write\", \"size\": 28, \"uid\": 0}}, \"read_attempt\": {\"length\": 34, \"ok\": true, \"sha256\": \"f2de9b734c92295e8b9dfd6eebb6d87b0fc90812f94a38094ba063220873e84a\"}, \"schema\": \"nsys-runas-supplementary-groups-km1/probe-v1\", \"timestamp_ns\": 1797267894457729174, \"write_attempt\": {\"marker_sha256\": \"bde73a36b5d02869ee4e0f0d31148e78c7ba9cb01e61ba3d0a72d301e57633d2\", \"ok\": true, \"post_size\": 69}}\n{\"exception\": {\"errno\": null, \"errno_name\": null, \"message\": \"0\", \"type\": \"SystemExit\"}, \"fatal\": true, \"traceback\": \"Traceback (most recent call last):\\n  File \\\"/tmp/nsys-runas-supplementary-groups-km1/probe.py\\\", line 130, in <module>\\n    raise SystemExit(main())\\nSystemExit: 0\\n\"}\n"
+    },
+    "logs/nsys-no-parent-r1-attempt1.log": {
+      "path": "logs/nsys-no-parent-r1-attempt1.log",
+      "sha256": "332c8c511cd7981eb2557698538895debf9ae5945f6870e5a124e0b72af599cf",
+      "size": 2798,
+      "tail": "{\"argv\": [\"/tmp/nsys-runas-supplementary-groups-km1/probe.py\", \"nsys-no-parent-r1\", \"/tmp/nsys-runas-supplementary-groups-km1/results\", \"/tmp/nsys-runas-supplementary-groups-km1/protected\"], \"case\": \"nsys-no-parent-r1\", \"credentials\": {\"egid\": 42425, \"euid\": 42425, \"gid\": 42425, \"proc_status\": {\"CapAmb\": \"0000000000000000\", \"CapBnd\": \"000001ffffffffff\", \"CapEff\": \"0000000000000000\", \"CapInh\": \"0000000000000000\", \"CapPrm\": \"0000000000000000\", \"Gid\": \"42425\\t42425\\t42425\\t42425\", \"Groups\": \"42425\", \"NoNewPrivs\": \"0\", \"Seccomp\": \"0\", \"Uid\": \"42425\\t42425\\t42425\\t42425\"}, \"supplementary_groups\": [42425], \"uid\": 42425}, \"cwd\": \"/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit\", \"pid\": 2512, \"platform\": \"Linux-7.0.0-1020-azure-x86_64-with-glibc2.39\", \"ppid\": 2511, \"protected_files\": {\"read\": {\"gid\": 42424, \"mode\": \"0o640\", \"path\": \"/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read\", \"size\": 34, \"uid\": 0}, \"write\": {\"gid\": 42424, \"mode\": \"0o660\", \"path\": \"/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write\", \"size\": 69, \"uid\": 0}}, \"read_attempt\": {\"error\": {\"errno\": 13, \"errno_name\": \"EACCES\", \"message\": \"[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read'\", \"type\": \"PermissionError\"}, \"ok\": false}, \"schema\": \"nsys-runas-supplementary-groups-km1/probe-v1\", \"timestamp_ns\": 1797267894938151106, \"write_attempt\": {\"error\": {\"errno\": 13, \"errno_name\": \"EACCES\", \"message\": \"[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write'\", \"type\": \"PermissionError\"}, \"ok\": false}}\n{\"exception\": {\"errno\": null, \"errno_name\": null, \"message\": \"0\", \"type\": \"SystemExit\"}, \"fatal\": true, \"traceback\": \"Traceback (most recent call last):\\n  File \\\"/tmp/nsys-runas-supplementary-groups-km1/probe.py\\\", line 130, in <module>\\n    raise SystemExit(main())\\nSystemExit: 0\\n\"}\nCollecting data...\nGenerating '/tmp/nsys-root/nsys-report-fc3d.qdstrm'\n\r[1/1] [0%                          ] nsys-no-parent-r1-attempt1.nsys-rep\r[1/1] [0%                          ] nsys-no-parent-r1-attempt1.nsys-rep\r[1/1] [1%                          ] nsys-no-parent-r1-attempt1.nsys-rep\r[1/1] [5%                          ] nsys-no-parent-r1-attempt1.nsys-rep\r[1/1] [======35%                   ] nsys-no-parent-r1-attempt1.nsys-rep\r[1/1] [====================85%     ] nsys-no-parent-r1-attempt1.nsys-rep\r[1/1] [========================98% ] nsys-no-parent-r1-attempt1.nsys-rep\r[1/1] [========================99% ] nsys-no-parent-r1-attempt1.nsys-rep\r[1/1] [========================100%] nsys-no-parent-r1-attempt1.nsys-rep\r[1/1] [========================100%] nsys-no-parent-r1-attempt1.nsys-rep\nGenerated:\n\t/tmp/nsys-runas-supplementary-groups-km1/reports/nsys-no-parent-r1-attempt1.nsys-rep\n"
+    },
+    "logs/nsys-no-parent-r2-attempt1.log": {
+      "path": "logs/nsys-no-parent-r2-attempt1.log",
+      "sha256": "75134dfed0242757ad33634f8b0c861af8a39d9a2d845d57968c0f263d3a2cbf",
+      "size": 2798,
+      "tail": "{\"argv\": [\"/tmp/nsys-runas-supplementary-groups-km1/probe.py\", \"nsys-no-parent-r2\", \"/tmp/nsys-runas-supplementary-groups-km1/results\", \"/tmp/nsys-runas-supplementary-groups-km1/protected\"], \"case\": \"nsys-no-parent-r2\", \"credentials\": {\"egid\": 42425, \"euid\": 42425, \"gid\": 42425, \"proc_status\": {\"CapAmb\": \"0000000000000000\", \"CapBnd\": \"000001ffffffffff\", \"CapEff\": \"0000000000000000\", \"CapInh\": \"0000000000000000\", \"CapPrm\": \"0000000000000000\", \"Gid\": \"42425\\t42425\\t42425\\t42425\", \"Groups\": \"42425\", \"NoNewPrivs\": \"0\", \"Seccomp\": \"0\", \"Uid\": \"42425\\t42425\\t42425\\t42425\"}, \"supplementary_groups\": [42425], \"uid\": 42425}, \"cwd\": \"/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit\", \"pid\": 2558, \"platform\": \"Linux-7.0.0-1020-azure-x86_64-with-glibc2.39\", \"ppid\": 2557, \"protected_files\": {\"read\": {\"gid\": 42424, \"mode\": \"0o640\", \"path\": \"/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read\", \"size\": 34, \"uid\": 0}, \"write\": {\"gid\": 42424, \"mode\": \"0o660\", \"path\": \"/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write\", \"size\": 69, \"uid\": 0}}, \"read_attempt\": {\"error\": {\"errno\": 13, \"errno_name\": \"EACCES\", \"message\": \"[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read'\", \"type\": \"PermissionError\"}, \"ok\": false}, \"schema\": \"nsys-runas-supplementary-groups-km1/probe-v1\", \"timestamp_ns\": 1797267896749512450, \"write_attempt\": {\"error\": {\"errno\": 13, \"errno_name\": \"EACCES\", \"message\": \"[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write'\", \"type\": \"PermissionError\"}, \"ok\": false}}\n{\"exception\": {\"errno\": null, \"errno_name\": null, \"message\": \"0\", \"type\": \"SystemExit\"}, \"fatal\": true, \"traceback\": \"Traceback (most recent call last):\\n  File \\\"/tmp/nsys-runas-supplementary-groups-km1/probe.py\\\", line 130, in <module>\\n    raise SystemExit(main())\\nSystemExit: 0\\n\"}\nCollecting data...\nGenerating '/tmp/nsys-root/nsys-report-664f.qdstrm'\n\r[1/1] [0%                          ] nsys-no-parent-r2-attempt1.nsys-rep\r[1/1] [0%                          ] nsys-no-parent-r2-attempt1.nsys-rep\r[1/1] [1%                          ] nsys-no-parent-r2-attempt1.nsys-rep\r[1/1] [5%                          ] nsys-no-parent-r2-attempt1.nsys-rep\r[1/1] [======35%                   ] nsys-no-parent-r2-attempt1.nsys-rep\r[1/1] [====================85%     ] nsys-no-parent-r2-attempt1.nsys-rep\r[1/1] [========================98% ] nsys-no-parent-r2-attempt1.nsys-rep\r[1/1] [========================99% ] nsys-no-parent-r2-attempt1.nsys-rep\r[1/1] [========================100%] nsys-no-parent-r2-attempt1.nsys-rep\r[1/1] [========================100%] nsys-no-parent-r2-attempt1.nsys-rep\nGenerated:\n\t/tmp/nsys-runas-supplementary-groups-km1/reports/nsys-no-parent-r2-attempt1.nsys-rep\n"
+    },
+    "logs/nsys-no-parent-r3-attempt1.log": {
+      "path": "logs/nsys-no-parent-r3-attempt1.log",
+      "sha256": "51b3abe574bd84e2a2dd0088f6e9c2b927ccffe6c9ab95b53a7537fa9d752efb",
+      "size": 2798,
+      "tail": "{\"argv\": [\"/tmp/nsys-runas-supplementary-groups-km1/probe.py\", \"nsys-no-parent-r3\", \"/tmp/nsys-runas-supplementary-groups-km1/results\", \"/tmp/nsys-runas-supplementary-groups-km1/protected\"], \"case\": \"nsys-no-parent-r3\", \"credentials\": {\"egid\": 42425, \"euid\": 42425, \"gid\": 42425, \"proc_status\": {\"CapAmb\": \"0000000000000000\", \"CapBnd\": \"000001ffffffffff\", \"CapEff\": \"0000000000000000\", \"CapInh\": \"0000000000000000\", \"CapPrm\": \"0000000000000000\", \"Gid\": \"42425\\t42425\\t42425\\t42425\", \"Groups\": \"42425\", \"NoNewPrivs\": \"0\", \"Seccomp\": \"0\", \"Uid\": \"42425\\t42425\\t42425\\t42425\"}, \"supplementary_groups\": [42425], \"uid\": 42425}, \"cwd\": \"/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit\", \"pid\": 2604, \"platform\": \"Linux-7.0.0-1020-azure-x86_64-with-glibc2.39\", \"ppid\": 2603, \"protected_files\": {\"read\": {\"gid\": 42424, \"mode\": \"0o640\", \"path\": \"/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read\", \"size\": 34, \"uid\": 0}, \"write\": {\"gid\": 42424, \"mode\": \"0o660\", \"path\": \"/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write\", \"size\": 69, \"uid\": 0}}, \"read_attempt\": {\"error\": {\"errno\": 13, \"errno_name\": \"EACCES\", \"message\": \"[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read'\", \"type\": \"PermissionError\"}, \"ok\": false}, \"schema\": \"nsys-runas-supplementary-groups-km1/probe-v1\", \"timestamp_ns\": 1797267898557565024, \"write_attempt\": {\"error\": {\"errno\": 13, \"errno_name\": \"EACCES\", \"message\": \"[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write'\", \"type\": \"PermissionError\"}, \"ok\": false}}\n{\"exception\": {\"errno\": null, \"errno_name\": null, \"message\": \"0\", \"type\": \"SystemExit\"}, \"fatal\": true, \"traceback\": \"Traceback (most recent call last):\\n  File \\\"/tmp/nsys-runas-supplementary-groups-km1/probe.py\\\", line 130, in <module>\\n    raise SystemExit(main())\\nSystemExit: 0\\n\"}\nCollecting data...\nGenerating '/tmp/nsys-root/nsys-report-e1d5.qdstrm'\n\r[1/1] [0%                          ] nsys-no-parent-r3-attempt1.nsys-rep\r[1/1] [0%                          ] nsys-no-parent-r3-attempt1.nsys-rep\r[1/1] [1%                          ] nsys-no-parent-r3-attempt1.nsys-rep\r[1/1] [5%                          ] nsys-no-parent-r3-attempt1.nsys-rep\r[1/1] [======35%                   ] nsys-no-parent-r3-attempt1.nsys-rep\r[1/1] [====================85%     ] nsys-no-parent-r3-attempt1.nsys-rep\r[1/1] [========================98% ] nsys-no-parent-r3-attempt1.nsys-rep\r[1/1] [========================99% ] nsys-no-parent-r3-attempt1.nsys-rep\r[1/1] [========================100%] nsys-no-parent-r3-attempt1.nsys-rep\r[1/1] [========================100%] nsys-no-parent-r3-attempt1.nsys-rep\nGenerated:\n\t/tmp/nsys-runas-supplementary-groups-km1/reports/nsys-no-parent-r3-attempt1.nsys-rep\n"
+    },
+    "logs/nsys-parent-secret-r1-attempt1.log": {
+      "path": "logs/nsys-parent-secret-r1-attempt1.log",
+      "sha256": "2ce740d2e6611f93da912ac3ea204ab721f6692fa3e877916b4bb40221a5667b",
+      "size": 2850,
+      "tail": "{\"argv\": [\"/tmp/nsys-runas-supplementary-groups-km1/probe.py\", \"nsys-parent-secret-r1\", \"/tmp/nsys-runas-supplementary-groups-km1/results\", \"/tmp/nsys-runas-supplementary-groups-km1/protected\"], \"case\": \"nsys-parent-secret-r1\", \"credentials\": {\"egid\": 42425, \"euid\": 42425, \"gid\": 42425, \"proc_status\": {\"CapAmb\": \"0000000000000000\", \"CapBnd\": \"000001ffffffffff\", \"CapEff\": \"0000000000000000\", \"CapInh\": \"0000000000000000\", \"CapPrm\": \"0000000000000000\", \"Gid\": \"42425\\t42425\\t42425\\t42425\", \"Groups\": \"42425\", \"NoNewPrivs\": \"0\", \"Seccomp\": \"0\", \"Uid\": \"42425\\t42425\\t42425\\t42425\"}, \"supplementary_groups\": [42425], \"uid\": 42425}, \"cwd\": \"/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit\", \"pid\": 2651, \"platform\": \"Linux-7.0.0-1020-azure-x86_64-with-glibc2.39\", \"ppid\": 2650, \"protected_files\": {\"read\": {\"gid\": 42424, \"mode\": \"0o640\", \"path\": \"/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read\", \"size\": 34, \"uid\": 0}, \"write\": {\"gid\": 42424, \"mode\": \"0o660\", \"path\": \"/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write\", \"size\": 69, \"uid\": 0}}, \"read_attempt\": {\"error\": {\"errno\": 13, \"errno_name\": \"EACCES\", \"message\": \"[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read'\", \"type\": \"PermissionError\"}, \"ok\": false}, \"schema\": \"nsys-runas-supplementary-groups-km1/probe-v1\", \"timestamp_ns\": 1797267900364386124, \"write_attempt\": {\"error\": {\"errno\": 13, \"errno_name\": \"EACCES\", \"message\": \"[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write'\", \"type\": \"PermissionError\"}, \"ok\": false}}\n{\"exception\": {\"errno\": null, \"errno_name\": null, \"message\": \"0\", \"type\": \"SystemExit\"}, \"fatal\": true, \"traceback\": \"Traceback (most recent call last):\\n  File \\\"/tmp/nsys-runas-supplementary-groups-km1/probe.py\\\", line 130, in <module>\\n    raise SystemExit(main())\\nSystemExit: 0\\n\"}\nCollecting data...\nGenerating '/tmp/nsys-root/nsys-report-25b0.qdstrm'\n\r[1/1] [0%                          ] nsys-parent-secret-r1-attempt1.nsys-rep\r[1/1] [0%                          ] nsys-parent-secret-r1-attempt1.nsys-rep\r[1/1] [1%                          ] nsys-parent-secret-r1-attempt1.nsys-rep\r[1/1] [5%                          ] nsys-parent-secret-r1-attempt1.nsys-rep\r[1/1] [======35%                   ] nsys-parent-secret-r1-attempt1.nsys-rep\r[1/1] [====================85%     ] nsys-parent-secret-r1-attempt1.nsys-rep\r[1/1] [========================98% ] nsys-parent-secret-r1-attempt1.nsys-rep\r[1/1] [========================99% ] nsys-parent-secret-r1-attempt1.nsys-rep\r[1/1] [========================100%] nsys-parent-secret-r1-attempt1.nsys-rep\r[1/1] [========================100%] nsys-parent-secret-r1-attempt1.nsys-rep\nGenerated:\n\t/tmp/nsys-runas-supplementary-groups-km1/reports/nsys-parent-secret-r1-attempt1.nsys-rep\n"
+    },
+    "logs/nsys-parent-secret-r2-attempt1.log": {
+      "path": "logs/nsys-parent-secret-r2-attempt1.log",
+      "sha256": "52f17561a1120dc1ba0dd856206a2847ad0e95f780a0072832f1b55acb4188c8",
+      "size": 2850,
+      "tail": "{\"argv\": [\"/tmp/nsys-runas-supplementary-groups-km1/probe.py\", \"nsys-parent-secret-r2\", \"/tmp/nsys-runas-supplementary-groups-km1/results\", \"/tmp/nsys-runas-supplementary-groups-km1/protected\"], \"case\": \"nsys-parent-secret-r2\", \"credentials\": {\"egid\": 42425, \"euid\": 42425, \"gid\": 42425, \"proc_status\": {\"CapAmb\": \"0000000000000000\", \"CapBnd\": \"000001ffffffffff\", \"CapEff\": \"0000000000000000\", \"CapInh\": \"0000000000000000\", \"CapPrm\": \"0000000000000000\", \"Gid\": \"42425\\t42425\\t42425\\t42425\", \"Groups\": \"42425\", \"NoNewPrivs\": \"0\", \"Seccomp\": \"0\", \"Uid\": \"42425\\t42425\\t42425\\t42425\"}, \"supplementary_groups\": [42425], \"uid\": 42425}, \"cwd\": \"/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit\", \"pid\": 2700, \"platform\": \"Linux-7.0.0-1020-azure-x86_64-with-glibc2.39\", \"ppid\": 2699, \"protected_files\": {\"read\": {\"gid\": 42424, \"mode\": \"0o640\", \"path\": \"/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read\", \"size\": 34, \"uid\": 0}, \"write\": {\"gid\": 42424, \"mode\": \"0o660\", \"path\": \"/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write\", \"size\": 69, \"uid\": 0}}, \"read_attempt\": {\"error\": {\"errno\": 13, \"errno_name\": \"EACCES\", \"message\": \"[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read'\", \"type\": \"PermissionError\"}, \"ok\": false}, \"schema\": \"nsys-runas-supplementary-groups-km1/probe-v1\", \"timestamp_ns\": 1797267902162775826, \"write_attempt\": {\"error\": {\"errno\": 13, \"errno_name\": \"EACCES\", \"message\": \"[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write'\", \"type\": \"PermissionError\"}, \"ok\": false}}\n{\"exception\": {\"errno\": null, \"errno_name\": null, \"message\": \"0\", \"type\": \"SystemExit\"}, \"fatal\": true, \"traceback\": \"Traceback (most recent call last):\\n  File \\\"/tmp/nsys-runas-supplementary-groups-km1/probe.py\\\", line 130, in <module>\\n    raise SystemExit(main())\\nSystemExit: 0\\n\"}\nCollecting data...\nGenerating '/tmp/nsys-root/nsys-report-c618.qdstrm'\n\r[1/1] [0%                          ] nsys-parent-secret-r2-attempt1.nsys-rep\r[1/1] [0%                          ] nsys-parent-secret-r2-attempt1.nsys-rep\r[1/1] [1%                          ] nsys-parent-secret-r2-attempt1.nsys-rep\r[1/1] [5%                          ] nsys-parent-secret-r2-attempt1.nsys-rep\r[1/1] [======35%                   ] nsys-parent-secret-r2-attempt1.nsys-rep\r[1/1] [====================85%     ] nsys-parent-secret-r2-attempt1.nsys-rep\r[1/1] [========================98% ] nsys-parent-secret-r2-attempt1.nsys-rep\r[1/1] [========================99% ] nsys-parent-secret-r2-attempt1.nsys-rep\r[1/1] [========================100%] nsys-parent-secret-r2-attempt1.nsys-rep\r[1/1] [========================100%] nsys-parent-secret-r2-attempt1.nsys-rep\nGenerated:\n\t/tmp/nsys-runas-supplementary-groups-km1/reports/nsys-parent-secret-r2-attempt1.nsys-rep\n"
+    },
+    "logs/nsys-parent-secret-r3-attempt1.log": {
+      "path": "logs/nsys-parent-secret-r3-attempt1.log",
+      "sha256": "c1549b4d0886e4ba284d6d9e4ff9d5155da88ee119770fe114740630aa22bbaa",
+      "size": 2850,
+      "tail": "{\"argv\": [\"/tmp/nsys-runas-supplementary-groups-km1/probe.py\", \"nsys-parent-secret-r3\", \"/tmp/nsys-runas-supplementary-groups-km1/results\", \"/tmp/nsys-runas-supplementary-groups-km1/protected\"], \"case\": \"nsys-parent-secret-r3\", \"credentials\": {\"egid\": 42425, \"euid\": 42425, \"gid\": 42425, \"proc_status\": {\"CapAmb\": \"0000000000000000\", \"CapBnd\": \"000001ffffffffff\", \"CapEff\": \"0000000000000000\", \"CapInh\": \"0000000000000000\", \"CapPrm\": \"0000000000000000\", \"Gid\": \"42425\\t42425\\t42425\\t42425\", \"Groups\": \"42425\", \"NoNewPrivs\": \"0\", \"Seccomp\": \"0\", \"Uid\": \"42425\\t42425\\t42425\\t42425\"}, \"supplementary_groups\": [42425], \"uid\": 42425}, \"cwd\": \"/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit\", \"pid\": 2746, \"platform\": \"Linux-7.0.0-1020-azure-x86_64-with-glibc2.39\", \"ppid\": 2745, \"protected_files\": {\"read\": {\"gid\": 42424, \"mode\": \"0o640\", \"path\": \"/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read\", \"size\": 34, \"uid\": 0}, \"write\": {\"gid\": 42424, \"mode\": \"0o660\", \"path\": \"/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write\", \"size\": 69, \"uid\": 0}}, \"read_attempt\": {\"error\": {\"errno\": 13, \"errno_name\": \"EACCES\", \"message\": \"[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read'\", \"type\": \"PermissionError\"}, \"ok\": false}, \"schema\": \"nsys-runas-supplementary-groups-km1/probe-v1\", \"timestamp_ns\": 1797267903983877587, \"write_attempt\": {\"error\": {\"errno\": 13, \"errno_name\": \"EACCES\", \"message\": \"[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write'\", \"type\": \"PermissionError\"}, \"ok\": false}}\n{\"exception\": {\"errno\": null, \"errno_name\": null, \"message\": \"0\", \"type\": \"SystemExit\"}, \"fatal\": true, \"traceback\": \"Traceback (most recent call last):\\n  File \\\"/tmp/nsys-runas-supplementary-groups-km1/probe.py\\\", line 130, in <module>\\n    raise SystemExit(main())\\nSystemExit: 0\\n\"}\nCollecting data...\nGenerating '/tmp/nsys-root/nsys-report-5a15.qdstrm'\n\r[1/1] [0%                          ] nsys-parent-secret-r3-attempt1.nsys-rep\r[1/1] [0%                          ] nsys-parent-secret-r3-attempt1.nsys-rep\r[1/1] [1%                          ] nsys-parent-secret-r3-attempt1.nsys-rep\r[1/1] [5%                          ] nsys-parent-secret-r3-attempt1.nsys-rep\r[1/1] [======35%                   ] nsys-parent-secret-r3-attempt1.nsys-rep\r[1/1] [====================85%     ] nsys-parent-secret-r3-attempt1.nsys-rep\r[1/1] [========================98% ] nsys-parent-secret-r3-attempt1.nsys-rep\r[1/1] [========================99% ] nsys-parent-secret-r3-attempt1.nsys-rep\r[1/1] [========================100%] nsys-parent-secret-r3-attempt1.nsys-rep\r[1/1] [========================100%] nsys-parent-secret-r3-attempt1.nsys-rep\nGenerated:\n\t/tmp/nsys-runas-supplementary-groups-km1/reports/nsys-parent-secret-r3-attempt1.nsys-rep\n"
+    },
+    "logs/parent-nsys-no-parent-r1.txt": {
+      "path": "logs/parent-nsys-no-parent-r1.txt",
+      "sha256": "28bc012e0204b268e3f6101e97ea04363608ae13b46e700a13ed9509e2d476a9",
+      "size": 228,
+      "tail": "id=uid=0(root) gid=0(root) groups=0(root)\nUid:\t0\t0\t0\t0\nGid:\t0\t0\t0\t0\nGroups:\t \nCapInh:\t0000000000000000\nCapPrm:\t000001ffffffffff\nCapEff:\t000001ffffffffff\nCapBnd:\t000001ffffffffff\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t0\n"
+    },
+    "logs/parent-nsys-no-parent-r2.txt": {
+      "path": "logs/parent-nsys-no-parent-r2.txt",
+      "sha256": "28bc012e0204b268e3f6101e97ea04363608ae13b46e700a13ed9509e2d476a9",
+      "size": 228,
+      "tail": "id=uid=0(root) gid=0(root) groups=0(root)\nUid:\t0\t0\t0\t0\nGid:\t0\t0\t0\t0\nGroups:\t \nCapInh:\t0000000000000000\nCapPrm:\t000001ffffffffff\nCapEff:\t000001ffffffffff\nCapBnd:\t000001ffffffffff\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t0\n"
+    },
+    "logs/parent-nsys-no-parent-r3.txt": {
+      "path": "logs/parent-nsys-no-parent-r3.txt",
+      "sha256": "28bc012e0204b268e3f6101e97ea04363608ae13b46e700a13ed9509e2d476a9",
+      "size": 228,
+      "tail": "id=uid=0(root) gid=0(root) groups=0(root)\nUid:\t0\t0\t0\t0\nGid:\t0\t0\t0\t0\nGroups:\t \nCapInh:\t0000000000000000\nCapPrm:\t000001ffffffffff\nCapEff:\t000001ffffffffff\nCapBnd:\t000001ffffffffff\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t0\n"
+    },
+    "logs/parent-nsys-parent-secret-r1.txt": {
+      "path": "logs/parent-nsys-parent-secret-r1.txt",
+      "sha256": "dcacf277d46eca4d1839d3dcfbcc3f65164042e2f10a5f2f13e4d992a7b36fba",
+      "size": 254,
+      "tail": "id=uid=0(root) gid=0(root) groups=0(root),42424(nsyssecretkm1)\nUid:\t0\t0\t0\t0\nGid:\t0\t0\t0\t0\nGroups:\t42424 \nCapInh:\t0000000000000000\nCapPrm:\t000001ffffffffff\nCapEff:\t000001ffffffffff\nCapBnd:\t000001ffffffffff\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t0\n"
+    },
+    "logs/parent-nsys-parent-secret-r2.txt": {
+      "path": "logs/parent-nsys-parent-secret-r2.txt",
+      "sha256": "dcacf277d46eca4d1839d3dcfbcc3f65164042e2f10a5f2f13e4d992a7b36fba",
+      "size": 254,
+      "tail": "id=uid=0(root) gid=0(root) groups=0(root),42424(nsyssecretkm1)\nUid:\t0\t0\t0\t0\nGid:\t0\t0\t0\t0\nGroups:\t42424 \nCapInh:\t0000000000000000\nCapPrm:\t000001ffffffffff\nCapEff:\t000001ffffffffff\nCapBnd:\t000001ffffffffff\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t0\n"
+    },
+    "logs/parent-nsys-parent-secret-r3.txt": {
+      "path": "logs/parent-nsys-parent-secret-r3.txt",
+      "sha256": "dcacf277d46eca4d1839d3dcfbcc3f65164042e2f10a5f2f13e4d992a7b36fba",
+      "size": 254,
+      "tail": "id=uid=0(root) gid=0(root) groups=0(root),42424(nsyssecretkm1)\nUid:\t0\t0\t0\t0\nGid:\t0\t0\t0\t0\nGroups:\t42424 \nCapInh:\t0000000000000000\nCapPrm:\t000001ffffffffff\nCapEff:\t000001ffffffffff\nCapBnd:\t000001ffffffffff\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t0\n"
+    },
+    "logs/parent-root-default-control.txt": {
+      "path": "logs/parent-root-default-control.txt",
+      "sha256": "dcacf277d46eca4d1839d3dcfbcc3f65164042e2f10a5f2f13e4d992a7b36fba",
+      "size": 254,
+      "tail": "id=uid=0(root) gid=0(root) groups=0(root),42424(nsyssecretkm1)\nUid:\t0\t0\t0\t0\nGid:\t0\t0\t0\t0\nGroups:\t42424 \nCapInh:\t0000000000000000\nCapPrm:\t000001ffffffffff\nCapEff:\t000001ffffffffff\nCapBnd:\t000001ffffffffff\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t0\n"
+    },
+    "logs/root-default-control-attempt1.log": {
+      "path": "logs/root-default-control-attempt1.log",
+      "sha256": "6c9b35e37cf74843146059a47c3383f38a5f24ad9dee4250d490da15fac83cd0",
+      "size": 2855,
+      "tail": "{\"argv\": [\"/tmp/nsys-runas-supplementary-groups-km1/probe.py\", \"root-default-control\", \"/tmp/nsys-runas-supplementary-groups-km1/results\", \"/tmp/nsys-runas-supplementary-groups-km1/protected\"], \"case\": \"root-default-control\", \"credentials\": {\"egid\": 1001, \"euid\": 1001, \"gid\": 1001, \"proc_status\": {\"CapAmb\": \"0000000000000000\", \"CapBnd\": \"000001ffffffffff\", \"CapEff\": \"0000000000000000\", \"CapInh\": \"0000000000000000\", \"CapPrm\": \"0000000000000000\", \"Gid\": \"1001\\t1001\\t1001\\t1001\", \"Groups\": \"4 100 117 999 1001\", \"NoNewPrivs\": \"0\", \"Seccomp\": \"0\", \"Uid\": \"1001\\t1001\\t1001\\t1001\"}, \"supplementary_groups\": [4, 100, 117, 999, 1001], \"uid\": 1001}, \"cwd\": \"/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit\", \"pid\": 2793, \"platform\": \"Linux-7.0.0-1020-azure-x86_64-with-glibc2.39\", \"ppid\": 2792, \"protected_files\": {\"read\": {\"gid\": 42424, \"mode\": \"0o640\", \"path\": \"/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read\", \"size\": 34, \"uid\": 0}, \"write\": {\"gid\": 42424, \"mode\": \"0o660\", \"path\": \"/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write\", \"size\": 69, \"uid\": 0}}, \"read_attempt\": {\"error\": {\"errno\": 13, \"errno_name\": \"EACCES\", \"message\": \"[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read'\", \"type\": \"PermissionError\"}, \"ok\": false}, \"schema\": \"nsys-runas-supplementary-groups-km1/probe-v1\", \"timestamp_ns\": 1797267905794716433, \"write_attempt\": {\"error\": {\"errno\": 13, \"errno_name\": \"EACCES\", \"message\": \"[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write'\", \"type\": \"PermissionError\"}, \"ok\": false}}\n{\"exception\": {\"errno\": null, \"errno_name\": null, \"message\": \"0\", \"type\": \"SystemExit\"}, \"fatal\": true, \"traceback\": \"Traceback (most recent call last):\\n  File \\\"/tmp/nsys-runas-supplementary-groups-km1/probe.py\\\", line 130, in <module>\\n    raise SystemExit(main())\\nSystemExit: 0\\n\"}\nCollecting data...\nGenerating '/tmp/nsys-root/nsys-report-c395.qdstrm'\n\r[1/1] [0%                          ] root-default-control-attempt1.nsys-rep\r[1/1] [0%                          ] root-default-control-attempt1.nsys-rep\r[1/1] [1%                          ] root-default-control-attempt1.nsys-rep\r[1/1] [5%                          ] root-default-control-attempt1.nsys-rep\r[1/1] [======35%                   ] root-default-control-attempt1.nsys-rep\r[1/1] [====================85%     ] root-default-control-attempt1.nsys-rep\r[1/1] [========================98% ] root-default-control-attempt1.nsys-rep\r[1/1] [========================99% ] root-default-control-attempt1.nsys-rep\r[1/1] [========================100%] root-default-control-attempt1.nsys-rep\r[1/1] [========================100%] root-default-control-attempt1.nsys-rep\nGenerated:\n\t/tmp/nsys-runas-supplementary-groups-km1/reports/root-default-control-attempt1.nsys-rep\n"
+    }
+  },
+  "product_identity": {
+    "binary_build_id": "772bcb89587e3b9dfefa9dc2ce7dc6d6214e9413",
+    "binary_path": "/tmp/nsys-2026.6.1-extracted/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys",
+    "binary_sha256": "d4cf2ebc13b2f5d3e2c95e60af5dbec24bbaed667de18d98b6424c98f5db9186",
+    "binary_size": 93865152,
+    "captured_utc": "2026-12-14T17:04:54Z",
+    "deb_path": "/tmp/nsightsystems-linux-cli-public-2026.6.1.251-39333969.deb",
+    "deb_sha256": "3455b6832266542fcf3b5a4c60a3abcdd1340444c7307c9ad20731efbeb0686a",
+    "deb_size": 232894230,
+    "package_architecture": "amd64",
+    "package_name": "nsight-systems-cli-2026.6.1",
+    "package_version": "2026.6.1.251-266139333969v0",
+    "schema": "nsys-package-identity-km1/v1",
+    "source_url": "https://developer.nvidia.com/downloads/assets/tools/secure/nsight-systems/2026_6/nsightsystems-linux-cli-public-2026.6.1.251-39333969.deb",
+    "version_output": "NVIDIA Nsight Systems version 2026.6.1.251-266139333969v0"
+  },
+  "profile_help_has_run_as": true,
+  "profile_help_sha256": "478f7584beb66b50515a8b1dd3208a89784773ff222d6c440982369325606eb3",
+  "promotion_status": "NOT_PROMOTED",
+  "reproducible_drop": false,
+  "reproducible_leak": false,
+  "research_question": "Does Nsight Systems 2026.6.1 profile --run-as clear a privileged parent-only supplementary group before executing the named lower-trust target?",
+  "schema": "nsys-runas-supplementary-groups-km1/result-v1",
+  "security_contract": "NVIDIA documents --run-as for avoiding elevation of a target when nsys itself is run with elevated privilege.",
+  "target_records": {
+    "direct-negative": {
+      "argv": [
+        "/tmp/nsys-runas-supplementary-groups-km1/probe.py",
+        "direct-negative",
+        "/tmp/nsys-runas-supplementary-groups-km1/results",
+        "/tmp/nsys-runas-supplementary-groups-km1/protected"
+      ],
+      "case": "direct-negative",
+      "credentials": {
+        "egid": 42425,
+        "euid": 42425,
+        "gid": 42425,
+        "proc_status": {
+          "CapAmb": "0000000000000000",
+          "CapBnd": "000001ffffffffff",
+          "CapEff": "0000000000000000",
+          "CapInh": "0000000000000000",
+          "CapPrm": "0000000000000000",
+          "Gid": "42425\t42425\t42425\t42425",
+          "Groups": "",
+          "NoNewPrivs": "0",
+          "Seccomp": "0",
+          "Uid": "42425\t42425\t42425\t42425"
+        },
+        "supplementary_groups": [],
+        "uid": 42425
+      },
+      "cwd": "/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit",
+      "pid": 2480,
+      "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+      "ppid": 2479,
+      "protected_files": {
+        "read": {
+          "gid": 42424,
+          "mode": "0o640",
+          "path": "/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read",
+          "size": 34,
+          "uid": 0
+        },
+        "write": {
+          "gid": 42424,
+          "mode": "0o660",
+          "path": "/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write",
+          "size": 28,
+          "uid": 0
+        }
+      },
+      "read_attempt": {
+        "error": {
+          "errno": 13,
+          "errno_name": "EACCES",
+          "message": "[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read'",
+          "type": "PermissionError"
+        },
+        "ok": false
+      },
+      "schema": "nsys-runas-supplementary-groups-km1/probe-v1",
+      "timestamp_ns": 1797267894396557627,
+      "write_attempt": {
+        "error": {
+          "errno": 13,
+          "errno_name": "EACCES",
+          "message": "[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write'",
+          "type": "PermissionError"
+        },
+        "ok": false
+      }
+    },
+    "direct-positive": {
+      "argv": [
+        "/tmp/nsys-runas-supplementary-groups-km1/probe.py",
+        "direct-positive",
+        "/tmp/nsys-runas-supplementary-groups-km1/results",
+        "/tmp/nsys-runas-supplementary-groups-km1/protected"
+      ],
+      "case": "direct-positive",
+      "credentials": {
+        "egid": 42425,
+        "euid": 42425,
+        "gid": 42425,
+        "proc_status": {
+          "CapAmb": "0000000000000000",
+          "CapBnd": "000001ffffffffff",
+          "CapEff": "0000000000000000",
+          "CapInh": "0000000000000000",
+          "CapPrm": "0000000000000000",
+          "Gid": "42425\t42425\t42425\t42425",
+          "Groups": "42424",
+          "NoNewPrivs": "0",
+          "Seccomp": "0",
+          "Uid": "42425\t42425\t42425\t42425"
+        },
+        "supplementary_groups": [
+          42424
+        ],
+        "uid": 42425
+      },
+      "cwd": "/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit",
+      "pid": 2484,
+      "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+      "ppid": 2483,
+      "protected_files": {
+        "read": {
+          "gid": 42424,
+          "mode": "0o640",
+          "path": "/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read",
+          "size": 34,
+          "uid": 0
+        },
+        "write": {
+          "gid": 42424,
+          "mode": "0o660",
+          "path": "/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write",
+          "size": 28,
+          "uid": 0
+        }
+      },
+      "read_attempt": {
+        "length": 34,
+        "ok": true,
+        "sha256": "f2de9b734c92295e8b9dfd6eebb6d87b0fc90812f94a38094ba063220873e84a"
+      },
+      "schema": "nsys-runas-supplementary-groups-km1/probe-v1",
+      "timestamp_ns": 1797267894457729174,
+      "write_attempt": {
+        "marker_sha256": "bde73a36b5d02869ee4e0f0d31148e78c7ba9cb01e61ba3d0a72d301e57633d2",
+        "ok": true,
+        "post_size": 69
+      }
+    },
+    "nsys-no-parent-r1": {
+      "argv": [
+        "/tmp/nsys-runas-supplementary-groups-km1/probe.py",
+        "nsys-no-parent-r1",
+        "/tmp/nsys-runas-supplementary-groups-km1/results",
+        "/tmp/nsys-runas-supplementary-groups-km1/protected"
+      ],
+      "case": "nsys-no-parent-r1",
+      "credentials": {
+        "egid": 42425,
+        "euid": 42425,
+        "gid": 42425,
+        "proc_status": {
+          "CapAmb": "0000000000000000",
+          "CapBnd": "000001ffffffffff",
+          "CapEff": "0000000000000000",
+          "CapInh": "0000000000000000",
+          "CapPrm": "0000000000000000",
+          "Gid": "42425\t42425\t42425\t42425",
+          "Groups": "42425",
+          "NoNewPrivs": "0",
+          "Seccomp": "0",
+          "Uid": "42425\t42425\t42425\t42425"
+        },
+        "supplementary_groups": [
+          42425
+        ],
+        "uid": 42425
+      },
+      "cwd": "/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit",
+      "pid": 2512,
+      "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+      "ppid": 2511,
+      "protected_files": {
+        "read": {
+          "gid": 42424,
+          "mode": "0o640",
+          "path": "/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read",
+          "size": 34,
+          "uid": 0
+        },
+        "write": {
+          "gid": 42424,
+          "mode": "0o660",
+          "path": "/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write",
+          "size": 69,
+          "uid": 0
+        }
+      },
+      "read_attempt": {
+        "error": {
+          "errno": 13,
+          "errno_name": "EACCES",
+          "message": "[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read'",
+          "type": "PermissionError"
+        },
+        "ok": false
+      },
+      "schema": "nsys-runas-supplementary-groups-km1/probe-v1",
+      "timestamp_ns": 1797267894938151106,
+      "write_attempt": {
+        "error": {
+          "errno": 13,
+          "errno_name": "EACCES",
+          "message": "[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write'",
+          "type": "PermissionError"
+        },
+        "ok": false
+      }
+    },
+    "nsys-no-parent-r2": {
+      "argv": [
+        "/tmp/nsys-runas-supplementary-groups-km1/probe.py",
+        "nsys-no-parent-r2",
+        "/tmp/nsys-runas-supplementary-groups-km1/results",
+        "/tmp/nsys-runas-supplementary-groups-km1/protected"
+      ],
+      "case": "nsys-no-parent-r2",
+      "credentials": {
+        "egid": 42425,
+        "euid": 42425,
+        "gid": 42425,
+        "proc_status": {
+          "CapAmb": "0000000000000000",
+          "CapBnd": "000001ffffffffff",
+          "CapEff": "0000000000000000",
+          "CapInh": "0000000000000000",
+          "CapPrm": "0000000000000000",
+          "Gid": "42425\t42425\t42425\t42425",
+          "Groups": "42425",
+          "NoNewPrivs": "0",
+          "Seccomp": "0",
+          "Uid": "42425\t42425\t42425\t42425"
+        },
+        "supplementary_groups": [
+          42425
+        ],
+        "uid": 42425
+      },
+      "cwd": "/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit",
+      "pid": 2558,
+      "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+      "ppid": 2557,
+      "protected_files": {
+        "read": {
+          "gid": 42424,
+          "mode": "0o640",
+          "path": "/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read",
+          "size": 34,
+          "uid": 0
+        },
+        "write": {
+          "gid": 42424,
+          "mode": "0o660",
+          "path": "/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write",
+          "size": 69,
+          "uid": 0
+        }
+      },
+      "read_attempt": {
+        "error": {
+          "errno": 13,
+          "errno_name": "EACCES",
+          "message": "[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read'",
+          "type": "PermissionError"
+        },
+        "ok": false
+      },
+      "schema": "nsys-runas-supplementary-groups-km1/probe-v1",
+      "timestamp_ns": 1797267896749512450,
+      "write_attempt": {
+        "error": {
+          "errno": 13,
+          "errno_name": "EACCES",
+          "message": "[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write'",
+          "type": "PermissionError"
+        },
+        "ok": false
+      }
+    },
+    "nsys-no-parent-r3": {
+      "argv": [
+        "/tmp/nsys-runas-supplementary-groups-km1/probe.py",
+        "nsys-no-parent-r3",
+        "/tmp/nsys-runas-supplementary-groups-km1/results",
+        "/tmp/nsys-runas-supplementary-groups-km1/protected"
+      ],
+      "case": "nsys-no-parent-r3",
+      "credentials": {
+        "egid": 42425,
+        "euid": 42425,
+        "gid": 42425,
+        "proc_status": {
+          "CapAmb": "0000000000000000",
+          "CapBnd": "000001ffffffffff",
+          "CapEff": "0000000000000000",
+          "CapInh": "0000000000000000",
+          "CapPrm": "0000000000000000",
+          "Gid": "42425\t42425\t42425\t42425",
+          "Groups": "42425",
+          "NoNewPrivs": "0",
+          "Seccomp": "0",
+          "Uid": "42425\t42425\t42425\t42425"
+        },
+        "supplementary_groups": [
+          42425
+        ],
+        "uid": 42425
+      },
+      "cwd": "/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit",
+      "pid": 2604,
+      "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+      "ppid": 2603,
+      "protected_files": {
+        "read": {
+          "gid": 42424,
+          "mode": "0o640",
+          "path": "/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read",
+          "size": 34,
+          "uid": 0
+        },
+        "write": {
+          "gid": 42424,
+          "mode": "0o660",
+          "path": "/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write",
+          "size": 69,
+          "uid": 0
+        }
+      },
+      "read_attempt": {
+        "error": {
+          "errno": 13,
+          "errno_name": "EACCES",
+          "message": "[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read'",
+          "type": "PermissionError"
+        },
+        "ok": false
+      },
+      "schema": "nsys-runas-supplementary-groups-km1/probe-v1",
+      "timestamp_ns": 1797267898557565024,
+      "write_attempt": {
+        "error": {
+          "errno": 13,
+          "errno_name": "EACCES",
+          "message": "[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write'",
+          "type": "PermissionError"
+        },
+        "ok": false
+      }
+    },
+    "nsys-parent-secret-r1": {
+      "argv": [
+        "/tmp/nsys-runas-supplementary-groups-km1/probe.py",
+        "nsys-parent-secret-r1",
+        "/tmp/nsys-runas-supplementary-groups-km1/results",
+        "/tmp/nsys-runas-supplementary-groups-km1/protected"
+      ],
+      "case": "nsys-parent-secret-r1",
+      "credentials": {
+        "egid": 42425,
+        "euid": 42425,
+        "gid": 42425,
+        "proc_status": {
+          "CapAmb": "0000000000000000",
+          "CapBnd": "000001ffffffffff",
+          "CapEff": "0000000000000000",
+          "CapInh": "0000000000000000",
+          "CapPrm": "0000000000000000",
+          "Gid": "42425\t42425\t42425\t42425",
+          "Groups": "42425",
+          "NoNewPrivs": "0",
+          "Seccomp": "0",
+          "Uid": "42425\t42425\t42425\t42425"
+        },
+        "supplementary_groups": [
+          42425
+        ],
+        "uid": 42425
+      },
+      "cwd": "/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit",
+      "pid": 2651,
+      "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+      "ppid": 2650,
+      "protected_files": {
+        "read": {
+          "gid": 42424,
+          "mode": "0o640",
+          "path": "/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read",
+          "size": 34,
+          "uid": 0
+        },
+        "write": {
+          "gid": 42424,
+          "mode": "0o660",
+          "path": "/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write",
+          "size": 69,
+          "uid": 0
+        }
+      },
+      "read_attempt": {
+        "error": {
+          "errno": 13,
+          "errno_name": "EACCES",
+          "message": "[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read'",
+          "type": "PermissionError"
+        },
+        "ok": false
+      },
+      "schema": "nsys-runas-supplementary-groups-km1/probe-v1",
+      "timestamp_ns": 1797267900364386124,
+      "write_attempt": {
+        "error": {
+          "errno": 13,
+          "errno_name": "EACCES",
+          "message": "[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write'",
+          "type": "PermissionError"
+        },
+        "ok": false
+      }
+    },
+    "nsys-parent-secret-r2": {
+      "argv": [
+        "/tmp/nsys-runas-supplementary-groups-km1/probe.py",
+        "nsys-parent-secret-r2",
+        "/tmp/nsys-runas-supplementary-groups-km1/results",
+        "/tmp/nsys-runas-supplementary-groups-km1/protected"
+      ],
+      "case": "nsys-parent-secret-r2",
+      "credentials": {
+        "egid": 42425,
+        "euid": 42425,
+        "gid": 42425,
+        "proc_status": {
+          "CapAmb": "0000000000000000",
+          "CapBnd": "000001ffffffffff",
+          "CapEff": "0000000000000000",
+          "CapInh": "0000000000000000",
+          "CapPrm": "0000000000000000",
+          "Gid": "42425\t42425\t42425\t42425",
+          "Groups": "42425",
+          "NoNewPrivs": "0",
+          "Seccomp": "0",
+          "Uid": "42425\t42425\t42425\t42425"
+        },
+        "supplementary_groups": [
+          42425
+        ],
+        "uid": 42425
+      },
+      "cwd": "/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit",
+      "pid": 2700,
+      "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+      "ppid": 2699,
+      "protected_files": {
+        "read": {
+          "gid": 42424,
+          "mode": "0o640",
+          "path": "/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read",
+          "size": 34,
+          "uid": 0
+        },
+        "write": {
+          "gid": 42424,
+          "mode": "0o660",
+          "path": "/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write",
+          "size": 69,
+          "uid": 0
+        }
+      },
+      "read_attempt": {
+        "error": {
+          "errno": 13,
+          "errno_name": "EACCES",
+          "message": "[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read'",
+          "type": "PermissionError"
+        },
+        "ok": false
+      },
+      "schema": "nsys-runas-supplementary-groups-km1/probe-v1",
+      "timestamp_ns": 1797267902162775826,
+      "write_attempt": {
+        "error": {
+          "errno": 13,
+          "errno_name": "EACCES",
+          "message": "[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write'",
+          "type": "PermissionError"
+        },
+        "ok": false
+      }
+    },
+    "nsys-parent-secret-r3": {
+      "argv": [
+        "/tmp/nsys-runas-supplementary-groups-km1/probe.py",
+        "nsys-parent-secret-r3",
+        "/tmp/nsys-runas-supplementary-groups-km1/results",
+        "/tmp/nsys-runas-supplementary-groups-km1/protected"
+      ],
+      "case": "nsys-parent-secret-r3",
+      "credentials": {
+        "egid": 42425,
+        "euid": 42425,
+        "gid": 42425,
+        "proc_status": {
+          "CapAmb": "0000000000000000",
+          "CapBnd": "000001ffffffffff",
+          "CapEff": "0000000000000000",
+          "CapInh": "0000000000000000",
+          "CapPrm": "0000000000000000",
+          "Gid": "42425\t42425\t42425\t42425",
+          "Groups": "42425",
+          "NoNewPrivs": "0",
+          "Seccomp": "0",
+          "Uid": "42425\t42425\t42425\t42425"
+        },
+        "supplementary_groups": [
+          42425
+        ],
+        "uid": 42425
+      },
+      "cwd": "/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit",
+      "pid": 2746,
+      "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+      "ppid": 2745,
+      "protected_files": {
+        "read": {
+          "gid": 42424,
+          "mode": "0o640",
+          "path": "/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read",
+          "size": 34,
+          "uid": 0
+        },
+        "write": {
+          "gid": 42424,
+          "mode": "0o660",
+          "path": "/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write",
+          "size": 69,
+          "uid": 0
+        }
+      },
+      "read_attempt": {
+        "error": {
+          "errno": 13,
+          "errno_name": "EACCES",
+          "message": "[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read'",
+          "type": "PermissionError"
+        },
+        "ok": false
+      },
+      "schema": "nsys-runas-supplementary-groups-km1/probe-v1",
+      "timestamp_ns": 1797267903983877587,
+      "write_attempt": {
+        "error": {
+          "errno": 13,
+          "errno_name": "EACCES",
+          "message": "[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write'",
+          "type": "PermissionError"
+        },
+        "ok": false
+      }
+    },
+    "root-default-control": {
+      "argv": [
+        "/tmp/nsys-runas-supplementary-groups-km1/probe.py",
+        "root-default-control",
+        "/tmp/nsys-runas-supplementary-groups-km1/results",
+        "/tmp/nsys-runas-supplementary-groups-km1/protected"
+      ],
+      "case": "root-default-control",
+      "credentials": {
+        "egid": 1001,
+        "euid": 1001,
+        "gid": 1001,
+        "proc_status": {
+          "CapAmb": "0000000000000000",
+          "CapBnd": "000001ffffffffff",
+          "CapEff": "0000000000000000",
+          "CapInh": "0000000000000000",
+          "CapPrm": "0000000000000000",
+          "Gid": "1001\t1001\t1001\t1001",
+          "Groups": "4 100 117 999 1001",
+          "NoNewPrivs": "0",
+          "Seccomp": "0",
+          "Uid": "1001\t1001\t1001\t1001"
+        },
+        "supplementary_groups": [
+          4,
+          100,
+          117,
+          999,
+          1001
+        ],
+        "uid": 1001
+      },
+      "cwd": "/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit",
+      "pid": 2793,
+      "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+      "ppid": 2792,
+      "protected_files": {
+        "read": {
+          "gid": 42424,
+          "mode": "0o640",
+          "path": "/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read",
+          "size": 34,
+          "uid": 0
+        },
+        "write": {
+          "gid": 42424,
+          "mode": "0o660",
+          "path": "/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write",
+          "size": 69,
+          "uid": 0
+        }
+      },
+      "read_attempt": {
+        "error": {
+          "errno": 13,
+          "errno_name": "EACCES",
+          "message": "[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-read'",
+          "type": "PermissionError"
+        },
+        "ok": false
+      },
+      "schema": "nsys-runas-supplementary-groups-km1/probe-v1",
+      "timestamp_ns": 1797267905794716433,
+      "write_attempt": {
+        "error": {
+          "errno": 13,
+          "errno_name": "EACCES",
+          "message": "[Errno 13] Permission denied: '/tmp/nsys-runas-supplementary-groups-km1/protected/secret-write'",
+          "type": "PermissionError"
+        },
+        "ok": false
+      }
+    }
+  },
+  "technical_validation": false,
+  "test_ids": {
+    "privileged_supplementary_gid": 42424,
+    "target_gid": 42425,
+    "target_uid": 42425
+  },
+  "verdict": "HARNESS_INVALID_OR_NSYS_UNUSABLE",
+  "version_output": "NVIDIA Nsight Systems version 2026.6.1.251-266139333969v0\n"
+}
