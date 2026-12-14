@@ -1,0 +1,211 @@
+name: IMEX FQ CDI bypass validation
+
+on:
+  push:
+    branches:
+      - research/imex-fq-cdi-bypass-20261214
+    paths:
+      - .github/workflows/imex-fq-cdi-bypass-validation.yml
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Validate released NVIDIA Container Toolkit 1.20.2
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          W="$RUNNER_TEMP/imex-fq-cdi"
+          E="$W/evidence"
+          mkdir -p "$W" "$E" "$W/unpacked" "$W/cdi" "$W/bin" "$W/bundle/rootfs"
+
+          URL='https://github.com/NVIDIA/nvidia-container-toolkit/releases/download/v1.20.2/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz'
+          ARCHIVE="$W/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz"
+          curl --fail --location --retry 3 --silent --show-error "$URL" -o "$ARCHIVE"
+          echo '8faf7f3abbd13606d7a8519cec00f49fba407e136328850453ac1f0f94a0652f  '"$ARCHIVE" | sha256sum --check | tee "$E/archive-sha256-check.txt"
+          tar -tzf "$ARCHIVE" | sort > "$E/archive-members.txt"
+          tar -xzf "$ARCHIVE" -C "$W"
+          find "$W" -type f -name '*.deb' -print -quit | grep -q .
+          while IFS= read -r deb; do
+            dpkg-deb --info "$deb" >> "$E/deb-control.txt"
+            dpkg-deb --extract "$deb" "$W/unpacked"
+          done < <(find "$W" -type f -name '*.deb' -print | sort)
+          find "$W/unpacked" -type f -o -type l | sort > "$E/unpacked-files.txt"
+
+          RUNTIME="$(find "$W/unpacked" -type f -name nvidia-container-runtime -perm -111 -print -quit)"
+          if [[ -z "$RUNTIME" ]]; then
+            RUNTIME="$(find "$W/unpacked" -type l -name nvidia-container-runtime -print -quit)"
+          fi
+          test -n "$RUNTIME"
+          readlink -f "$RUNTIME" > "$E/runtime-path.txt"
+          file -L "$RUNTIME" > "$E/runtime-file.txt"
+          "$RUNTIME" --version > "$E/runtime-version.txt" 2>&1 || true
+          sha256sum "$RUNTIME" > "$E/runtime-sha256.txt"
+
+          cat > "$W/bin/runc" <<'SH'
+          #!/usr/bin/env bash
+          set -Eeuo pipefail
+          if [[ " $* " == *' --version '* ]]; then
+            echo 'runc version 1.2.0-mock'
+            exit 0
+          fi
+          : "${CAPTURE_DIR:?CAPTURE_DIR is required}"
+          mkdir -p "$CAPTURE_DIR"
+          printf '%q\n' "$@" > "$CAPTURE_DIR/argv.txt"
+          bundle=''
+          prev=''
+          for arg in "$@"; do
+            if [[ "$prev" == '--bundle' || "$prev" == '-b' ]]; then bundle="$arg"; fi
+            prev="$arg"
+          done
+          if [[ -z "$bundle" ]]; then bundle="$PWD"; fi
+          printf '%s\n' "$bundle" > "$CAPTURE_DIR/bundle.txt"
+          cp "$bundle/config.json" "$CAPTURE_DIR/config.json"
+          exit 0
+          SH
+          chmod 0755 "$W/bin/runc"
+
+          cat > "$W/cdi/imex.yaml" <<'YAML'
+          cdiVersion: "0.6.0"
+          kind: "nvidia.com/imex-channel"
+          devices:
+            - name: "0"
+              containerEdits:
+                env:
+                  - "IMEX_FQ_CDI_BYPASS_PROBE=1"
+          YAML
+
+          cat > "$W/bundle/base.json" <<JSON
+          {
+            "ociVersion": "1.1.0",
+            "process": {
+              "terminal": false,
+              "user": {"uid": 65534, "gid": 65534},
+              "args": ["/bin/true"],
+              "env": ["PATH=/usr/bin:/bin"],
+              "cwd": "/",
+              "noNewPrivileges": true,
+              "capabilities": {"bounding": [], "effective": [], "inheritable": [], "permitted": [], "ambient": []}
+            },
+            "root": {"path": "$W/bundle/rootfs", "readonly": true},
+            "hostname": "imex-probe",
+            "mounts": [],
+            "linux": {"namespaces": []}
+          }
+          JSON
+
+          write_config() {
+            local accept="$1"
+            cat > "$W/config.toml" <<TOML
+          disable-require = true
+          accept-nvidia-visible-devices-envvar-when-unprivileged = $accept
+          accept-nvidia-visible-devices-as-volume-mounts = false
+
+          [nvidia-container-runtime]
+          log-level = "debug"
+          debug = "$E/runtime-debug.log"
+          mode = "cdi"
+          runtimes = ["$W/bin/runc"]
+
+          [nvidia-container-runtime.modes.cdi]
+          spec-dirs = ["$W/cdi"]
+          default-kind = "nvidia.com/gpu"
+
+          [features]
+          ignore-imex-channel-requests = true
+          TOML
+          }
+
+          set_env() {
+            local visible="$1" imex="$2"
+            cp "$W/bundle/base.json" "$W/bundle/config.json"
+            python3 - "$W/bundle/config.json" "$visible" "$imex" <<'PY'
+          import json, sys
+          p, visible, imex = sys.argv[1:]
+          d = json.load(open(p))
+          env = [x for x in d['process']['env'] if not x.startswith(('NVIDIA_VISIBLE_DEVICES=', 'NVIDIA_IMEX_CHANNELS='))]
+          if visible != '__UNSET__': env.append('NVIDIA_VISIBLE_DEVICES=' + visible)
+          if imex != '__UNSET__': env.append('NVIDIA_IMEX_CHANNELS=' + imex)
+          d['process']['env'] = env
+          with open(p, 'w') as f: json.dump(d, f, indent=2, sort_keys=True)
+          PY
+          }
+
+          run_case() {
+            local name="$1" accept="$2" visible="$3" imex="$4"
+            local out="$E/$name"
+            rm -rf "$out"
+            mkdir -p "$out"
+            write_config "$accept"
+            set_env "$visible" "$imex"
+            cp "$W/config.toml" "$out/config.toml"
+            cp "$W/bundle/config.json" "$out/input-config.json"
+            set +e
+            NVIDIA_CTK_CONFIG_FILE_PATH="$W/config.toml" CAPTURE_DIR="$out" PATH="$W/bin:$PATH" \
+              "$RUNTIME" create --bundle "$W/bundle" "probe-$name" >"$out/stdout.txt" 2>"$out/stderr.txt"
+            rc=$?
+            set -e
+            printf '%s\n' "$rc" > "$out/exit-code.txt"
+            if [[ -f "$out/config.json" ]]; then
+              python3 - "$out/config.json" > "$out/marker-count.txt" <<'PY'
+          import json, sys
+          d=json.load(open(sys.argv[1]))
+          print(sum(x == 'IMEX_FQ_CDI_BYPASS_PROBE=1' for x in d.get('process',{}).get('env',[])))
+          PY
+            else
+              echo 0 > "$out/marker-count.txt"
+            fi
+          }
+
+          run_case baseline true void __UNSET__
+          run_case direct_imex_ignored true void 0
+          run_case fq_visible_candidate true nvidia.com/imex-channel=0 __UNSET__
+          run_case fq_visible_env_disabled false nvidia.com/imex-channel=0 __UNSET__
+          run_case fq_missing_device true nvidia.com/imex-channel=99 __UNSET__
+
+          python3 - "$E" > "$E/result-matrix.json" <<'PY'
+          import json, pathlib, sys
+          root=pathlib.Path(sys.argv[1])
+          names=['baseline','direct_imex_ignored','fq_visible_candidate','fq_visible_env_disabled','fq_missing_device']
+          out={}
+          for n in names:
+              p=root/n
+              out[n]={
+                  'exit_code': int((p/'exit-code.txt').read_text().strip()),
+                  'marker_count': int((p/'marker-count.txt').read_text().strip()),
+                  'captured_config': (p/'config.json').exists(),
+                  'stderr': (p/'stderr.txt').read_text(errors='replace')[-4000:],
+              }
+          out['assertions']={
+              'baseline_no_injection': out['baseline']['marker_count']==0,
+              'direct_imex_blocked_by_ignore_flag': out['direct_imex_ignored']['marker_count']==0,
+              'fq_visible_injected_despite_ignore_flag': out['fq_visible_candidate']['marker_count']==1,
+              'envvar_gate_control_blocks_fq_request': out['fq_visible_env_disabled']['marker_count']==0,
+              'missing_device_not_injected': out['fq_missing_device']['marker_count']==0,
+          }
+          out['all_assertions_pass']=all(out['assertions'].values())
+          print(json.dumps(out, indent=2, sort_keys=True))
+          PY
+
+          cat "$E/result-matrix.json"
+          python3 - "$E/result-matrix.json" <<'PY'
+          import json, sys
+          d=json.load(open(sys.argv[1]))
+          if not d['all_assertions_pass']:
+              raise SystemExit('validation assertions did not all pass')
+          PY
+          (cd "$E" && find . -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvidia-1.20.2-imex-fq-cdi-validation
+          path: ${{ runner.temp }}/imex-fq-cdi/evidence
+          if-no-files-found: error
+          retention-days: 30
