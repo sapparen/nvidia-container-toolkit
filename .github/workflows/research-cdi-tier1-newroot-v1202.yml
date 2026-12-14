@@ -31,6 +31,7 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
+          mkdir -p _research
           python3 security-research/cdi_newroot_inventory.py | tee _research/run-summary.json
           python3 -m py_compile security-research/cdi_newroot_inventory.py
           cat _research/summary.json
