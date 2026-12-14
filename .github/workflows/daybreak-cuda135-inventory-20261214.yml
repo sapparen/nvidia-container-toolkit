@@ -1,0 +1,158 @@
+name: Daybreak CUDA 13.5 runtime inventory
+
+on:
+  push:
+    branches:
+      - daybreak-cuda135-inventory-20261214-1848
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve official CUDA 13.5 runtime package graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          repo_base="https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64"
+          curl --fail --location --retry 3 --silent --show-error \
+            "$repo_base/Packages.gz" -o evidence/Packages.gz
+          sha256sum evidence/Packages.gz > evidence/SHA256SUMS
+
+          cat > /tmp/inventory.py <<'PY'
+          import gzip
+          import hashlib
+          import json
+          import re
+          import subprocess
+          from pathlib import Path
+
+          raw = gzip.decompress(Path('evidence/Packages.gz').read_bytes()).decode('utf-8', 'replace')
+
+          def parse_paragraph(block):
+              fields = {}
+              current = None
+              for line in block.splitlines():
+                  if not line:
+                      continue
+                  if line[:1].isspace() and current:
+                      fields[current] += '\n' + line[1:]
+                      continue
+                  if ': ' in line:
+                      current, value = line.split(': ', 1)
+                      fields[current] = value
+              return fields
+
+          records = [parse_paragraph(b) for b in raw.split('\n\n') if b.strip()]
+          records = [r for r in records if r.get('Package') and r.get('Version')]
+          by_name = {}
+
+          def newer(a, b):
+              return subprocess.run(['dpkg', '--compare-versions', a, 'gt', b]).returncode == 0
+
+          for rec in records:
+              old = by_name.get(rec['Package'])
+              if old is None or newer(rec['Version'], old['Version']):
+                  by_name[rec['Package']] = rec
+
+          root_name = 'cuda-libraries-13-5'
+          root = by_name.get(root_name)
+          if root is None:
+              raise SystemExit(f'{root_name} absent from NVIDIA package metadata')
+
+          dep_re = re.compile(r'^\s*([A-Za-z0-9][A-Za-z0-9+.-]*)(?::[A-Za-z0-9-]+)?')
+          def deps(field):
+              out = []
+              for group in (field or '').replace('\n', ' ').split(','):
+                  first = group.split('|', 1)[0]
+                  match = dep_re.match(first)
+                  if match:
+                      out.append(match.group(1))
+              return out
+
+          direct = deps(root.get('Depends'))
+          closure = []
+          queue = list(direct)
+          seen = set()
+          while queue:
+              name = queue.pop(0)
+              if name in seen:
+                  continue
+              seen.add(name)
+              rec = by_name.get(name)
+              if rec is None:
+                  closure.append({'Package': name, 'MissingFromRepo': True})
+                  continue
+              closure.append({
+                  key: rec.get(key)
+                  for key in ('Package', 'Version', 'Architecture', 'Filename', 'Size', 'SHA256', 'Depends', 'Description')
+              })
+              for child in deps(rec.get('Depends')):
+                  if child.startswith(('cuda-', 'libcu', 'libnv', 'nvidia-')) and child not in seen:
+                      queue.append(child)
+
+          result = {
+              'repository': 'NVIDIA CUDA Ubuntu 24.04 x86_64',
+              'packages_gz_sha256': hashlib.sha256(Path('evidence/Packages.gz').read_bytes()).hexdigest(),
+              'root': {key: root.get(key) for key in ('Package', 'Version', 'Architecture', 'Filename', 'Size', 'SHA256', 'Depends', 'Description')},
+              'direct_dependencies': direct,
+              'dependency_closure': closure,
+          }
+          Path('evidence/inventory.json').write_text(json.dumps(result, indent=2, sort_keys=True) + '\n')
+
+          with Path('evidence/inventory.tsv').open('w') as fp:
+              fp.write('relation\tpackage\tversion\tarchitecture\tsize\tsha256\tfilename\n')
+              direct_set = set(direct)
+              for item in closure:
+                  fp.write('\t'.join([
+                      'direct' if item.get('Package') in direct_set else 'transitive',
+                      str(item.get('Package', '')),
+                      str(item.get('Version', '')),
+                      str(item.get('Architecture', '')),
+                      str(item.get('Size', '')),
+                      str(item.get('SHA256', '')),
+                      str(item.get('Filename', '')),
+                  ]) + '\n')
+
+          Path('evidence/root-stanza.txt').write_text(
+              '\n'.join(f'{k}: {v}' for k, v in root.items()) + '\n'
+          )
+          print(json.dumps(result['root'], indent=2, sort_keys=True))
+          print('DIRECT_DEPENDENCIES=' + ','.join(direct))
+          PY
+
+          python3 /tmp/inventory.py | tee evidence/run.log
+
+          root_file=$(python3 - <<'PY'
+          import json
+          print(json.load(open('evidence/inventory.json'))['root']['Filename'])
+          PY
+          )
+          root_sha=$(python3 - <<'PY'
+          import json
+          print(json.load(open('evidence/inventory.json'))['root']['SHA256'])
+          PY
+          )
+          curl --fail --location --retry 3 --silent --show-error \
+            "$repo_base/$root_file" -o evidence/cuda-libraries-13-5.deb
+          printf '%s  %s\n' "$root_sha" evidence/cuda-libraries-13-5.deb | sha256sum --check -
+          dpkg-deb --info evidence/cuda-libraries-13-5.deb > evidence/root-deb-info.txt
+          dpkg-deb --contents evidence/cuda-libraries-13-5.deb > evidence/root-deb-contents.txt
+          sha256sum evidence/inventory.json evidence/inventory.tsv evidence/root-stanza.txt \
+            evidence/root-deb-info.txt evidence/root-deb-contents.txt evidence/run.log \
+            evidence/cuda-libraries-13-5.deb >> evidence/SHA256SUMS
+
+      - name: Upload evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: cuda135-runtime-library-inventory
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 7
