@@ -1,0 +1,330 @@
+name: Research libNVVM COMDAT and weak linkage
+
+on:
+  push:
+    branches:
+      - research/libnvvm-comdat-20261214-2205
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Acquire exact official libNVVM 13.5.79 package
+        shell: bash
+        run: |
+          set -euxo pipefail
+          evidence=/tmp/libnvvm-comdat-evidence
+          mkdir -p "$evidence"
+          repo='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64'
+          curl -fsSL "$repo/Packages.gz" -o /tmp/Packages.gz
+          python3 - <<'PY' > /tmp/libnvvm-package.tsv
+          import gzip
+
+          wanted_package = 'libnvvm-13-5'
+          wanted_version = '13.5.79-1'
+          text = gzip.open('/tmp/Packages.gz', 'rt', errors='replace').read()
+          matches = []
+          for block in text.split('\n\n'):
+              record = {}
+              for line in block.splitlines():
+                  if not line or line.startswith((' ', '\t')) or ':' not in line:
+                      continue
+                  key, value = line.split(':', 1)
+                  record[key] = value.strip()
+              if (record.get('Package') == wanted_package and
+                      record.get('Version') == wanted_version and
+                      record.get('Architecture') == 'amd64' and
+                      record.get('Filename')):
+                  matches.append(record)
+          if len(matches) != 1:
+              raise SystemExit(f'expected exactly one package, found {len(matches)}')
+          r = matches[0]
+          print(r['Package'], r['Version'], r['Architecture'], r['Filename'], sep='\t')
+          PY
+          cat /tmp/libnvvm-package.tsv | tee "$evidence/package-selection.tsv"
+          IFS=$'\t' read -r package version architecture filename < /tmp/libnvvm-package.tsv
+          curl -fsSL "$repo/$filename" -o /tmp/libnvvm.deb
+          sha256sum /tmp/libnvvm.deb | tee "$evidence/libnvvm.deb.sha256"
+          dpkg-deb -f /tmp/libnvvm.deb Package Version Architecture Depends \
+            | tee "$evidence/package-metadata.txt"
+          rm -rf /tmp/libnvvm-root
+          mkdir -p /tmp/libnvvm-root
+          dpkg-deb -x /tmp/libnvvm.deb /tmp/libnvvm-root
+          find /tmp/libnvvm-root -type f -o -type l \
+            | sort | tee "$evidence/package-files.txt"
+          lib="$(find /tmp/libnvvm-root -type f -name 'libnvvm.so.4' -print -quit)"
+          test -n "$lib"
+          printf '%s\n' "$lib" | tee "$evidence/library-path.txt"
+          sha256sum "$lib" | tee "$evidence/libnvvm.so.4.sha256"
+          file "$lib" | tee "$evidence/library-file.txt"
+          ldd "$lib" | tee "$evidence/library-ldd.txt"
+
+      - name: Run strong-versus-weak link matrix
+        shell: bash
+        run: |
+          set -euxo pipefail
+          evidence=/tmp/libnvvm-comdat-evidence
+          cat > "$evidence/test_libnvvm_linkage.py" <<'PY'
+          import ctypes
+          import hashlib
+          import json
+          import os
+          import pathlib
+          import sys
+
+          evidence = pathlib.Path('/tmp/libnvvm-comdat-evidence')
+          lib_path = pathlib.Path((evidence / 'library-path.txt').read_text().strip())
+          lib = ctypes.CDLL(str(lib_path), mode=ctypes.RTLD_LOCAL)
+
+          Program = ctypes.c_void_p
+          c_size_p = ctypes.POINTER(ctypes.c_size_t)
+          c_char_pp = ctypes.POINTER(ctypes.c_char_p)
+
+          lib.nvvmCreateProgram.argtypes = [ctypes.POINTER(Program)]
+          lib.nvvmCreateProgram.restype = ctypes.c_int
+          lib.nvvmDestroyProgram.argtypes = [ctypes.POINTER(Program)]
+          lib.nvvmDestroyProgram.restype = ctypes.c_int
+          lib.nvvmAddModuleToProgram.argtypes = [Program, ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p]
+          lib.nvvmAddModuleToProgram.restype = ctypes.c_int
+          lib.nvvmVerifyProgram.argtypes = [Program, ctypes.c_int, c_char_pp]
+          lib.nvvmVerifyProgram.restype = ctypes.c_int
+          lib.nvvmCompileProgram.argtypes = [Program, ctypes.c_int, c_char_pp]
+          lib.nvvmCompileProgram.restype = ctypes.c_int
+          lib.nvvmGetCompiledResultSize.argtypes = [Program, c_size_p]
+          lib.nvvmGetCompiledResultSize.restype = ctypes.c_int
+          lib.nvvmGetCompiledResult.argtypes = [Program, ctypes.c_char_p]
+          lib.nvvmGetCompiledResult.restype = ctypes.c_int
+          lib.nvvmGetProgramLogSize.argtypes = [Program, c_size_p]
+          lib.nvvmGetProgramLogSize.restype = ctypes.c_int
+          lib.nvvmGetProgramLog.argtypes = [Program, ctypes.c_char_p]
+          lib.nvvmGetProgramLog.restype = ctypes.c_int
+
+          TR_VALUE = 286331153
+          AT_VALUE = 572662306
+          HEADER = '''target datalayout = "e-p:64:64-i64:64-i128:128-v16:16-v32:32-n16:32:64"
+          target triple = "nvptx64-nvidia-cuda"
+          '''
+          VERSION = '''!nvvmir.version = !{!99}
+          !99 = !{i32 2, i32 0, i32 3, i32 2}
+          '''
+
+          def trusted(linkage=''):
+              linkage_text = (linkage + ' ') if linkage else ''
+              return (HEADER + f'''
+          define {linkage_text}i32 @protected_helper() #0 {{
+          entry:
+            ret i32 {TR_VALUE}
+          }}
+
+          define void @protected_kernel(i32* %out) {{
+          entry:
+            %value = call i32 @protected_helper()
+            store i32 %value, i32* %out, align 4
+            ret void
+          }}
+
+          attributes #0 = {{ noinline nounwind }}
+          !nvvm.annotations = !{{!0}}
+          !0 = !{{void (i32*)* @protected_kernel, !"kernel", i32 1}}
+          ''' + VERSION)
+
+          def attacker(linkage='', comdat=False):
+              linkage_text = (linkage + ' ') if linkage else ''
+              comdat_decl = '$protected_helper = comdat any\n' if comdat else ''
+              comdat_use = ' comdat($protected_helper)' if comdat else ''
+              return (HEADER + f'''
+          {comdat_decl}define {linkage_text}i32 @protected_helper(){comdat_use} #0 {{
+          entry:
+            ret i32 {AT_VALUE}
+          }}
+
+          attributes #0 = {{ noinline nounwind }}
+          ''' + VERSION)
+
+          MODULES = {
+              'trusted_strong': trusted(''),
+              'trusted_weak_odr': trusted('weak_odr'),
+              'attacker_strong': attacker(''),
+              'attacker_weak_odr': attacker('weak_odr'),
+              'attacker_linkonce_odr': attacker('linkonce_odr'),
+              'attacker_weak_odr_comdat': attacker('weak_odr', True),
+              'attacker_linkonce_odr_comdat': attacker('linkonce_odr', True),
+          }
+          for name, text in MODULES.items():
+              (evidence / f'{name}.ll').write_text(text)
+
+          def options_array(options):
+              encoded = [o.encode() for o in options]
+              return encoded, (ctypes.c_char_p * len(encoded))(*encoded)
+
+          def program_log(program):
+              size = ctypes.c_size_t()
+              size_rc = lib.nvvmGetProgramLogSize(program, ctypes.byref(size))
+              if size_rc != 0 or size.value == 0:
+                  return {'size_rc': size_rc, 'get_rc': None, 'text': ''}
+              buf = ctypes.create_string_buffer(size.value)
+              get_rc = lib.nvvmGetProgramLog(program, buf)
+              return {
+                  'size_rc': size_rc,
+                  'get_rc': get_rc,
+                  'text': bytes(buf.raw).rstrip(b'\0').decode('utf-8', 'replace'),
+              }
+
+          def classify_ptx(text):
+              trusted_hits = [line for line in text.splitlines()
+                              if str(TR_VALUE) in line or '0x11111111' in line.lower()]
+              attacker_hits = [line for line in text.splitlines()
+                               if str(AT_VALUE) in line or '0x22222222' in line.lower()]
+              if trusted_hits and not attacker_hits:
+                  selected = 'trusted'
+              elif attacker_hits and not trusted_hits:
+                  selected = 'attacker'
+              elif trusted_hits and attacker_hits:
+                  selected = 'both'
+              else:
+                  selected = 'unknown'
+              return selected, trusted_hits, attacker_hits
+
+          def run_case(case, module_names, options, backend, repetition):
+              program = Program()
+              create_rc = lib.nvvmCreateProgram(ctypes.byref(program))
+              result = {
+                  'case': case,
+                  'backend': backend,
+                  'repetition': repetition,
+                  'modules': module_names,
+                  'options': options,
+                  'create_rc': create_rc,
+                  'add_rcs': [],
+              }
+              if create_rc != 0:
+                  return result
+              try:
+                  for index, module_name in enumerate(module_names):
+                      data = MODULES[module_name].encode()
+                      rc = lib.nvvmAddModuleToProgram(
+                          program, data, len(data), f'{index}-{module_name}.ll'.encode())
+                      result['add_rcs'].append(rc)
+                      if rc != 0:
+                          break
+                  encoded, option_array = options_array(options)
+                  if all(rc == 0 for rc in result['add_rcs']) and len(result['add_rcs']) == len(module_names):
+                      result['verify_rc'] = lib.nvvmVerifyProgram(program, len(options), option_array)
+                      result['log_after_verify'] = program_log(program)
+                      if result['verify_rc'] == 0:
+                          result['compile_rc'] = lib.nvvmCompileProgram(program, len(options), option_array)
+                          result['log_after_compile'] = program_log(program)
+                          if result['compile_rc'] == 0:
+                              size = ctypes.c_size_t()
+                              result['size_rc'] = lib.nvvmGetCompiledResultSize(program, ctypes.byref(size))
+                              result['compiled_size'] = size.value
+                              if result['size_rc'] == 0 and size.value:
+                                  buf = ctypes.create_string_buffer(size.value)
+                                  result['get_rc'] = lib.nvvmGetCompiledResult(program, buf)
+                                  if result['get_rc'] == 0:
+                                      ptx_bytes = bytes(buf.raw).rstrip(b'\0')
+                                      ptx = ptx_bytes.decode('utf-8', 'replace')
+                                      safe = f'{backend}__{case}__r{repetition}'
+                                      (evidence / f'{safe}.ptx').write_bytes(ptx_bytes)
+                                      result['ptx_sha256'] = hashlib.sha256(ptx_bytes).hexdigest()
+                                      selected, trusted_hits, attacker_hits = classify_ptx(ptx)
+                                      result['selected'] = selected
+                                      result['trusted_value_lines'] = trusted_hits
+                                      result['attacker_value_lines'] = attacker_hits
+                  result['final_log'] = program_log(program)
+              finally:
+                  result['destroy_rc'] = lib.nvvmDestroyProgram(ctypes.byref(program))
+              return result
+
+          cases = {
+              'baseline_trusted_only': (['trusted_strong'], 'trusted'),
+              'trusted_strong_then_attacker_weak': (['trusted_strong', 'attacker_weak_odr'], 'trusted'),
+              'attacker_weak_then_trusted_strong': (['attacker_weak_odr', 'trusted_strong'], 'trusted'),
+              'trusted_strong_then_attacker_linkonce': (['trusted_strong', 'attacker_linkonce_odr'], 'trusted'),
+              'attacker_linkonce_then_trusted_strong': (['attacker_linkonce_odr', 'trusted_strong'], 'trusted'),
+              'trusted_strong_then_attacker_weak_comdat': (['trusted_strong', 'attacker_weak_odr_comdat'], 'trusted'),
+              'attacker_weak_comdat_then_trusted_strong': (['attacker_weak_odr_comdat', 'trusted_strong'], 'trusted'),
+              'trusted_strong_then_attacker_linkonce_comdat': (['trusted_strong', 'attacker_linkonce_odr_comdat'], 'trusted'),
+              'attacker_linkonce_comdat_then_trusted_strong': (['attacker_linkonce_odr_comdat', 'trusted_strong'], 'trusted'),
+              'trusted_weak_then_attacker_strong_control': (['trusted_weak_odr', 'attacker_strong'], 'attacker'),
+              'attacker_strong_then_trusted_weak_control': (['attacker_strong', 'trusted_weak_odr'], 'attacker'),
+              'trusted_strong_then_attacker_strong_negative': (['trusted_strong', 'attacker_strong'], 'reject'),
+              'attacker_strong_then_trusted_strong_negative': (['attacker_strong', 'trusted_strong'], 'reject'),
+          }
+          backends = {
+              'legacy': ['-arch=compute_80', '-opt=0'],
+              'latest': ['-arch=compute_80', '-opt=0', '-nvvm-latest'],
+          }
+
+          results = []
+          with (evidence / 'results.jsonl').open('w') as output:
+              for backend, options in backends.items():
+                  for case, (module_names, expected) in cases.items():
+                      for repetition in (1, 2):
+                          result = run_case(case, module_names, options, backend, repetition)
+                          result['expected'] = expected
+                          results.append(result)
+                          output.write(json.dumps(result, sort_keys=True) + '\n')
+                          output.flush()
+
+          def compiled(r):
+              return (r.get('verify_rc') == 0 and r.get('compile_rc') == 0 and
+                      r.get('size_rc') == 0 and r.get('get_rc') == 0)
+
+          anomalies = []
+          for r in results:
+              expected = r['expected']
+              if expected == 'reject':
+                  if compiled(r):
+                      anomalies.append({'reason': 'duplicate-strong-accepted', **r})
+              elif not compiled(r):
+                  anomalies.append({'reason': 'expected-valid-case-rejected', **r})
+              elif r.get('selected') != expected:
+                  anomalies.append({'reason': 'unexpected-symbol-selection', **r})
+
+          groups = {}
+          for r in results:
+              key = (r['backend'], r['case'])
+              groups.setdefault(key, []).append(r)
+          for key, group in groups.items():
+              hashes = {r.get('ptx_sha256') for r in group if r.get('ptx_sha256')}
+              selections = {r.get('selected') for r in group if r.get('selected')}
+              if len(hashes) > 1 or len(selections) > 1:
+                  anomalies.append({
+                      'reason': 'repeat-divergence',
+                      'backend': key[0],
+                      'case': key[1],
+                      'hashes': sorted(hashes),
+                      'selections': sorted(selections),
+                  })
+
+          summary = {
+              'package': 'libnvvm-13-5 13.5.79-1 amd64',
+              'library_path': str(lib_path),
+              'library_sha256': hashlib.sha256(lib_path.read_bytes()).hexdigest(),
+              'observations': len(results),
+              'compiled_successfully': sum(compiled(r) for r in results),
+              'rejected_or_failed': sum(not compiled(r) for r in results),
+              'anomaly_count': len(anomalies),
+              'security_candidate': bool(anomalies),
+              'anomalies': anomalies,
+          }
+          (evidence / 'summary.json').write_text(json.dumps(summary, indent=2, sort_keys=True))
+          print(json.dumps(summary, indent=2, sort_keys=True))
+          PY
+          python3 "$evidence/test_libnvvm_linkage.py" | tee "$evidence/runner-output.txt"
+          sha256sum "$evidence"/* | sort | tee "$evidence/SHA256SUMS.external.txt"
+
+      - name: Upload bounded research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-13.5.79-comdat-weak-linkage-evidence
+          path: /tmp/libnvvm-comdat-evidence
+          if-no-files-found: error
+          retention-days: 7
