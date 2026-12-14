@@ -1,0 +1,264 @@
+name: Research update-ldcache PT_INTERP v1.20.2
+
+on:
+  push:
+    branches:
+      - research/ldcache-ptinterp-v1202-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_URL: https://github.com/NVIDIA/nvidia-container-toolkit/releases/download/v1.20.2/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz
+  RELEASE_SHA256: 8faf7f3abbd13606d7a8519cec00f49fba407e136328850453ac1f0f94a0652f
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Validate official release binary and interpreter boundary
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          WORK="$GITHUB_WORKSPACE/.research-ldcache-ptinterp-v1202"
+          EVID="$WORK/evidence"
+          PKG="$WORK/package"
+          EXTRACT="$WORK/extracted"
+          BUNDLE="$WORK/bundle"
+          ROOTFS="$BUNDLE/rootfs"
+          rm -rf "$WORK"
+          mkdir -p "$EVID" "$PKG" "$EXTRACT" "$ROOTFS"/{etc/ld.so.conf.d,evil,evidence,mntprobe}
+          printf '12.0\n' > "$ROOTFS/etc/debian_version"
+
+          {
+            echo "utc=$(date -u +%FT%TZ)"
+            echo "runner_os=$RUNNER_OS"
+            echo "runner_arch=$RUNNER_ARCH"
+            uname -a
+          } | tee "$EVID/environment.txt"
+
+          curl --fail --location --retry 3 --output "$PKG/release.tar.gz" "$RELEASE_URL"
+          echo "$RELEASE_SHA256  $PKG/release.tar.gz" | sha256sum --check | tee "$EVID/release-checksum.txt"
+          tar -tzf "$PKG/release.tar.gz" | sort > "$EVID/release-tar-list.txt"
+          tar -xzf "$PKG/release.tar.gz" -C "$PKG"
+          mapfile -t DEBS < <(find "$PKG" -type f -name '*.deb' | sort)
+          printf '%s\n' "${DEBS[@]}" > "$EVID/deb-list.txt"
+          for deb in "${DEBS[@]}"; do
+            dpkg-deb -x "$deb" "$EXTRACT"
+          done
+          HOOK=$(find "$EXTRACT" -type f -name nvidia-cdi-hook -perm -111 | head -n1)
+          test -n "$HOOK"
+          {
+            echo "hook=$HOOK"
+            sha256sum "$HOOK"
+            file "$HOOK"
+            "$HOOK" --version || true
+          } | tee "$EVID/hook-identity.txt"
+
+          cat > "$WORK/interpreter.S" <<'ASM'
+          .section .rodata
+          marker_path: .asciz "/evidence/ptinterp-executed"
+          mount_marker_path: .asciz "/evidence/cap-sys-admin-mount-succeeded"
+          mount_target: .asciz "/mntprobe"
+          tmpfs_name: .asciz "tmpfs"
+          mount_data: .asciz "size=4096"
+          marker_text: .ascii "NVIDIA_CONTAINER_TOOLKIT_V1.20.2_PT_INTERP_EXECUTED\n"
+          .set marker_len, . - marker_text
+          mount_text: .ascii "MOUNT_TMPFS_SUCCEEDED_WITH_INHERITED_PRIVILEGE\n"
+          .set mount_len, . - mount_text
+
+          .section .text
+          .global _start
+          _start:
+              mov $257, %rax
+              mov $-100, %rdi
+              lea marker_path(%rip), %rsi
+              mov $577, %rdx
+              mov $04755, %r10
+              syscall
+              test %rax, %rax
+              js 1f
+              mov %rax, %r12
+              mov $1, %rax
+              mov %r12, %rdi
+              lea marker_text(%rip), %rsi
+              mov $marker_len, %rdx
+              syscall
+              mov $93, %rax
+              mov %r12, %rdi
+              xor %rsi, %rsi
+              xor %rdx, %rdx
+              syscall
+              mov $91, %rax
+              mov %r12, %rdi
+              mov $04755, %rsi
+              syscall
+              mov $3, %rax
+              mov %r12, %rdi
+              syscall
+          1:
+              mov $165, %rax
+              lea tmpfs_name(%rip), %rdi
+              lea mount_target(%rip), %rsi
+              lea tmpfs_name(%rip), %rdx
+              xor %r10, %r10
+              lea mount_data(%rip), %r8
+              syscall
+              test %rax, %rax
+              js 2f
+              mov $257, %rax
+              mov $-100, %rdi
+              lea mount_marker_path(%rip), %rsi
+              mov $577, %rdx
+              mov $0644, %r10
+              syscall
+              test %rax, %rax
+              js 2f
+              mov %rax, %r12
+              mov $1, %rax
+              mov %r12, %rdi
+              lea mount_text(%rip), %rsi
+              mov $mount_len, %rdx
+              syscall
+              mov $3, %rax
+              mov %r12, %rdi
+              syscall
+          2:
+              mov $60, %rax
+              xor %rdi, %rdi
+              syscall
+          ASM
+
+          as --64 "$WORK/interpreter.S" -o "$WORK/interpreter.o"
+          ld -shared -z noexecstack -e _start -o "$ROOTFS/evil/interp" "$WORK/interpreter.o"
+          cat > "$WORK/dynamic-target.c" <<'C'
+          int main(void) { return 0; }
+          C
+          gcc -O2 -o "$WORK/dynamic-target" "$WORK/dynamic-target.c" -Wl,--dynamic-linker=/evil/interp
+          {
+            file "$WORK/dynamic-target" "$ROOTFS/evil/interp"
+            readelf -l "$WORK/dynamic-target" | grep -A1 -F 'Requesting program interpreter'
+            readelf -h "$ROOTFS/evil/interp" | grep -E 'Type:|Entry point'
+            sha256sum "$WORK/dynamic-target" "$ROOTFS/evil/interp"
+          } | tee "$EVID/elf-identities.txt"
+
+          cat > "$BUNDLE/config.json" <<JSON
+          {
+            "ociVersion": "1.0.2",
+            "root": {"path": "rootfs", "readonly": false},
+            "process": {
+              "terminal": false,
+              "user": {"uid": 65534, "gid": 65534},
+              "args": ["/bin/true"],
+              "cwd": "/",
+              "noNewPrivileges": true
+            }
+          }
+          JSON
+          cat > "$WORK/state.json" <<JSON
+          {
+            "ociVersion": "1.0.2",
+            "id": "nct-v1202-ptinterp-control",
+            "status": "creating",
+            "pid": 0,
+            "bundle": "$BUNDLE",
+            "root": "$ROOTFS",
+            "annotations": {}
+          }
+          JSON
+
+          sudo mount --bind "$ROOTFS" "$ROOTFS"
+          cleanup() { sudo umount -l "$ROOTFS" 2>/dev/null || true; }
+          trap cleanup EXIT
+
+          set +e
+          sudo "$HOOK" update-ldcache \
+            --ldconfig-path "$WORK/dynamic-target" \
+            --container-spec "$WORK/state.json" \
+            >"$EVID/hook-stdout.txt" 2>"$EVID/hook-stderr.txt"
+          HOOK_RC=$?
+          set -e
+          echo "$HOOK_RC" | tee "$EVID/hook-rc.txt"
+
+          {
+            echo "hook_rc=$HOOK_RC"
+            if [[ -f "$ROOTFS/evidence/ptinterp-executed" ]]; then
+              echo "ptinterp_marker=present"
+              stat -c 'ptinterp_stat=%u:%g:%a:%s:%n' "$ROOTFS/evidence/ptinterp-executed"
+              sha256sum "$ROOTFS/evidence/ptinterp-executed"
+              cat "$ROOTFS/evidence/ptinterp-executed"
+            else
+              echo "ptinterp_marker=absent"
+            fi
+            if [[ -f "$ROOTFS/evidence/cap-sys-admin-mount-succeeded" ]]; then
+              echo "cap_sys_admin_mount_marker=present"
+              stat -c 'mount_marker_stat=%u:%g:%a:%s:%n' "$ROOTFS/evidence/cap-sys-admin-mount-succeeded"
+              cat "$ROOTFS/evidence/cap-sys-admin-mount-succeeded"
+            else
+              echo "cap_sys_admin_mount_marker=absent"
+            fi
+          } | tee "$EVID/result-summary.txt"
+
+          # Negative control: the runner's default ldconfig should be static/static-PIE
+          # and therefore must not consult any container PT_INTERP path.
+          {
+            HOST_LDCONFIG=$(command -v ldconfig)
+            echo "host_ldconfig=$HOST_LDCONFIG"
+            file "$HOST_LDCONFIG"
+            readelf -l "$HOST_LDCONFIG" | grep -A1 -E 'INTERP|Requesting program interpreter' || true
+          } | tee "$EVID/static-default-control.txt"
+
+          # Released/default-platform realism matrix. Failure to pull one image is recorded,
+          # not silently treated as evidence.
+          mkdir -p "$WORK/matrix"
+          printf 'image\tstatus\tpath\tfile\tinterp\tsha256\n' > "$EVID/ldconfig-platform-matrix.tsv"
+          images=(
+            ubuntu:24.04
+            debian:12
+            fedora:42
+            rockylinux:9
+            amazonlinux:2023
+            mcr.microsoft.com/azurelinux/base/core:3.0
+          )
+          for image in "${images[@]}"; do
+            safe=$(echo "$image" | tr '/:' '__')
+            if ! docker pull --quiet "$image" >"$WORK/matrix/${safe}.pull" 2>&1; then
+              printf '%s\tpull_failed\t-\t-\t-\t-\n' "$image" >> "$EVID/ldconfig-platform-matrix.tsv"
+              continue
+            fi
+            cid=$(docker create "$image")
+            copied=''
+            for p in /sbin/ldconfig /usr/sbin/ldconfig; do
+              if docker cp -L "$cid:$p" "$WORK/matrix/${safe}.ldconfig" >/dev/null 2>&1; then
+                copied="$p"
+                break
+              fi
+            done
+            docker rm "$cid" >/dev/null
+            if [[ -z "$copied" ]]; then
+              printf '%s\tmissing\t-\t-\t-\t-\n' "$image" >> "$EVID/ldconfig-platform-matrix.tsv"
+              continue
+            fi
+            f=$(file -b "$WORK/matrix/${safe}.ldconfig" | tr '\t\n' '  ')
+            interp=$(readelf -l "$WORK/matrix/${safe}.ldconfig" 2>/dev/null | sed -n 's/.*Requesting program interpreter: \(.*\)]/\1/p' | head -n1)
+            [[ -n "$interp" ]] || interp='NONE'
+            digest=$(sha256sum "$WORK/matrix/${safe}.ldconfig" | awk '{print $1}')
+            printf '%s\tok\t%s\t%s\t%s\t%s\n' "$image" "$copied" "$f" "$interp" "$digest" >> "$EVID/ldconfig-platform-matrix.tsv"
+          done
+          cat "$EVID/ldconfig-platform-matrix.tsv"
+
+          sha256sum "$EVID"/* | sort | tee "$EVID/SHA256SUMS.txt"
+
+          # The workflow records the outcome rather than forcing a security conclusion.
+          # A report is warranted only if later scope, default-path, and duplicate gates pass.
+          test -s "$EVID/result-summary.txt"
+
+      - name: Upload validation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: nct-v1.20.2-ldcache-ptinterp-evidence
+          path: .research-ldcache-ptinterp-v1202/evidence
+          if-no-files-found: error
+          retention-days: 30
