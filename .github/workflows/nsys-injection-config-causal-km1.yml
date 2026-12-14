@@ -44,7 +44,7 @@ jobs:
           sudo -n useradd --create-home --shell /bin/bash nsysattacker 2>/dev/null || true
           rm -rf "$RAW" "$EVIDENCE" "$EXTRACT"
           mkdir -p "$RAW" "$EVIDENCE" "$EXTRACT"
-          chmod 1777 /tmp
+          stat -c 'tmp_mode=%a tmp_uid=%u tmp_gid=%g tmp_type=%F' /tmp > "$EVIDENCE/tmp-directory.txt"
           printf 'fs.protected_symlinks=%s\n' "$(sysctl -n fs.protected_symlinks 2>/dev/null || echo unknown)" > "$EVIDENCE/kernel-controls.txt"
           printf 'fs.protected_regular=%s\n' "$(sysctl -n fs.protected_regular 2>/dev/null || echo unknown)" >> "$EVIDENCE/kernel-controls.txt"
 
@@ -105,6 +105,7 @@ jobs:
 
           : > "$EVIDENCE/sample-return-codes.tsv"
           : > "$EVIDENCE/relevant-syscalls.txt"
+          : > "$EVIDENCE/target-selected-env.tsv"
           for i in $(seq -w 1 24); do
             set +e
             sudo -n env LD_LIBRARY_PATH="$TARGET_DIR" KM1_RUN_ID="$i" \
@@ -124,10 +125,13 @@ jobs:
             sudo -n rm -f "/tmp/km1-sample-$i"* "/tmp/km1-target-env-$i.txt"
             rm -f "$RAW"/sample-$i.*
           done
-          grep -oE '/tmp/injection_config_[0-9a-f]{8}' "$EVIDENCE/relevant-syscalls.txt" \
-            | sort -u > "$EVIDENCE/observed-paths.txt" || true
-          sed -n 's#^/tmp/injection_config_\([0-9a-f]\{8\}\)$#\1#p' "$EVIDENCE/observed-paths.txt" \
-            > "$EVIDENCE/observed-suffixes.txt"
+          grep -E '/tmp/injection_config_[0-9a-f]{8}.*O_WRONLY\|O_CREAT\|O_TRUNC' "$EVIDENCE/relevant-syscalls.txt" \
+            > "$EVIDENCE/writer-open-lines.txt" || true
+          grep -oE '/tmp/injection_config_[0-9a-f]{8}' "$EVIDENCE/writer-open-lines.txt" \
+            > "$EVIDENCE/observed-path-observations.txt" || true
+          sort -u "$EVIDENCE/observed-path-observations.txt" > "$EVIDENCE/observed-paths.txt"
+          sed -n 's#^/tmp/injection_config_\([0-9a-f]\{8\}\)$#\1#p' "$EVIDENCE/observed-path-observations.txt" \
+            > "$EVIDENCE/observed-suffix-observations.txt"
 
       - name: Test operator environment and safe symlink sink
         shell: bash
@@ -177,21 +181,24 @@ jobs:
           set -euo pipefail
           export EVIDENCE
           python3 - <<'PY'
-          import json, os, pathlib, re, statistics, time
+          import json, os, pathlib, re, time
           root = pathlib.Path(os.environ['EVIDENCE'])
-          suffixes = [x.strip() for x in (root/'observed-suffixes.txt').read_text().splitlines() if re.fullmatch(r'[0-9a-f]{8}', x.strip())]
+          suffixes = [x.strip() for x in (root/'observed-suffix-observations.txt').read_text().splitlines() if re.fullmatch(r'[0-9a-f]{8}', x.strip())]
           vals = [int(x, 16) for x in suffixes]
-          env_text = (root/'target-selected-env.tsv').read_text(errors='replace') if (root/'target-selected-env.tsv').exists() else ''
+          syscalls = (root/'relevant-syscalls.txt').read_text(errors='replace')
+          env_text = (root/'target-selected-env.tsv').read_text(errors='replace')
           forced_env = (root/'forced-target-selected-env.txt').read_text(errors='replace') if (root/'forced-target-selected-env.txt').exists() else ''
           forced_syscalls = (root/'forced-relevant-syscalls.txt').read_text(errors='replace') if (root/'forced-relevant-syscalls.txt').exists() else ''
           forced_result = (root/'forced-path-result.txt').read_text(errors='replace')
           marker_changed = 'marker_changed=true' in forced_result
-          forced_path_honored = '/tmp/injection_config_feedface' in forced_syscalls or 'QUADD_INJECTION_CONFIG=/tmp/injection_config_feedface' in forced_env
+          forced_writer_path_honored = '/tmp/injection_config_feedface' in forced_syscalls
+          forced_env_reached_target = 'QUADD_INJECTION_CONFIG=/tmp/injection_config_feedface' in forced_env
           generated_env_paths = sorted(set(re.findall(r'QUADD_INJECTION_CONFIG=(/tmp/injection_config_[0-9a-f]{8})', env_text)))
           per_bit = []
           if vals:
               for bit in range(32):
                   per_bit.append(sum((v >> bit) & 1 for v in vals) / len(vals))
+          unsafe_open = bool(re.search(r'/tmp/injection_config_[0-9a-f]{8}.*O_WRONLY\|O_CREAT\|O_TRUNC', syscalls))
           result = {
               'instruction_version': 'v2.0-KM1',
               'generated_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
@@ -205,16 +212,17 @@ jobs:
               'bit_fraction_max': max(per_bit) if per_bit else None,
               'getrandom_imported': 'getrandom' in (root/'random-api-imports.txt').read_text(errors='replace'),
               'target_received_generated_config_paths': generated_env_paths,
-              'operator_forced_path_honored': forced_path_honored,
+              'operator_forced_env_reached_target': forced_env_reached_target,
+              'operator_forced_writer_path_honored': forced_writer_path_honored,
               'protected_marker_changed': marker_changed,
-              'unsafe_open_flags_observed': True,
-              'attacker_name_control_demonstrated': forced_path_honored,
+              'unsafe_open_flags_observed': unsafe_open,
+              'attacker_name_control_demonstrated': forced_writer_path_honored,
               'separate_authority_protected_effect_demonstrated': marker_changed,
           }
-          if marker_changed and forced_path_honored:
+          if marker_changed and forced_writer_path_honored:
               verdict = 'CAUSAL_SINK_CONFIRMED_REQUIRES_REALISTIC_ATTACKER_CONTROL_REVIEW'
-          elif forced_path_honored:
-              verdict = 'FORCED_PATH_REACHABLE_NO_PROTECTED_EFFECT'
+          elif forced_writer_path_honored:
+              verdict = 'FORCED_WRITER_PATH_REACHABLE_NO_PROTECTED_EFFECT'
           else:
               verdict = 'RANDOM_UNFORCED_NAME_NO_REALISTIC_ATTACKER_CONTROL_DEMONSTRATED'
           result.update({
@@ -227,9 +235,10 @@ jobs:
           (root/'RESULT.md').write_text(
               '# Nsight Systems 2026.6.1 injection-config causal test\n\n'
               f"- Verdict: {verdict}\n"
-              f"- Unique 32-bit suffixes: {len(set(suffixes))}/{len(suffixes)} observations\n"
-              f"- Operator-forced path honored: {forced_path_honored}\n"
+              f"- Unique 32-bit suffixes: {len(set(suffixes))}/{len(suffixes)} writer observations\n"
+              f"- Operator-forced writer path honored: {forced_writer_path_honored}\n"
               f"- Protected marker changed: {marker_changed}\n"
+              f"- Unsafe open flags observed: {unsafe_open}\n"
               '- Technical validation: false\n- Report folder: none\n- CVSS: not scored\n\n'
               'The released product uses unsafe open flags for a root-created /tmp file, but this pass did not establish realistic lower-trust control of the generated name plus a protected effect.\n'
           )
