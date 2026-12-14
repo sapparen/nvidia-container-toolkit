@@ -1,0 +1,214 @@
+name: research-cupti-13-5-76-binary-sink-inventory-km1
+
+on:
+  push:
+    branches:
+      - research-cupti-13-5-76-binary-sink-inventory-km1-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      REPO_BASE: https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64
+      PACKAGE_FILE: cuda-cupti-13-5_13.5.76-1_amd64.deb
+      PACKAGE_NAME: cuda-cupti-13-5
+      PACKAGE_VERSION: 13.5.76-1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Acquire, authenticate against repository metadata, and inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p out/root out/elf out/metadata
+
+          curl --fail --location --silent --show-error \
+            --retry 5 --retry-all-errors --retry-delay 2 \
+            "$REPO_BASE/Packages.gz" -o out/metadata/Packages.gz
+          gzip -dc out/metadata/Packages.gz > out/metadata/Packages
+
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          package = os.environ['PACKAGE_NAME']
+          version = os.environ['PACKAGE_VERSION']
+          paragraphs = Path('out/metadata/Packages').read_text(errors='replace').split('\n\n')
+          matches = []
+          for paragraph in paragraphs:
+              fields = {}
+              for line in paragraph.splitlines():
+                  if ': ' in line:
+                      key, value = line.split(': ', 1)
+                      fields[key] = value
+              if fields.get('Package') == package and fields.get('Version') == version:
+                  matches.append(fields)
+          if len(matches) != 1:
+              raise SystemExit(f'Expected one exact package stanza, found {len(matches)}')
+          fields = matches[0]
+          required = ['Filename', 'SHA256', 'Size', 'Architecture']
+          missing = [key for key in required if key not in fields]
+          if missing:
+              raise SystemExit(f'Missing metadata fields: {missing}')
+          Path('out/metadata/exact-stanza.txt').write_text(
+              '\n'.join(f'{key}: {value}' for key, value in sorted(fields.items())) + '\n'
+          )
+          Path('out/metadata/expected-sha256.txt').write_text(fields['SHA256'] + '\n')
+          Path('out/metadata/expected-filename.txt').write_text(fields['Filename'] + '\n')
+          print(f"metadata_filename={fields['Filename']}")
+          print(f"metadata_sha256={fields['SHA256']}")
+          print(f"metadata_size={fields['Size']}")
+          print(f"metadata_architecture={fields['Architecture']}")
+          PY
+
+          METADATA_FILENAME="$(cat out/metadata/expected-filename.txt)"
+          if [[ "$(basename "$METADATA_FILENAME")" != "$PACKAGE_FILE" ]]; then
+            echo "Unexpected package filename: $METADATA_FILENAME" >&2
+            exit 1
+          fi
+
+          curl --fail --location --silent --show-error \
+            --retry 5 --retry-all-errors --retry-delay 2 \
+            "$REPO_BASE/$PACKAGE_FILE" -o "out/$PACKAGE_FILE"
+
+          ACTUAL_SHA256="$(sha256sum "out/$PACKAGE_FILE" | awk '{print $1}')"
+          EXPECTED_SHA256="$(cat out/metadata/expected-sha256.txt)"
+          printf '%s  %s\n' "$ACTUAL_SHA256" "$PACKAGE_FILE" > out/package-sha256.txt
+          test "$ACTUAL_SHA256" = "$EXPECTED_SHA256"
+
+          dpkg-deb --info "out/$PACKAGE_FILE" > out/package-info.txt
+          dpkg-deb --contents "out/$PACKAGE_FILE" > out/package-contents.txt
+          dpkg-deb --extract "out/$PACKAGE_FILE" out/root
+          find out/root -printf '%M %u %g %s %p -> %l\n' | LC_ALL=C sort > out/extracted-tree.txt
+
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          root = Path('out/root')
+          out = Path('out/elf')
+          out.mkdir(parents=True, exist_ok=True)
+
+          sink_re = re.compile(
+              r'(?i)(?:^|[^A-Za-z0-9_])('
+              r'getenv|secure_getenv|dlopen|dlmopen|dlsym|open|open64|openat|openat64|'
+              r'fopen|fopen64|freopen|mkstemp|mkostemp|mkdtemp|tmpnam|tempnam|'
+              r'system|popen|execve|execv|execvp|posix_spawn|fork|vfork|clone|'
+              r'chmod|fchmod|chown|fchown|unlink|unlinkat|rename|renameat|link|symlink|'
+              r'mkdir|mkdirat|socket|connect|bind|listen|accept|shm_open|sem_open|'
+              r'realpath|canonicalize_file_name'
+              r')(?:@|$|[^A-Za-z0-9_])'
+          )
+          string_re = re.compile(
+              r'(?i)(CUPTI_[A-Z0-9_]+|CUDA_[A-Z0-9_]+|NV[A-Z][A-Z0-9_]{2,}|'
+              r'XDG_[A-Z0-9_]+|TMPDIR|HOME|USER|LOGNAME|PATH|LD_[A-Z0-9_]+|'
+              r'/tmp(?:/|$)|/var/tmp(?:/|$)|/run(?:/|$)|/dev/shm(?:/|$)|'
+              r'\.so(?:\.|$)|\.json(?:\b|$)|\.conf(?:\b|$)|\.log(?:\b|$)|'
+              r'dlopen|dlmopen|secure_getenv|mkstemp|mkdtemp|popen|execve|posix_spawn|'
+              r'socket|connect|bind|listen|shm_open|sem_open)'
+          )
+
+          def run(args):
+              proc = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                    text=True, errors='replace', check=False)
+              return proc.returncode, proc.stdout
+
+          records = []
+          all_suspicious_strings = []
+          all_sink_symbols = []
+          for path in sorted(p for p in root.rglob('*') if p.is_file()):
+              try:
+                  with path.open('rb') as fh:
+                      magic = fh.read(4)
+              except OSError:
+                  continue
+              if magic != b'\x7fELF':
+                  continue
+
+              rel = path.relative_to(root).as_posix()
+              safe = re.sub(r'[^A-Za-z0-9_.-]+', '_', rel)
+              data = path.read_bytes()
+              sha256 = hashlib.sha256(data).hexdigest()
+              mode = oct(path.stat().st_mode & 0o7777)
+
+              _, file_out = run(['file', '-L', str(path)])
+              _, headers = run(['readelf', '-h', '-l', '-d', '-n', str(path)])
+              _, symbols = run(['readelf', '-W', '-s', str(path)])
+              _, ascii_strings = run(['strings', '-a', '-n', '4', str(path)])
+              _, wide_strings = run(['strings', '-a', '-e', 'l', '-n', '4', str(path)])
+
+              sink_lines = sorted({line.strip() for line in symbols.splitlines() if sink_re.search(line)})
+              suspicious_strings = sorted({
+                  line.strip() for line in (ascii_strings + '\n' + wide_strings).splitlines()
+                  if line.strip() and string_re.search(line)
+              })
+
+              (out / f'{safe}.headers.txt').write_text(file_out + headers)
+              (out / f'{safe}.sink-symbols.txt').write_text('\n'.join(sink_lines) + ('\n' if sink_lines else ''))
+              (out / f'{safe}.suspicious-strings.txt').write_text(
+                  '\n'.join(suspicious_strings) + ('\n' if suspicious_strings else '')
+              )
+              record = {
+                  'path': rel,
+                  'sha256': sha256,
+                  'size': len(data),
+                  'mode': mode,
+                  'sink_symbol_count': len(sink_lines),
+                  'suspicious_string_count': len(suspicious_strings),
+              }
+              records.append(record)
+              all_sink_symbols.extend(f'{rel}: {line}' for line in sink_lines)
+              all_suspicious_strings.extend(f'{rel}: {line}' for line in suspicious_strings)
+
+          Path('out/elf-manifest.json').write_text(json.dumps(records, indent=2, sort_keys=True) + '\n')
+          Path('out/all-sink-symbols.txt').write_text('\n'.join(sorted(set(all_sink_symbols))) + '\n')
+          Path('out/all-suspicious-strings.txt').write_text(
+              '\n'.join(sorted(set(all_suspicious_strings))) + '\n'
+          )
+          summary = [
+              f'ELF_COUNT={len(records)}',
+              f'ELF_WITH_SINK_SYMBOLS={sum(r["sink_symbol_count"] > 0 for r in records)}',
+              f'ELF_WITH_SUSPICIOUS_STRINGS={sum(r["suspicious_string_count"] > 0 for r in records)}',
+          ]
+          Path('out/RESULT.txt').write_text('\n'.join(summary) + '\n')
+          print('\n'.join(summary))
+          PY
+
+          {
+            echo '## CUPTI 13.5.76 binary inventory'
+            echo
+            echo '```text'
+            cat out/package-sha256.txt
+            cat out/RESULT.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload bounded evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cupti-13-5-76-binary-sink-inventory-km1
+          path: |
+            out/metadata/exact-stanza.txt
+            out/package-sha256.txt
+            out/package-info.txt
+            out/package-contents.txt
+            out/extracted-tree.txt
+            out/elf-manifest.json
+            out/all-sink-symbols.txt
+            out/all-suspicious-strings.txt
+            out/RESULT.txt
+            out/elf/*.headers.txt
+            out/elf/*.sink-symbols.txt
+            out/elf/*.suspicious-strings.txt
+          if-no-files-found: error
+          retention-days: 7
