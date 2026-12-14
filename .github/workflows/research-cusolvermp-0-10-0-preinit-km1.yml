@@ -1,0 +1,174 @@
+name: Research cuSOLVERMp 0.10.0 preinit KM1
+
+on:
+  push:
+    branches:
+      - research/cusolvermp-0-10-0-preinit-km1-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      REPO_BASE: https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64
+      PACKAGE_FILE: libcusolvermp0-cuda-12_0.10.0.27368-1_amd64.deb
+    steps:
+      - name: Verify inspect and preinitialize exact official package
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          ulimit -c 0
+          OUT="$GITHUB_WORKSPACE/out"
+          ROOT="$OUT/root"
+          mkdir -p "$OUT" "$ROOT" "$OUT/elf" "$OUT/runtime" "$OUT/safe-home"
+          printf 'started_utc=%s\n' "$(date -u +%FT%TZ)" > "$OUT/runtime.txt"
+          uname -a >> "$OUT/runtime.txt"
+          id >> "$OUT/runtime.txt"
+
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            binutils file strace jq gcc python3 curl gzip dpkg-dev patchelf \
+            > "$OUT/apt-install.txt"
+
+          curl --fail --location --retry 5 --retry-all-errors \
+            "$REPO_BASE/Packages.gz" -o "$OUT/Packages.gz"
+          curl --fail --location --retry 5 --retry-all-errors \
+            "$REPO_BASE/$PACKAGE_FILE" -o "$OUT/$PACKAGE_FILE"
+
+          python3 - "$OUT" "$PACKAGE_FILE" "$REPO_BASE" <<'PY'
+          import gzip, hashlib, json, pathlib, sys
+          out, pkg, repo = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+          text=gzip.open(out/'Packages.gz','rt',errors='replace').read()
+          selected=None
+          for block in text.split('\n\n'):
+              f={}; key=None
+              for line in block.splitlines():
+                  if line.startswith((' ','\t')) and key: f[key]+='\n'+line
+                  elif ': ' in line: key,val=line.split(': ',1); f[key]=val
+              if pathlib.Path(f.get('Filename','')).name == pkg:
+                  selected=f; break
+          if not selected: raise SystemExit('exact package stanza missing')
+          data=(out/pkg).read_bytes(); sha=hashlib.sha256(data).hexdigest(); size=len(data)
+          result={'repository':repo,'packageFile':pkg,'package':selected.get('Package'),
+                  'version':selected.get('Version'),'architecture':selected.get('Architecture'),
+                  'depends':selected.get('Depends',''),'manifestSha256':selected.get('SHA256'),
+                  'observedSha256':sha,'manifestSize':int(selected.get('Size','0')),
+                  'observedSize':size,'verified':sha==selected.get('SHA256') and size==int(selected.get('Size','0'))}
+          (out/'repository-provenance.json').write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
+          if not result['verified']: raise SystemExit('repository metadata mismatch')
+          PY
+
+          sha256sum "$OUT/$PACKAGE_FILE" > "$OUT/package.sha256"
+          dpkg-deb --field "$OUT/$PACKAGE_FILE" > "$OUT/package-control.txt"
+          dpkg-deb --contents "$OUT/$PACKAGE_FILE" > "$OUT/package-contents.txt"
+          dpkg-deb --extract "$OUT/$PACKAGE_FILE" "$ROOT"
+          find "$ROOT" -type f -printf '%m %u:%g %s %p\n' | sort > "$OUT/extracted-files.txt"
+
+          : > "$OUT/elf-list.txt"
+          while IFS= read -r -d '' f; do
+            if file -b "$f" | grep -q '^ELF '; then printf '%s\n' "$f" >> "$OUT/elf-list.txt"; fi
+          done < <(find "$ROOT" -type f -print0)
+
+          while IFS= read -r f; do
+            [[ -n "$f" ]] || continue
+            rel="${f#"$ROOT"/}"; safe="$(printf '%s' "$rel" | tr '/ ' '__')"; d="$OUT/elf/$safe"
+            mkdir -p "$d"
+            file "$f" > "$d/file.txt"
+            sha256sum "$f" > "$d/sha256.txt"
+            readelf -hW "$f" > "$d/elf-header.txt"
+            readelf -lW "$f" > "$d/program-headers.txt"
+            readelf -dW "$f" > "$d/dynamic-section.txt" || true
+            readelf -WsW "$f" > "$d/dynamic-symbols.txt" || true
+            readelf -rW "$f" > "$d/relocations.txt" || true
+            readelf -nW "$f" > "$d/notes.txt" || true
+            objdump -T "$f" > "$d/objdump-dynamic-symbols.txt" || true
+            strings -a -n 4 "$f" > "$d/strings.txt"
+            grep -Ei 'NEEDED|RPATH|RUNPATH|SONAME|FLAGS_1|BIND_NOW' "$d/dynamic-section.txt" > "$d/loader-metadata.txt" || true
+            grep -E ' UND ' "$d/dynamic-symbols.txt" | grep -Ei '(^|[^[:alnum:]_])(system|popen|fork|vfork|execve|execv|execvp|posix_spawn|dlopen|dlmopen|dlsym|getenv|secure_getenv|setenv|unsetenv|open|openat|fopen|freopen|mkstemp|mkostemp|tmpfile|tmpnam|realpath|readlink|symlink|rename|unlink|socket|connect|bind|listen|accept|shm_open|sem_open|memfd_create)(@|$)' > "$d/sensitive-undefined-symbols.txt" || true
+            grep -Ei 'CUSOLVERMP_|NCCL_|NVSHMEM|CAL_|PMI_|PMIX_|MPI_|LD_LIBRARY_PATH|LD_PRELOAD|PLUGIN|plugin|/tmp/|/var/tmp/|/etc/|\.so([.0-9]*)([^[:alnum:]_]|$)|log[_ -]?file|mkstemp|tmpnam|socket|connect|listen|port|rank|world' "$d/strings.txt" | head -n 3000 > "$d/security-relevant-strings.txt" || true
+          done < "$OUT/elf-list.txt"
+
+          LIB="$(find "$ROOT" -type f -name 'libcusolverMp.so*' | sort | tail -n1)"
+          test -n "$LIB"
+          printf '%s\n' "$LIB" > "$OUT/selected-library.txt"
+          LIBDIRS="$(find "$ROOT" -type f -name '*.so*' -printf '%h\n' | sort -u | paste -sd: -)"
+          printf '%s\n' "$LIBDIRS" > "$OUT/library-paths.txt"
+          env LD_LIBRARY_PATH="$LIBDIRS" ldd "$LIB" > "$OUT/ldd.txt" 2>&1 || true
+          patchelf --print-needed "$LIB" > "$OUT/dt-needed.txt" || true
+          patchelf --print-rpath "$LIB" > "$OUT/rpath.txt" || true
+
+          cat > "$OUT/dlopen-probe.c" <<'C'
+          #define _GNU_SOURCE
+          #include <dlfcn.h>
+          #include <stdio.h>
+          #include <stdlib.h>
+          int main(int argc,char **argv){
+            if(argc!=2)return 64;
+            dlerror(); void *h=dlopen(argv[1],RTLD_NOW|RTLD_LOCAL);
+            if(!h){const char *e=dlerror();fprintf(stderr,"DLOPEN_ERROR=%s\n",e?e:"unknown");return 65;}
+            const char *syms[]={"cusolverMpGetVersion","cusolverMpLoggerOpenFile","cusolverMpLoggerSetLevel","cusolverMpLoggerSetMask","cusolverMpLoggerForceDisable","cusolverMpCreate",NULL};
+            for(size_t i=0;syms[i];i++){dlerror();void *p=dlsym(h,syms[i]);const char *e=dlerror();printf("SYMBOL %s %s %p\n",syms[i],e?e:"OK",p);}
+            dlclose(h);return 0;
+          }
+          C
+          gcc -O2 -Wall -Wextra -o "$OUT/dlopen-probe" "$OUT/dlopen-probe.c" -ldl
+          sha256sum "$OUT/dlopen-probe" > "$OUT/dlopen-probe.sha256"
+
+          run_case(){
+            name="$1"; shift; mkdir -p "$OUT/runtime/$name";
+            set +e
+            env -i HOME="$OUT/safe-home" PATH="/usr/bin:/bin" LD_LIBRARY_PATH="$LIBDIRS" "$@" \
+              strace -ff -qq -s 512 -e trace=openat,open,access,statx,newfstatat,readlink,readlinkat,connect,socket,bind,listen,accept,execve,rename,unlink,mkdir,chmod \
+              -o "$OUT/runtime/$name/strace" "$OUT/dlopen-probe" "$LIB" \
+              > "$OUT/runtime/$name/stdout.txt" 2> "$OUT/runtime/$name/stderr.txt"
+            rc=$?; set -e; printf '%s\n' "$rc" > "$OUT/runtime/$name/exit-code.txt"
+          }
+          run_case baseline
+          run_case safe_log CUSOLVERMP_LOG_LEVEL=5 CUSOLVERMP_LOG_MASK=31 CUSOLVERMP_LOG_FILE="$OUT/runtime/safe_log/cusolvermp-%i.log"
+          run_case format_tokens CUSOLVERMP_LOG_LEVEL=5 CUSOLVERMP_LOG_FILE="$OUT/runtime/format_tokens/log-%p-%n-%i.txt"
+          run_case nccl_env NCCL_DEBUG=INFO NCCL_DEBUG_FILE="$OUT/runtime/nccl_env/nccl-%h-%p.log"
+          run_case temp_env TMPDIR="$OUT/runtime/temp_env" TEMP="$OUT/runtime/temp_env" TMP="$OUT/runtime/temp_env"
+
+          env -i HOME="$OUT/safe-home" PATH="/usr/bin:/bin" LD_LIBRARY_PATH="$LIBDIRS" LD_DEBUG=libs,files \
+            "$OUT/dlopen-probe" "$LIB" > "$OUT/runtime/ld-debug.stdout" 2> "$OUT/runtime/ld-debug.stderr" || true
+          find "$OUT/runtime" -type f -printf '%m %u:%g %s %p\n' | sort > "$OUT/runtime-created-files.txt"
+
+          python3 - "$OUT" <<'PY'
+          import json,pathlib,re,sys
+          out=pathlib.Path(sys.argv[1]); prov=json.loads((out/'repository-provenance.json').read_text())
+          cases={}
+          for case in sorted((out/'runtime').iterdir()):
+              if not case.is_dir(): continue
+              rc=case/'exit-code.txt'
+              traces=[]
+              for p in sorted(case.glob('strace*')): traces += p.read_text(errors='replace').splitlines()
+              cases[case.name]={'exitCode':int(rc.read_text()) if rc.exists() else None,
+                'stdout':(case/'stdout.txt').read_text(errors='replace') if (case/'stdout.txt').exists() else '',
+                'stderr':(case/'stderr.txt').read_text(errors='replace') if (case/'stderr.txt').exists() else '',
+                'openConnectExecTrace':[x for x in traces if any(k in x for k in ('open','connect(','socket(','bind(','listen(','accept(','execve(','rename(','unlink(','mkdir(','chmod('))][:800]}
+          result={'instructionVersion':'v2.0-KM1','product':'NVIDIA cuSOLVERMp','packageVersion':prov.get('version'),
+            'packageVerified':prov.get('verified'),'packageSha256':prov.get('observedSha256'),
+            'selectedLibrary':(out/'selected-library.txt').read_text().strip(),
+            'dtNeeded':(out/'dt-needed.txt').read_text(errors='replace').splitlines(),
+            'rpath':(out/'rpath.txt').read_text(errors='replace').strip(),
+            'ldd':(out/'ldd.txt').read_text(errors='replace'),
+            'runtimeCases':cases,'classification':'PREINIT_SCREEN_ONLY_NO_FINDING_WITHOUT_PROTECTED_EFFECT'}
+          (out/'RESULT.json').write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
+          PY
+          find "$OUT" -type f ! -name SHA256SUMS.txt -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > "$OUT/SHA256SUMS.txt"
+          jq . "$OUT/RESULT.json"
+          printf 'completed_utc=%s\n' "$(date -u +%FT%TZ)" >> "$OUT/runtime.txt"
+
+      - name: Upload bounded evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cusolvermp-0-10-0-preinit-km1
+          path: out
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
