@@ -1,0 +1,163 @@
+name: Research IMEX guard v1.20.2
+
+on:
+  push:
+    branches:
+      - research/imex-guard-bypass-v1202-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact research branch
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 2
+
+      - name: Verify released source parent
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "adbd28c39b60f8eb7e03115b5ac61e58703f0ce7"
+          echo "SOURCE_PARENT=$(git rev-parse HEAD^)"
+
+      - name: Install repository Go version
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Add isolated chain test
+        shell: bash
+        run: |
+          cat > internal/modifier/imex_guard_research_test.go <<'EOF'
+          package modifier
+
+          import (
+              "os"
+              "path/filepath"
+              "testing"
+
+              "github.com/opencontainers/runtime-spec/specs-go"
+              testlog "github.com/sirupsen/logrus/hooks/test"
+              "github.com/stretchr/testify/require"
+
+              "github.com/NVIDIA/nvidia-container-toolkit/internal/config/image"
+              cdimodifier "github.com/NVIDIA/nvidia-container-toolkit/internal/modifier/cdi"
+          )
+
+          const researchIMEXSpec = `{
+            "cdiVersion": "0.5.0",
+            "kind": "k8s.device-plugin.nvidia.com/imex-channel",
+            "devices": [
+              {
+                "name": "0",
+                "containerEdits": {
+                  "deviceNodes": [
+                    {
+                      "path": "/dev/nvidia-caps-imex-channels/channel0",
+                      "hostPath": "/dev/null"
+                    }
+                  ]
+                }
+              }
+            ]
+          }`
+
+          func TestResearchIMEXGuardQualifiedCDIBypass(t *testing.T) {
+              logger, _ := testlog.NewNullLogger()
+
+              source := &specs.Spec{
+                  Process: &specs.Process{
+                      Env: []string{
+                          "NVIDIA_IMEX_CHANNELS=0",
+                          "NVIDIA_VISIBLE_DEVICES=k8s.device-plugin.nvidia.com/imex-channel=0",
+                      },
+                  },
+              }
+              cudaImage, err := image.NewCUDAImageFromSpec(
+                  source,
+                  image.WithAcceptEnvvarUnprivileged(true),
+                  image.WithIgnoreImexChannelRequests(true),
+              )
+              require.NoError(t, err)
+
+              // Positive guard control: the dedicated IMEX request path is disabled.
+              require.Empty(t, cudaImage.ImexChannelRequests())
+
+              // Candidate bypass: the same channel survives through the generic CDI path.
+              requestor := cdiDeviceRequestor{
+                  logger:      logger,
+                  image:       &cudaImage,
+                  defaultKind: "nvidia.com/gpu",
+              }
+              requests := requestor.DeviceRequests()
+              require.Equal(t, []string{"k8s.device-plugin.nvidia.com/imex-channel=0"}, requests)
+
+              specDir := t.TempDir()
+              require.NoError(t, os.WriteFile(filepath.Join(specDir, "imex.json"), []byte(researchIMEXSpec), 0o600))
+              modifier, err := cdimodifier.New(
+                  cdimodifier.WithSpecDirs(specDir),
+                  cdimodifier.WithDevices(requests...),
+              )
+              require.NoError(t, err)
+              require.NotNil(t, modifier)
+
+              target := &specs.Spec{
+                  Version: "1.0.2",
+                  Process: &specs.Process{},
+                  Linux:   &specs.Linux{},
+              }
+              require.NoError(t, modifier.Modify(target))
+              require.Len(t, target.Linux.Devices, 1)
+              require.Equal(t, "/dev/nvidia-caps-imex-channels/channel0", target.Linux.Devices[0].Path)
+              t.Logf("EVIDENCE dedicated_requests=%v generic_requests=%v injected_path=%s", cudaImage.ImexChannelRequests(), requests, target.Linux.Devices[0].Path)
+
+              t.Run("matched-negative-unprivileged-env-disabled", func(t *testing.T) {
+                  blockedImage, err := image.NewCUDAImageFromSpec(
+                      source,
+                      image.WithAcceptEnvvarUnprivileged(false),
+                      image.WithIgnoreImexChannelRequests(true),
+                  )
+                  require.NoError(t, err)
+                  blocked := cdiDeviceRequestor{
+                      logger:      logger,
+                      image:       &blockedImage,
+                      defaultKind: "nvidia.com/gpu",
+                  }
+                  require.Empty(t, blocked.DeviceRequests())
+              })
+
+              t.Run("matched-negative-cdi-annotation-precedence", func(t *testing.T) {
+                  annotatedSpec := &specs.Spec{
+                      Process: source.Process,
+                      Annotations: map[string]string{
+                          "cdi.k8s.io/gpu": "nvidia.com/gpu=0",
+                      },
+                  }
+                  annotatedImage, err := image.NewCUDAImageFromSpec(
+                      annotatedSpec,
+                      image.WithAcceptEnvvarUnprivileged(true),
+                      image.WithIgnoreImexChannelRequests(true),
+                      image.WithAnnotationsPrefixes("cdi.k8s.io/"),
+                  )
+                  require.NoError(t, err)
+                  annotated := cdiDeviceRequestor{
+                      logger:      logger,
+                      image:       &annotatedImage,
+                      defaultKind: "nvidia.com/gpu",
+                  }
+                  require.Equal(t, []string{"nvidia.com/gpu=0"}, annotated.DeviceRequests())
+              })
+          }
+          EOF
+
+      - name: Run authentic v1.20.2 chain test
+        shell: bash
+        run: |
+          set -euo pipefail
+          go version
+          go test -mod=vendor ./internal/modifier -run TestResearchIMEXGuardQualifiedCDIBypass -count=1 -v
