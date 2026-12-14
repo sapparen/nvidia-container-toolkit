@@ -1,0 +1,151 @@
+{
+  "attacker_precreation_tested": false,
+  "bounty_qualification": "NOT_QUALIFIED",
+  "cvss": null,
+  "exact_shared_paths": [
+    "/tmp/nsys-vclock-v2/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/vclock/vclock_plugin",
+    "/tmp/nvidia",
+    "/tmp/nvidia/vclock",
+    "/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.lock",
+    "/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.sock"
+  ],
+  "generated_utc": "2026-12-14T21:11:46Z",
+  "instruction_version": "v2.0-KM1",
+  "limitations": [
+    "Surface mapping only; no path precreation or peer impersonation was attempted.",
+    "Root execution is harness-selected; the product YAML states no special operating-system privileges are required.",
+    "The feature is explicitly experimental and requires provider setup plus opt-in --enable=vclock.",
+    "Shared parent/path strings alone do not prove cross-user connection or protected impact."
+  ],
+  "plugin_listed": true,
+  "product_identity": {
+    "captured_utc": "2026-12-14T20:36:47Z",
+    "nsys": {
+      "path": "/tmp/nsys-vclock-v2/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys",
+      "sha256": "d4cf2ebc13b2f5d3e2c95e60af5dbec24bbaed667de18d98b6424c98f5db9186"
+    },
+    "package": {
+      "architecture": "amd64",
+      "name": "nsight-systems-cli-2026.6.1",
+      "sha256": "3455b6832266542fcf3b5a4c60a3abcdd1340444c7307c9ad20731efbeb0686a",
+      "size": 232894230,
+      "version": "2026.6.1.251-266139333969v0"
+    },
+    "plugin_yaml": {
+      "path": "/tmp/nsys-vclock-v2/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/vclock/nsys-plugin.yaml",
+      "sha256": "c86e8e5d3a5dac2a58d51b5d67fc9b1b113a1667953da7453f64c403fa08053d"
+    },
+    "schema": "nsys-vclock-product-identity/v2",
+    "source_url": "https://developer.nvidia.com/downloads/assets/tools/secure/nsight-systems/2026_6/nsightsystems-linux-cli-public-2026.6.1.251-39333969.deb",
+    "vclock_plugin": {
+      "path": "/tmp/nsys-vclock-v2/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/vclock/vclock_plugin",
+      "sha256": "03cbf660dca0949b61ad80af48b0f5ff536aeaf9765a6d5f0e920df5c6d67639",
+      "size": 910712
+    }
+  },
+  "promotion_status": "NOT_PROMOTED",
+  "protected_effect_demonstrated": false,
+  "research_question": "Does authentic Nsight Systems 2026.6.1 vclock use a default cross-user /tmp socket namespace that is naturally reached by a distinct root execution?",
+  "root_path_reached": true,
+  "schema": "nsys-vclock-surface-km1-v2",
+  "scope_changed_demonstrated": false,
+  "separate_authority_signal": false,
+  "traces": {
+    "nsys-consumer-root": {
+      "bind": false,
+      "connect": false,
+      "files": [],
+      "paths": [],
+      "rc": null,
+      "rename": false,
+      "selected_lines": [],
+      "tmp_default": false,
+      "unlink": false
+    },
+    "nsys-consumer-user": {
+      "bind": false,
+      "connect": false,
+      "files": [],
+      "paths": [],
+      "rc": null,
+      "rename": false,
+      "selected_lines": [],
+      "tmp_default": false,
+      "unlink": false
+    },
+    "vclock-provider-root": {
+      "bind": true,
+      "connect": false,
+      "files": [
+        "vclock-provider-root.2229",
+        "vclock-provider-root.2230"
+      ],
+      "paths": [
+        "/tmp/nsys-vclock-v2/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/vclock/vclock_plugin",
+        "/tmp/nvidia",
+        "/tmp/nvidia/vclock",
+        "/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.lock",
+        "/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.sock",
+        "/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.sock.2229.10959"
+      ],
+      "rc": null,
+      "rename": true,
+      "selected_lines": [
+        "execve(\"/tmp/nsys-vclock-v2/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/vclock/vclock_plugin\", [\"/tmp/nsys-vclock-v2/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/vclock/vclock_plugin\", \"--peers\", \"127.0.0.1:54905\", \"--listen\", \"127.0.0.1\", \"--port\", \"54906\", \"-v\"], 0x7ffcebfc1508 /* 59 vars */) = 0",
+        "stat(\"/tmp/nvidia/vclock\", 0x7ffc947481d0) = -1 ENOENT (No such file or directory)",
+        "stat(\"/tmp/nvidia\", {st_mode=S_IFDIR|0755, st_size=4096, ...}) = 0",
+        "mkdir(\"/tmp/nvidia/vclock\", 0777)       = 0",
+        "stat(\"/tmp/nvidia/vclock\", {st_mode=S_IFDIR|0755, st_size=4096, ...}) = 0",
+        "unlink(\"/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.sock.2229.10959\") = -1 ENOENT (No such file or directory)",
+        "bind(4<UNIX:[13004]>, {sa_family=AF_UNIX, sun_path=\"/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.sock.2229.10959\"}, 110) = 0",
+        "listen(4<UNIX:[13004,\"/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.sock.2229.10959\"]>, 32) = 0",
+        "openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, \"/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.lock\", O_RDWR|O_CREAT|O_CLOEXEC, 0644) = 8</tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.lock>",
+        "access(\"/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.sock\", F_OK) = -1 ENOENT (No such file or directory)",
+        "access(\"/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.sock\", F_OK) = 0",
+        "unlink(\"/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.sock\") = -1 ENOENT (No such file or directory)",
+        "rename(\"/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.sock.2229.10959\", \"/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.sock\") = 0"
+      ],
+      "tmp_default": true,
+      "unlink": true
+    },
+    "vclock-provider-user": {
+      "bind": true,
+      "connect": false,
+      "files": [
+        "vclock-provider-user.2207",
+        "vclock-provider-user.2211"
+      ],
+      "paths": [
+        "/tmp/nsys-vclock-v2/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/vclock/vclock_plugin",
+        "/tmp/nvidia",
+        "/tmp/nvidia/vclock",
+        "/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.lock",
+        "/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.sock",
+        "/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.sock.2207.20861"
+      ],
+      "rc": 124,
+      "rename": true,
+      "selected_lines": [
+        "execve(\"/tmp/nsys-vclock-v2/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/vclock/vclock_plugin\", [\"/tmp/nsys-vclock-v2/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/vclock/vclock_plugin\", \"--peers\", \"127.0.0.1:54906\", \"--listen\", \"127.0.0.1\", \"--port\", \"54905\", \"-v\"], 0x7ffe94bedc08 /* 121 vars */) = 0",
+        "stat(\"/tmp/nvidia/vclock\", 0x7fffa8eef8a0) = -1 ENOENT (No such file or directory)",
+        "stat(\"/tmp/nvidia\", 0x7fffa8eef8a0)     = -1 ENOENT (No such file or directory)",
+        "mkdir(\"/tmp/nvidia\", 0777)              = 0",
+        "mkdir(\"/tmp/nvidia/vclock\", 0777)       = 0",
+        "stat(\"/tmp/nvidia/vclock\", {st_mode=S_IFDIR|0755, st_size=4096, ...}) = 0",
+        "unlink(\"/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.sock.2207.20861\") = -1 ENOENT (No such file or directory)",
+        "bind(4<UNIX:[11105]>, {sa_family=AF_UNIX, sun_path=\"/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.sock.2207.20861\"}, 110) = 0",
+        "listen(4<UNIX:[11105,\"/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.sock.2207.20861\"]>, 32) = 0",
+        "openat(AT_FDCWD</home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit>, \"/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.lock\", O_RDWR|O_CREAT|O_CLOEXEC, 0644) = 8</tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.lock>",
+        "access(\"/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.sock\", F_OK) = -1 ENOENT (No such file or directory)",
+        "access(\"/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.sock\", F_OK) = 0",
+        "unlink(\"/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.lock\") = 0",
+        "unlink(\"/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.sock\") = 0",
+        "unlink(\"/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.sock\") = -1 ENOENT (No such file or directory)",
+        "rename(\"/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.sock.2207.20861\", \"/tmp/nvidia/vclock/e23f4446-1085-42b8-98ad-80d4daccc4b9-vclock.sock\") = 0"
+      ],
+      "tmp_default": true,
+      "unlink": true
+    }
+  },
+  "user_path_reached": true
+}

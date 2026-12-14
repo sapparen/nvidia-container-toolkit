@@ -1,0 +1,25 @@
+{
+  "captured_utc": "2026-12-14T20:36:47Z",
+  "nsys": {
+    "path": "/tmp/nsys-vclock-v2/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys",
+    "sha256": "d4cf2ebc13b2f5d3e2c95e60af5dbec24bbaed667de18d98b6424c98f5db9186"
+  },
+  "package": {
+    "architecture": "amd64",
+    "name": "nsight-systems-cli-2026.6.1",
+    "sha256": "3455b6832266542fcf3b5a4c60a3abcdd1340444c7307c9ad20731efbeb0686a",
+    "size": 232894230,
+    "version": "2026.6.1.251-266139333969v0"
+  },
+  "plugin_yaml": {
+    "path": "/tmp/nsys-vclock-v2/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/vclock/nsys-plugin.yaml",
+    "sha256": "c86e8e5d3a5dac2a58d51b5d67fc9b1b113a1667953da7453f64c403fa08053d"
+  },
+  "schema": "nsys-vclock-product-identity/v2",
+  "source_url": "https://developer.nvidia.com/downloads/assets/tools/secure/nsight-systems/2026_6/nsightsystems-linux-cli-public-2026.6.1.251-39333969.deb",
+  "vclock_plugin": {
+    "path": "/tmp/nsys-vclock-v2/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/plugins/vclock/vclock_plugin",
+    "sha256": "03cbf660dca0949b61ad80af48b0f5ff536aeaf9765a6d5f0e920df5c6d67639",
+    "size": 910712
+  }
+}
