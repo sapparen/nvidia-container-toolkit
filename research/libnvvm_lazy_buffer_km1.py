@@ -20,7 +20,7 @@ LIBC = ctypes.CDLL(None, use_errno=True)
 LIBC.mprotect.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int]
 LIBC.mprotect.restype = ctypes.c_int
 
-PRIMARY_IR = b'''target triple = "nvptx64-nvidia-cuda"\n\ndeclare double @__nv_sin(double)\n\ndefine void @entry(double* %out) {\nentry:\n  %v = call double @__nv_sin(double 5.000000e-01)\n  store double %v, double* %out, align 8\n  ret void\n}\n\n!nvvm.annotations = !{!0}\n!0 = !{void (double*)* @entry, !"kernel", i32 1}\n'''
+PRIMARY_IR = b'''target triple = "nvptx64-nvidia-cuda"\n\ndeclare double @__nv_sin(double)\n\ndefine void @entry(double* %out) {\nentry:\n  %v = call double @__nv_sin(double 5.000000e-01)\n  store double %v, double* %out, align 8\n  ret void\n}\n\n!nvvm.annotations = !{!0}\n!nvvmir.version = !{!1}\n!0 = !{void (double*)* @entry, !"kernel", i32 1}\n!1 = !{i32 2, i32 0, i32 3, i32 2}\n'''
 
 
 class Nvvm:
