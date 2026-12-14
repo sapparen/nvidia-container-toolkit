@@ -1,0 +1,108 @@
+name: nsight-aftermath-2026.3-triage-km1-v4
+
+"on":
+  push:
+    branches:
+      - research/nsight-aftermath-2026.3-triage-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  decoder-memory-triage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Checkout immutable research branch
+        uses: actions/checkout@v4
+
+      - name: Reconstruct and verify immutable lab
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRC=".research/nsight-aftermath-km1-v4"
+          tr -d '\n\r ' < "$SRC/harness.cpp.gz.b64" | base64 -d | gzip -d > "$SRC/harness.cpp"
+          cat "$SRC"/triage.py.gz.b64.part* | tr -d '\n\r ' | base64 -d | gzip -d > "$SRC/triage.py"
+          echo "5caacc5f562fcec4ad2c4907ae6e20a9a025fbd39d8d115e9014a2265821d53f  $SRC/harness.cpp" | sha256sum -c -
+          echo "a036da8d046d684e6d7fe6a4287ae03df35707a53352a1f4ffa7b5dcb704fae6  $SRC/triage.py" | sha256sum -c -
+          python3 -m py_compile "$SRC/triage.py"
+
+      - name: Install diagnostic tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=0
+          command -v gdb >/dev/null 2>&1 || missing=1
+          command -v valgrind >/dev/null 2>&1 || missing=1
+          if [[ "$missing" == "1" ]]; then
+            sudo apt-get update
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends gdb valgrind
+          fi
+          gdb --version | head -1
+          valgrind --version
+
+      - name: Run exact-release crash and disclosure triage
+        id: research
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          ROOT="$RUNNER_TEMP/aftermath-km1-v4"
+          mkdir -p "$ROOT"
+          cat > "$ROOT/workflow_provenance.json" <<EOF
+          {
+            "repository": "$GITHUB_REPOSITORY",
+            "ref": "$GITHUB_REF",
+            "sha": "$GITHUB_SHA",
+            "run_id": "$GITHUB_RUN_ID",
+            "run_attempt": "$GITHUB_RUN_ATTEMPT",
+            "runner_os": "$RUNNER_OS",
+            "runner_arch": "$RUNNER_ARCH"
+          }
+          EOF
+          set +e
+          LAB_ROOT="$ROOT" python3 .research/nsight-aftermath-km1-v4/triage.py
+          RC=$?
+          set -e
+          echo "$RC" > "$ROOT/lab_exit_code.txt"
+          exit "$RC"
+
+      - name: Upload immutable v4 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsight-aftermath-2026.3-triage-km1-v4-evidence
+          path: ${{ runner.temp }}/aftermath-km1-v4
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish concise triage summary
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/aftermath-km1-v4"
+          {
+            echo "## Nsight Aftermath 2026.3 decoder memory triage"
+            if [[ -f "$ROOT/status.json" ]]; then
+              echo '```json'
+              cat "$ROOT/status.json"
+              echo '```'
+            else
+              echo "status.json missing"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail closed on incomplete setup or observed anomaly
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/aftermath-km1-v4"
+          test -f "$ROOT/lab_exit_code.txt" || exit 10
+          RC="$(cat "$ROOT/lab_exit_code.txt")"
+          if [[ "$RC" != "0" ]]; then
+            echo "Research gate exit code: $RC"
+            exit "$RC"
+          fi
