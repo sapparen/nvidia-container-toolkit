@@ -1,7 +1,306 @@
 {
-  "exception": "No valid distinguishable libNVVM baseline was found; attempts=[{\"arch_a\": \"compute_75\", \"arch_b\": \"compute_100\", \"opaque_pointer\": true, \"summaries\": {\"A\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"604c4cafc151005573dfa3b7e6289d01f1268b5ba16cfd5bee199ed2f66a1bc1\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"A.ll (10, 7): parse expected metadata operand\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}, \"B\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"70994560958880f6e6114a48eed4694605c795726174f207a5f72c2a2b8e7350\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"DataLayoutError: Data Layout string is empty\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}}, \"with_opt_levels\": true}, {\"arch_a\": \"compute_80\", \"arch_b\": \"compute_90\", \"opaque_pointer\": true, \"summaries\": {\"A\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"604c4cafc151005573dfa3b7e6289d01f1268b5ba16cfd5bee199ed2f66a1bc1\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"A.ll (10, 7): parse expected metadata operand\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}, \"B\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"e38bdf43a0b3cf9c3a4d3eafc972b92681d5c68cea8ddd588b943fc83c7d327b\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"B.ll (10, 7): parse expected metadata operand\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}}, \"with_opt_levels\": true}, {\"arch_a\": \"compute_75\", \"arch_b\": \"compute_100\", \"opaque_pointer\": true, \"summaries\": {\"A\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"604c4cafc151005573dfa3b7e6289d01f1268b5ba16cfd5bee199ed2f66a1bc1\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"A.ll (10, 7): parse expected metadata operand\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}, \"B\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"70994560958880f6e6114a48eed4694605c795726174f207a5f72c2a2b8e7350\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"DataLayoutError: Data Layout string is empty\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}}, \"with_opt_levels\": false}, {\"arch_a\": \"compute_80\", \"arch_b\": \"compute_90\", \"opaque_pointer\": true, \"summaries\": {\"A\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"604c4cafc151005573dfa3b7e6289d01f1268b5ba16cfd5bee199ed2f66a1bc1\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"A.ll (10, 7): parse expected metadata operand\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}, \"B\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"e38bdf43a0b3cf9c3a4d3eafc972b92681d5c68cea8ddd588b943fc83c7d327b\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"B.ll (10, 7): parse expected metadata operand\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}}, \"with_opt_levels\": false}, {\"arch_a\": \"compute_75\", \"arch_b\": \"compute_100\", \"opaque_pointer\": false, \"summaries\": {\"A\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"70994560958880f6e6114a48eed4694605c795726174f207a5f72c2a2b8e7350\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"DataLayoutError: Data Layout string is empty\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}, \"B\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"70994560958880f6e6114a48eed4694605c795726174f207a5f72c2a2b8e7350\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"DataLayoutError: Data Layout string is empty\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}}, \"with_opt_levels\": true}, {\"arch_a\": \"compute_80\", \"arch_b\": \"compute_90\", \"opaque_pointer\": false, \"summaries\": {\"A\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"70994560958880f6e6114a48eed4694605c795726174f207a5f72c2a2b8e7350\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"DataLayoutError: Data Layout string is empty\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}, \"B\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"70994560958880f6e6114a48eed4694605c795726174f207a5f72c2a2b8e7350\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"DataLayoutError: Data Layout string is empty\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}}, \"with_opt_levels\": true}, {\"arch_a\": \"compute_75\", \"arch_b\": \"compute_100\", \"opaque_pointer\": false, \"summaries\": {\"A\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"70994560958880f6e6114a48eed4694605c795726174f207a5f72c2a2b8e7350\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"DataLayoutError: Data Layout string is empty\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}, \"B\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"70994560958880f6e6114a48eed4694605c795726174f207a5f72c2a2b8e7350\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"DataLayoutError: Data Layout string is empty\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}}, \"with_opt_levels\": false}, {\"arch_a\": \"compute_80\", \"arch_b\": \"compute_90\", \"opaque_pointer\": false, \"summaries\": {\"A\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"70994560958880f6e6114a48eed4694605c795726174f207a5f72c2a2b8e7350\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"DataLayoutError: Data Layout string is empty\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}, \"B\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"70994560958880f6e6114a48eed4694605c795726174f207a5f72c2a2b8e7350\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"DataLayoutError: Data Layout string is empty\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}}, \"with_opt_levels\": false}]",
-  "exception_type": "RuntimeError",
-  "generated_utc": "2026-12-14T16:21:04Z",
+  "anomalies": [],
+  "anomalies_truncated": false,
+  "anomaly_count": 0,
+  "baseline_selection": {
+    "attempt_count": 5,
+    "failed_attempts": [
+      {
+        "arch_a": "compute_75",
+        "arch_b": "compute_100",
+        "opaque_pointer": true,
+        "summaries": {
+          "A": {
+            "all_ok": false,
+            "compile_rcs": [
+              9
+            ],
+            "foreign_kernel_any": false,
+            "log_sha256": [
+              "0a26cdf66b27add6ec98ee4a5cc126e9acbd4aafef9f581b8b3cf9274a2346a5"
+            ],
+            "own_kernel_all": false,
+            "result_sha256": [
+              "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            ],
+            "runs": 3,
+            "sample_log": "A.ll (11, 7): parse expected metadata operand",
+            "sample_ptx": "",
+            "semantic_sha256": [
+              "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            ],
+            "targets": []
+          },
+          "B": {
+            "all_ok": true,
+            "compile_rcs": [
+              0
+            ],
+            "foreign_kernel_any": false,
+            "log_sha256": [
+              "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            ],
+            "own_kernel_all": true,
+            "result_sha256": [
+              "54f36e0610a15677f9b93fe29e75be5d84038f78165a8f947b43cb461ccb5593"
+            ],
+            "runs": 3,
+            "sample_log": "",
+            "sample_ptx": "//\n// Generated by NVIDIA NVVM Compiler\n//\n// Compiler Build ID: CL-39514324\n// Cuda compilation tools, release 13.5, V13.5.79\n// Based on NVVM 23.0.0\n//\n\n.version 9.5\n.target sm_100\n.address_size 64\n\n\t// .globl\tkernel_BETA\n\n.visible .entry kernel_BETA()\n{\n\n\n\tret;\n\n}",
+            "semantic_sha256": [
+              "eb36bf46b16012008adc211fa0b890c40ea33adba48fdfb78f176393fb1b8ef8"
+            ],
+            "targets": [
+              "sm_100"
+            ]
+          }
+        },
+        "with_opt_levels": true
+      },
+      {
+        "arch_a": "compute_80",
+        "arch_b": "compute_90",
+        "opaque_pointer": true,
+        "summaries": {
+          "A": {
+            "all_ok": false,
+            "compile_rcs": [
+              9
+            ],
+            "foreign_kernel_any": false,
+            "log_sha256": [
+              "0a26cdf66b27add6ec98ee4a5cc126e9acbd4aafef9f581b8b3cf9274a2346a5"
+            ],
+            "own_kernel_all": false,
+            "result_sha256": [
+              "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            ],
+            "runs": 3,
+            "sample_log": "A.ll (11, 7): parse expected metadata operand",
+            "sample_ptx": "",
+            "semantic_sha256": [
+              "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            ],
+            "targets": []
+          },
+          "B": {
+            "all_ok": false,
+            "compile_rcs": [
+              9
+            ],
+            "foreign_kernel_any": false,
+            "log_sha256": [
+              "00321f62516658f706ba016736a6788c4b57734477ea94957522da627b984769"
+            ],
+            "own_kernel_all": false,
+            "result_sha256": [
+              "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            ],
+            "runs": 3,
+            "sample_log": "B.ll (11, 7): parse expected metadata operand",
+            "sample_ptx": "",
+            "semantic_sha256": [
+              "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            ],
+            "targets": []
+          }
+        },
+        "with_opt_levels": true
+      },
+      {
+        "arch_a": "compute_75",
+        "arch_b": "compute_100",
+        "opaque_pointer": true,
+        "summaries": {
+          "A": {
+            "all_ok": false,
+            "compile_rcs": [
+              9
+            ],
+            "foreign_kernel_any": false,
+            "log_sha256": [
+              "0a26cdf66b27add6ec98ee4a5cc126e9acbd4aafef9f581b8b3cf9274a2346a5"
+            ],
+            "own_kernel_all": false,
+            "result_sha256": [
+              "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            ],
+            "runs": 3,
+            "sample_log": "A.ll (11, 7): parse expected metadata operand",
+            "sample_ptx": "",
+            "semantic_sha256": [
+              "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            ],
+            "targets": []
+          },
+          "B": {
+            "all_ok": true,
+            "compile_rcs": [
+              0
+            ],
+            "foreign_kernel_any": false,
+            "log_sha256": [
+              "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            ],
+            "own_kernel_all": true,
+            "result_sha256": [
+              "54f36e0610a15677f9b93fe29e75be5d84038f78165a8f947b43cb461ccb5593"
+            ],
+            "runs": 3,
+            "sample_log": "",
+            "sample_ptx": "//\n// Generated by NVIDIA NVVM Compiler\n//\n// Compiler Build ID: CL-39514324\n// Cuda compilation tools, release 13.5, V13.5.79\n// Based on NVVM 23.0.0\n//\n\n.version 9.5\n.target sm_100\n.address_size 64\n\n\t// .globl\tkernel_BETA\n\n.visible .entry kernel_BETA()\n{\n\n\n\tret;\n\n}",
+            "semantic_sha256": [
+              "eb36bf46b16012008adc211fa0b890c40ea33adba48fdfb78f176393fb1b8ef8"
+            ],
+            "targets": [
+              "sm_100"
+            ]
+          }
+        },
+        "with_opt_levels": false
+      },
+      {
+        "arch_a": "compute_80",
+        "arch_b": "compute_90",
+        "opaque_pointer": true,
+        "summaries": {
+          "A": {
+            "all_ok": false,
+            "compile_rcs": [
+              9
+            ],
+            "foreign_kernel_any": false,
+            "log_sha256": [
+              "0a26cdf66b27add6ec98ee4a5cc126e9acbd4aafef9f581b8b3cf9274a2346a5"
+            ],
+            "own_kernel_all": false,
+            "result_sha256": [
+              "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            ],
+            "runs": 3,
+            "sample_log": "A.ll (11, 7): parse expected metadata operand",
+            "sample_ptx": "",
+            "semantic_sha256": [
+              "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            ],
+            "targets": []
+          },
+          "B": {
+            "all_ok": false,
+            "compile_rcs": [
+              9
+            ],
+            "foreign_kernel_any": false,
+            "log_sha256": [
+              "00321f62516658f706ba016736a6788c4b57734477ea94957522da627b984769"
+            ],
+            "own_kernel_all": false,
+            "result_sha256": [
+              "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            ],
+            "runs": 3,
+            "sample_log": "B.ll (11, 7): parse expected metadata operand",
+            "sample_ptx": "",
+            "semantic_sha256": [
+              "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            ],
+            "targets": []
+          }
+        },
+        "with_opt_levels": false
+      }
+    ],
+    "selected": {
+      "arch_a": "compute_75",
+      "arch_b": "compute_100",
+      "opaque_pointer": false,
+      "summaries": {
+        "A": {
+          "all_ok": true,
+          "compile_rcs": [
+            0
+          ],
+          "foreign_kernel_any": false,
+          "log_sha256": [
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "own_kernel_all": true,
+          "result_sha256": [
+            "80430bcc2f9f33e5cdcc0f6d7d0a104ee54d39aa0c182f986a0e91df4588bd4b"
+          ],
+          "runs": 3,
+          "sample_log": "",
+          "sample_ptx": "//\n// Generated by NVIDIA NVVM Compiler\n//\n// Compiler Build ID: CL-39514324\n// Cuda compilation tools, release 13.5, V13.5.79\n// Based on NVVM 7.0.1\n//\n\n.version 9.5\n.target sm_75\n.address_size 64\n\n\t// .globl\tkernel_ALPHA\n\n.visible .entry kernel_ALPHA()\n{\n\n\n\n\tret;\n\n}\n",
+          "semantic_sha256": [
+            "5052c3116415448846ace2335ab499c344fe48d1d41e82bf835eca6c7e743a82"
+          ],
+          "targets": [
+            "sm_75"
+          ]
+        },
+        "B": {
+          "all_ok": true,
+          "compile_rcs": [
+            0
+          ],
+          "foreign_kernel_any": false,
+          "log_sha256": [
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "own_kernel_all": true,
+          "result_sha256": [
+            "54f36e0610a15677f9b93fe29e75be5d84038f78165a8f947b43cb461ccb5593"
+          ],
+          "runs": 3,
+          "sample_log": "",
+          "sample_ptx": "//\n// Generated by NVIDIA NVVM Compiler\n//\n// Compiler Build ID: CL-39514324\n// Cuda compilation tools, release 13.5, V13.5.79\n// Based on NVVM 23.0.0\n//\n\n.version 9.5\n.target sm_100\n.address_size 64\n\n\t// .globl\tkernel_BETA\n\n.visible .entry kernel_BETA()\n{\n\n\n\tret;\n\n}",
+          "semantic_sha256": [
+            "eb36bf46b16012008adc211fa0b890c40ea33adba48fdfb78f176393fb1b8ef8"
+          ],
+          "targets": [
+            "sm_100"
+          ]
+        }
+      },
+      "with_opt_levels": true
+    }
+  },
+  "concurrent": {
+    "case_counts": {
+      "A": 200,
+      "B": 200
+    },
+    "non_security_observations": {},
+    "timing_observation_only": {
+      "max_ns": 7975517,
+      "median_ns": 4031321,
+      "min_ns": 1211222
+    },
+    "total_compiles": 400
+  },
+  "configuration": {
+    "baseline_runs": 3,
+    "cases": {
+      "A": {
+        "kernel": "kernel_ALPHA",
+        "options": [
+          "-arch=compute_75",
+          "-opt=0"
+        ]
+      },
+      "B": {
+        "kernel": "kernel_BETA",
+        "options": [
+          "-arch=compute_100",
+          "-opt=3"
+        ]
+      }
+    },
+    "rounds": 50,
+    "selected_module_form": "typed-pointer",
+    "workers": 8
+  },
+  "generated_utc": "2026-12-14T16:22:07Z",
   "metadata": {
     "elf_build_id": "e2cc09f0519aeb9e6a41767b1a98c4fe1161810f",
     "expected": {
@@ -14,10 +313,10 @@
       "ref": "refs/heads/research-libnvvm-13.5.79-cross-program-state-km1-20261214",
       "repository": "sapparen/nvidia-container-toolkit",
       "run_attempt": "1",
-      "run_id": "49333514329",
+      "run_id": "49333743704",
       "runner_arch": "X64",
       "runner_os": "Linux",
-      "sha": "261953a3c52043be48edf21168b59de05ff84ad5"
+      "sha": "5683ee7cee932609e549f403dfbf28a6377e38f0"
     },
     "identity_match": {
       "elf_build_id": true,
@@ -34,7 +333,104 @@
     },
     "wheel_sha256": "6344a46b0d656b8a895ccce0e6e8d0d367b323dccaa6d8c3b0018d6d06c7caa9"
   },
+  "post_contention_serial_control": {
+    "A": {
+      "all_ok": true,
+      "compile_rcs": [
+        0
+      ],
+      "foreign_kernel_any": false,
+      "log_sha256": [
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "own_kernel_all": true,
+      "result_sha256": [
+        "80430bcc2f9f33e5cdcc0f6d7d0a104ee54d39aa0c182f986a0e91df4588bd4b"
+      ],
+      "runs": 3,
+      "sample_log": "",
+      "sample_ptx": "//\n// Generated by NVIDIA NVVM Compiler\n//\n// Compiler Build ID: CL-39514324\n// Cuda compilation tools, release 13.5, V13.5.79\n// Based on NVVM 7.0.1\n//\n\n.version 9.5\n.target sm_75\n.address_size 64\n\n\t// .globl\tkernel_ALPHA\n\n.visible .entry kernel_ALPHA()\n{\n\n\n\n\tret;\n\n}\n",
+      "semantic_sha256": [
+        "5052c3116415448846ace2335ab499c344fe48d1d41e82bf835eca6c7e743a82"
+      ],
+      "targets": [
+        "sm_75"
+      ]
+    },
+    "B": {
+      "all_ok": true,
+      "compile_rcs": [
+        0
+      ],
+      "foreign_kernel_any": false,
+      "log_sha256": [
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "own_kernel_all": true,
+      "result_sha256": [
+        "54f36e0610a15677f9b93fe29e75be5d84038f78165a8f947b43cb461ccb5593"
+      ],
+      "runs": 3,
+      "sample_log": "",
+      "sample_ptx": "//\n// Generated by NVIDIA NVVM Compiler\n//\n// Compiler Build ID: CL-39514324\n// Cuda compilation tools, release 13.5, V13.5.79\n// Based on NVVM 23.0.0\n//\n\n.version 9.5\n.target sm_100\n.address_size 64\n\n\t// .globl\tkernel_BETA\n\n.visible .entry kernel_BETA()\n{\n\n\n\tret;\n\n}",
+      "semantic_sha256": [
+        "eb36bf46b16012008adc211fa0b890c40ea33adba48fdfb78f176393fb1b8ef8"
+      ],
+      "targets": [
+        "sm_100"
+      ]
+    }
+  },
+  "question": "Can valid concurrent compilations on separate nvvmProgram objects contaminate each other's options, target, result, status, or log?",
+  "safety_model": "Separate valid program handles only; live caller-owned module buffers; no shared-handle races, invalid pointers, third-party data, or production targets.",
   "schema": "libnvvm-cross-program-state-km1/v1",
-  "traceback": "Traceback (most recent call last):\n  File \"/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit/research/libnvvm_cross_program_state_km1/cross_program_state_test.py\", line 616, in main\n    payload = run(args)\n              ^^^^^^^^^\n  File \"/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit/research/libnvvm_cross_program_state_km1/cross_program_state_test.py\", line 483, in run\n    cases, baseline_selection = choose_valid_cases(api, args.baseline_runs)\n                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit/research/libnvvm_cross_program_state_km1/cross_program_state_test.py\", line 394, in choose_valid_cases\n    raise RuntimeError(\nRuntimeError: No valid distinguishable libNVVM baseline was found; attempts=[{\"arch_a\": \"compute_75\", \"arch_b\": \"compute_100\", \"opaque_pointer\": true, \"summaries\": {\"A\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"604c4cafc151005573dfa3b7e6289d01f1268b5ba16cfd5bee199ed2f66a1bc1\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"A.ll (10, 7): parse expected metadata operand\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}, \"B\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"70994560958880f6e6114a48eed4694605c795726174f207a5f72c2a2b8e7350\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"DataLayoutError: Data Layout string is empty\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}}, \"with_opt_levels\": true}, {\"arch_a\": \"compute_80\", \"arch_b\": \"compute_90\", \"opaque_pointer\": true, \"summaries\": {\"A\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"604c4cafc151005573dfa3b7e6289d01f1268b5ba16cfd5bee199ed2f66a1bc1\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"A.ll (10, 7): parse expected metadata operand\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}, \"B\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"e38bdf43a0b3cf9c3a4d3eafc972b92681d5c68cea8ddd588b943fc83c7d327b\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"B.ll (10, 7): parse expected metadata operand\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}}, \"with_opt_levels\": true}, {\"arch_a\": \"compute_75\", \"arch_b\": \"compute_100\", \"opaque_pointer\": true, \"summaries\": {\"A\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"604c4cafc151005573dfa3b7e6289d01f1268b5ba16cfd5bee199ed2f66a1bc1\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"A.ll (10, 7): parse expected metadata operand\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}, \"B\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"70994560958880f6e6114a48eed4694605c795726174f207a5f72c2a2b8e7350\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"DataLayoutError: Data Layout string is empty\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}}, \"with_opt_levels\": false}, {\"arch_a\": \"compute_80\", \"arch_b\": \"compute_90\", \"opaque_pointer\": true, \"summaries\": {\"A\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"604c4cafc151005573dfa3b7e6289d01f1268b5ba16cfd5bee199ed2f66a1bc1\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"A.ll (10, 7): parse expected metadata operand\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}, \"B\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"e38bdf43a0b3cf9c3a4d3eafc972b92681d5c68cea8ddd588b943fc83c7d327b\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"B.ll (10, 7): parse expected metadata operand\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}}, \"with_opt_levels\": false}, {\"arch_a\": \"compute_75\", \"arch_b\": \"compute_100\", \"opaque_pointer\": false, \"summaries\": {\"A\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"70994560958880f6e6114a48eed4694605c795726174f207a5f72c2a2b8e7350\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"DataLayoutError: Data Layout string is empty\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}, \"B\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"70994560958880f6e6114a48eed4694605c795726174f207a5f72c2a2b8e7350\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"DataLayoutError: Data Layout string is empty\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}}, \"with_opt_levels\": true}, {\"arch_a\": \"compute_80\", \"arch_b\": \"compute_90\", \"opaque_pointer\": false, \"summaries\": {\"A\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"70994560958880f6e6114a48eed4694605c795726174f207a5f72c2a2b8e7350\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"DataLayoutError: Data Layout string is empty\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}, \"B\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"70994560958880f6e6114a48eed4694605c795726174f207a5f72c2a2b8e7350\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"DataLayoutError: Data Layout string is empty\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}}, \"with_opt_levels\": true}, {\"arch_a\": \"compute_75\", \"arch_b\": \"compute_100\", \"opaque_pointer\": false, \"summaries\": {\"A\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"70994560958880f6e6114a48eed4694605c795726174f207a5f72c2a2b8e7350\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"DataLayoutError: Data Layout string is empty\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}, \"B\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"70994560958880f6e6114a48eed4694605c795726174f207a5f72c2a2b8e7350\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"DataLayoutError: Data Layout string is empty\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}}, \"with_opt_levels\": false}, {\"arch_a\": \"compute_80\", \"arch_b\": \"compute_90\", \"opaque_pointer\": false, \"summaries\": {\"A\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"70994560958880f6e6114a48eed4694605c795726174f207a5f72c2a2b8e7350\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"DataLayoutError: Data Layout string is empty\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}, \"B\": {\"all_ok\": false, \"compile_rcs\": [9], \"foreign_kernel_any\": false, \"log_sha256\": [\"70994560958880f6e6114a48eed4694605c795726174f207a5f72c2a2b8e7350\"], \"own_kernel_all\": false, \"result_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"runs\": 3, \"sample_log\": \"DataLayoutError: Data Layout string is empty\", \"sample_ptx\": \"\", \"semantic_sha256\": [\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"], \"targets\": []}}, \"with_opt_levels\": false}]\n",
-  "verdict": "HARNESS_ERROR"
+  "serial_baseline": {
+    "A": {
+      "all_ok": true,
+      "compile_rcs": [
+        0
+      ],
+      "foreign_kernel_any": false,
+      "log_sha256": [
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "own_kernel_all": true,
+      "result_sha256": [
+        "80430bcc2f9f33e5cdcc0f6d7d0a104ee54d39aa0c182f986a0e91df4588bd4b"
+      ],
+      "runs": 3,
+      "sample_log": "",
+      "sample_ptx": "//\n// Generated by NVIDIA NVVM Compiler\n//\n// Compiler Build ID: CL-39514324\n// Cuda compilation tools, release 13.5, V13.5.79\n// Based on NVVM 7.0.1\n//\n\n.version 9.5\n.target sm_75\n.address_size 64\n\n\t// .globl\tkernel_ALPHA\n\n.visible .entry kernel_ALPHA()\n{\n\n\n\n\tret;\n\n}\n",
+      "semantic_sha256": [
+        "5052c3116415448846ace2335ab499c344fe48d1d41e82bf835eca6c7e743a82"
+      ],
+      "targets": [
+        "sm_75"
+      ]
+    },
+    "B": {
+      "all_ok": true,
+      "compile_rcs": [
+        0
+      ],
+      "foreign_kernel_any": false,
+      "log_sha256": [
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "own_kernel_all": true,
+      "result_sha256": [
+        "54f36e0610a15677f9b93fe29e75be5d84038f78165a8f947b43cb461ccb5593"
+      ],
+      "runs": 3,
+      "sample_log": "",
+      "sample_ptx": "//\n// Generated by NVIDIA NVVM Compiler\n//\n// Compiler Build ID: CL-39514324\n// Cuda compilation tools, release 13.5, V13.5.79\n// Based on NVVM 23.0.0\n//\n\n.version 9.5\n.target sm_100\n.address_size 64\n\n\t// .globl\tkernel_BETA\n\n.visible .entry kernel_BETA()\n{\n\n\n\tret;\n\n}",
+      "semantic_sha256": [
+        "eb36bf46b16012008adc211fa0b890c40ea33adba48fdfb78f176393fb1b8ef8"
+      ],
+      "targets": [
+        "sm_100"
+      ]
+    }
+  },
+  "verdict": "PASS_ISOLATED"
 }
