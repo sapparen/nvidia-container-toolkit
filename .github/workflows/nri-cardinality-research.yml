@@ -1,0 +1,42 @@
+name: NRI cardinality research
+
+on:
+  push:
+    branches:
+      - research/nri-cardinality-km1-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out exact research branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 8
+
+      - name: Set up repository Go toolchain
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Verify release ancestry and toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor adbd28c39b60f8eb7e03115b5ac61e58703f0ce7 HEAD
+          printf 'HEAD=%s\n' "$(git rev-parse HEAD)"
+          printf 'BASE=%s\n' "$(git rev-parse adbd28c39b60f8eb7e03115b5ac61e58703f0ce7)"
+          go version
+
+      - name: Run bounded NRI cardinality research test
+        shell: bash
+        run: |
+          set -euo pipefail
+          go test -mod=vendor ./cmd/nvidia-ctk-installer/container/runtime/nri \
+            -run '^TestResearchNRIAnnotationCardinality$' \
+            -count=1 -v -timeout=10m
