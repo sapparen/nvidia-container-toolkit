@@ -1,0 +1,75 @@
+            verdict = "NO_CROSSREQUEST_EFFECT_OBSERVED_WITH_PROCESS_FAILURES"
+        else:
+            verdict = "PASS_MALFORMED_INPUT_CONTAINED"
+
+        result = {
+            "verdict": verdict,
+            "claim_status": (
+                "UNRESOLVED_CROSSREQUEST_SIGNAL"
+                if verdict.startswith("ANOMALY")
+                else "TECHNICAL_PROCESS_FAILURE_REQUIRES_REALISM_QUALIFICATION"
+                if verdict.endswith("PROCESS_FAILURES")
+                else "NO_REPORTABLE_FINDING"
+            ),
+            "metadata": metadata,
+            "configuration": {
+                "arch": arch,
+                "per_case_timeout_seconds": per_case_timeout,
+                "text_case_count": len(text_paths),
+                "bitcode_generation": bitcode_generation,
+                "bitcode_control_valid": bitcode_control_valid,
+                "bitcode_mutation_count": len(bitcode_mutation_paths),
+                "sequence_case_count": len(survivor_paths),
+            },
+            "baseline_attempts": baseline_attempts,
+            "summary": {
+                "individual_total": len(individual),
+                "individual_complete": complete_count,
+                "cross_request_effect_count": len(cross_effects),
+                "process_failure_or_partial_count": len(crash_or_partial),
+                "timeout_count": len(timed_out),
+                "sequence_status": sequence_result.get("status"),
+                "sequence_cross_request_effect": sequence_effect,
+            },
+            "individual": individual,
+            "sequence": sequence,
+            "interpretation": {
+                "technical": "Only a reproducible surviving effect on a fresh later canary is treated as a cross-request signal.",
+                "non_promotable": "Current-request rejection, native process termination, timeout, or resource exhaustion alone is not promoted.",
+                "realism": "A product-supported separate-principal long-lived compiler-worker boundary remains a separate qualification gate.",
+            },
+        }
+        atomic_write_json(output, result)
+        print(json.dumps({"verdict": verdict, "summary": result["summary"], "configuration": result["configuration"]}, indent=2, sort_keys=True))
+        return 0
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--lib", required=True)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--arch", default="compute_80")
+    parser.add_argument("--child-mode", choices=("baseline", "case", "sequence"))
+    parser.add_argument("--case", type=Path)
+    parser.add_argument("--manifest", type=Path)
+    parser.add_argument("--per-case-timeout", type=int, default=45)
+    return parser.parse_args()
+
+
+def main() -> int:
+    args = parse_args()
+    if args.child_mode == "baseline":
+        return run_baseline(args.lib, args.arch, args.output)
+    if args.child_mode == "case":
+        if args.case is None:
+            raise SystemExit("--case is required for child case mode")
+        return run_single_case(args.lib, args.arch, args.case, args.output)
+    if args.child_mode == "sequence":
+        if args.manifest is None:
+            raise SystemExit("--manifest is required for child sequence mode")
+        return run_sequence(args.lib, args.arch, args.manifest, args.output)
+    return run_parent(args.lib, args.output, args.per_case_timeout)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
