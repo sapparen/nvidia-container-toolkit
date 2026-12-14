@@ -1,0 +1,300 @@
+name: research-imex-channelall-official-binary-v1.20.2
+
+on:
+  push:
+    branches:
+      - research/ctk-1.20.2-imex-channelall-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  official-binary-controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out exact research branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify release ancestry and research-only diff
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=adbd28c39b60f8eb7e03115b5ac61e58703f0ce7
+          git merge-base --is-ancestor "$BASE" HEAD
+          test "$(git rev-parse 'v1.20.2^{commit}')" = "$BASE"
+          git diff --name-only "$BASE"...HEAD | tee changed-files.txt
+          unexpected="$(grep -Ev '^(internal/modifier/imex_channelall_security_test\.go|pkg/nvcdi/imex_channelall_security_test\.go|\.github/workflows/research-imex-channelall\.yml|\.github/workflows/research-imex-channelall-official-binary\.yml)$' changed-files.txt || true)"
+          if [[ -n "$unexpected" ]]; then
+            printf 'Unexpected changed files:\n%s\n' "$unexpected" >&2
+            exit 1
+          fi
+          printf 'BASE=%s\nHEAD=%s\nTAG=%s\n' \
+            "$BASE" "$(git rev-parse HEAD)" "$(git rev-parse 'v1.20.2^{commit}')" \
+            | tee git-baseline.txt
+
+      - name: Download and verify official NVIDIA 1.20.2-1 packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p official-packages official-rootfs evidence
+          repo='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64'
+          base='nvidia-container-toolkit-base_1.20.2-1_amd64.deb'
+          toolkit='nvidia-container-toolkit_1.20.2-1_amd64.deb'
+          curl --fail --location --retry 5 --retry-all-errors \
+            "$repo/$base" -o "official-packages/$base"
+          curl --fail --location --retry 5 --retry-all-errors \
+            "$repo/$toolkit" -o "official-packages/$toolkit"
+          cat > expected-package-sha256.txt <<'EOF'
+          a6bd7f3a94b0b53b9748872709e70e810473081de0e836a59405073012c49368  official-packages/nvidia-container-toolkit-base_1.20.2-1_amd64.deb
+          3ea74794dc7fd88526da6fece9fb142e976efac232892fa4c870a96a9708316b  official-packages/nvidia-container-toolkit_1.20.2-1_amd64.deb
+          EOF
+          sha256sum --check expected-package-sha256.txt | tee evidence/package-verification.txt
+          test "$(dpkg-deb -f "official-packages/$base" Version)" = '1.20.2-1'
+          test "$(dpkg-deb -f "official-packages/$toolkit" Version)" = '1.20.2-1'
+          dpkg-deb -x "official-packages/$base" official-rootfs
+          dpkg-deb -x "official-packages/$toolkit" official-rootfs
+          cat > expected-binary-sha256.txt <<'EOF'
+          6dbfaace7a3953a33b7f86fb60140e91220f928ac99640751427663b0b616fd1  official-rootfs/usr/bin/nvidia-container-runtime
+          90f9352b80cb45f0b6969ff45f919dfdd5f5458f4888d1e77f7a7c821e13915d  official-rootfs/usr/bin/nvidia-ctk
+          6e9364cf68643fa2dfc47a42781fda10171a7ef55be8331130af3c22d96830ec  official-rootfs/usr/bin/nvidia-cdi-hook
+          EOF
+          sha256sum --check expected-binary-sha256.txt | tee evidence/binary-verification.txt
+          official-rootfs/usr/bin/nvidia-container-runtime --version \
+            | tee evidence/runtime-version.txt
+          grep -F 'version 1.20.2' evidence/runtime-version.txt
+          grep -F 'adbd28c39b60f8eb7e03115b5ac61e58703f0ce7' evidence/runtime-version.txt
+
+      - name: Run matched controls through the official runtime binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          LAB="$PWD/official-binary-lab"
+          ROOTFS="$PWD/official-rootfs"
+          RUNTIME="$ROOTFS/usr/bin/nvidia-container-runtime"
+          CTK="$ROOTFS/usr/bin/nvidia-ctk"
+          HOOK="$ROOTFS/usr/bin/nvidia-container-runtime-hook"
+          mkdir -p "$LAB"/{driver/dev/nvidia-caps-imex-channels,driver/etc,csv,cdi,bundles,out}
+
+          # Force the unrelated auto-GPU branch onto its empty CSV path so the
+          # IMEX branch can be exercised without GPU hardware or NVML.
+          printf '# synthetic isolated test marker\n' > "$LAB/driver/etc/nv_tegra_release"
+
+          # Harmless synthetic character devices: the major/minor pairs map to
+          # null/zero semantics and exist only below the temporary driver root.
+          sudo mknod "$LAB/driver/dev/nvidia-caps-imex-channels/channel1" c 1 3
+          sudo mknod "$LAB/driver/dev/nvidia-caps-imex-channels/channel7" c 1 5
+          sudo chmod 0666 "$LAB/driver/dev/nvidia-caps-imex-channels/channel1" \
+            "$LAB/driver/dev/nvidia-caps-imex-channels/channel7"
+          stat -c '%F %t:%T %a %n' \
+            "$LAB/driver/dev/nvidia-caps-imex-channels/channel1" \
+            "$LAB/driver/dev/nvidia-caps-imex-channels/channel7" \
+            | tee evidence/synthetic-device-nodes.txt
+
+          cat > "$LAB/fake-runc" <<'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          printf '%s\n' "$@" > "${CAPTURE_ARGS:?}"
+          bundle=''
+          args=("$@")
+          for ((i=0; i<${#args[@]}; i++)); do
+            case "${args[$i]}" in
+              --bundle|-b)
+                ((i+=1))
+                bundle="${args[$i]}"
+                ;;
+              --bundle=*) bundle="${args[$i]#--bundle=}" ;;
+            esac
+          done
+          if [[ -z "$bundle" ]]; then bundle="$PWD"; fi
+          cp "$bundle/config.json" "${CAPTURE_SPEC:?}"
+          printf 'bundle=%s\n' "$bundle" >> "${CAPTURE_ARGS:?}"
+          EOF
+          chmod +x "$LAB/fake-runc"
+
+          write_config() {
+            local case_name="$1"
+            cat > "$LAB/config-$case_name.toml" <<EOF
+          accept-nvidia-visible-devices-envvar-when-unprivileged = true
+          disable-require = true
+
+          [nvidia-container-cli]
+          root = "$LAB/driver"
+          load-kmods = false
+          no-cgroups = true
+
+          [nvidia-container-runtime]
+          debug = "$LAB/out/$case_name-runtime.log"
+          log-level = "trace"
+          mode = "jit-cdi"
+          runtimes = ["$LAB/fake-runc"]
+
+          [nvidia-container-runtime.modes.cdi]
+          annotation-prefixes = ["cdi.k8s.io/"]
+          default-kind = "nvidia.com/gpu"
+          spec-dirs = ["$LAB/cdi"]
+
+          [nvidia-container-runtime.modes.csv]
+          mount-spec-path = "$LAB/csv"
+
+          [nvidia-container-runtime.modes.legacy]
+          cuda-compat-mode = "ldconfig"
+
+          [nvidia-container-runtime-hook]
+          path = "$HOOK"
+          skip-mode-detection = false
+
+          [nvidia-ctk]
+          path = "$CTK"
+          EOF
+          }
+
+          write_bundle() {
+            local case_name="$1"
+            local imex_value="$2"
+            local bundle="$LAB/bundles/$case_name"
+            rm -rf "$bundle"
+            mkdir -p "$bundle/rootfs"
+            python3 - "$bundle/config.json" "$imex_value" <<'PY'
+          import json
+          import sys
+
+          output, imex = sys.argv[1:]
+          spec = {
+              "ociVersion": "1.0.2",
+              "process": {
+                  "user": {"uid": 1000, "gid": 1000},
+                  "args": ["/bin/true"],
+                  "env": [
+                      "PATH=/usr/bin:/bin",
+                      "NVIDIA_VISIBLE_DEVICES=all",
+                      f"NVIDIA_IMEX_CHANNELS={imex}",
+                  ],
+                  "cwd": "/",
+                  "capabilities": {},
+                  "noNewPrivileges": True,
+              },
+              "root": {"path": "rootfs", "readonly": True},
+              "mounts": [],
+              "linux": {
+                  "uidMappings": [{"containerID": 0, "hostID": 100000, "size": 65536}],
+                  "gidMappings": [{"containerID": 0, "hostID": 100000, "size": 65536}],
+                  "resources": {},
+                  "namespaces": [
+                      {"type": "pid"}, {"type": "mount"}, {"type": "ipc"},
+                      {"type": "uts"}, {"type": "network"}, {"type": "user"},
+                  ],
+              },
+          }
+          with open(output, "w", encoding="utf-8") as f:
+              json.dump(spec, f, indent=2)
+              f.write("\n")
+          PY
+          }
+
+          run_success() {
+            local case_name="$1"
+            local imex_value="$2"
+            write_config "$case_name"
+            write_bundle "$case_name" "$imex_value"
+            rm -f "$LAB/out/$case_name-captured.json" "$LAB/out/$case_name-args.txt"
+            CAPTURE_SPEC="$LAB/out/$case_name-captured.json" \
+            CAPTURE_ARGS="$LAB/out/$case_name-args.txt" \
+            NVIDIA_CTK_CONFIG_FILE_PATH="$LAB/config-$case_name.toml" \
+              "$RUNTIME" create --bundle "$LAB/bundles/$case_name" "research-$case_name" \
+              >"$LAB/out/$case_name-stdout.txt" 2>"$LAB/out/$case_name-stderr.txt"
+            test -s "$LAB/out/$case_name-captured.json"
+          }
+
+          run_success channelall channelall
+          run_success channel1 channel1
+          run_success explicit-all all
+
+          write_config bogus
+          write_bundle bogus bogus
+          rm -f "$LAB/out/bogus-captured.json" "$LAB/out/bogus-args.txt"
+          set +e
+          CAPTURE_SPEC="$LAB/out/bogus-captured.json" \
+          CAPTURE_ARGS="$LAB/out/bogus-args.txt" \
+          NVIDIA_CTK_CONFIG_FILE_PATH="$LAB/config-bogus.toml" \
+            "$RUNTIME" create --bundle "$LAB/bundles/bogus" research-bogus \
+            >"$LAB/out/bogus-stdout.txt" 2>"$LAB/out/bogus-stderr.txt"
+          bogus_rc=$?
+          set -e
+          test "$bogus_rc" -ne 0
+          test ! -e "$LAB/out/bogus-captured.json"
+          grep -F 'invalid channel ID' "$LAB/out/bogus-runtime.log"
+          printf 'bogus_exit=%s\n' "$bogus_rc" > evidence/bogus-result.txt
+
+          python3 - "$LAB" <<'PY' | tee evidence/validation-summary.txt
+          import json
+          import os
+          import sys
+
+          lab = sys.argv[1]
+          prefix = "/dev/nvidia-caps-imex-channels/channel"
+          expected = {
+              "channelall": {
+                  f"{prefix}1": (1, 3),
+                  f"{prefix}7": (1, 5),
+              },
+              "channel1": {f"{prefix}1": (1, 3)},
+              "explicit-all": {},
+          }
+
+          for case, wanted in expected.items():
+              path = os.path.join(lab, "out", f"{case}-captured.json")
+              with open(path, encoding="utf-8") as f:
+                  spec = json.load(f)
+              assert spec["process"]["user"] == {"uid": 1000, "gid": 1000}
+              assert spec["process"]["noNewPrivileges"] is True
+              devices = {
+                  d["path"]: (d.get("major"), d.get("minor"))
+                  for d in spec.get("linux", {}).get("devices", [])
+                  if d.get("path", "").startswith(prefix)
+              }
+              assert devices == wanted, (case, devices, wanted)
+              rules = [
+                  r for r in spec.get("linux", {}).get("resources", {}).get("devices", [])
+                  if r.get("type") == "c" and (r.get("major"), r.get("minor")) in set(wanted.values())
+              ]
+              assert len(rules) == len(wanted), (case, rules, wanted)
+              print(f"{case}: imex_devices={devices} matching_cgroup_rules={len(rules)}")
+
+          with open(os.path.join(lab, "out", "channelall-runtime.log"), encoding="utf-8") as f:
+              log = f.read()
+          assert "mode=imex,id=channelall" in log
+          assert "map[auto:[all] imex:[channelall]]" in log
+          print("channelall runtime log contains exact request and per-mode identifiers")
+          print("all official-binary matched controls passed")
+          PY
+
+          cp "$LAB"/config-*.toml evidence/
+          cp "$LAB"/out/* evidence/
+          sha256sum \
+            changed-files.txt git-baseline.txt \
+            expected-package-sha256.txt expected-binary-sha256.txt \
+            official-packages/*.deb \
+            official-rootfs/usr/bin/nvidia-container-runtime \
+            official-rootfs/usr/bin/nvidia-ctk \
+            official-rootfs/usr/bin/nvidia-cdi-hook \
+            evidence/* \
+            | tee SHA256SUMS
+
+      - name: Upload official-binary research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: imex-channelall-official-binary-v1.20.2-evidence
+          path: |
+            changed-files.txt
+            git-baseline.txt
+            expected-package-sha256.txt
+            expected-binary-sha256.txt
+            SHA256SUMS
+            evidence/
+          if-no-files-found: warn
+          retention-days: 30
