@@ -1,0 +1,444 @@
+name: libnvvm-13.5.79-eager-buffer-ownership
+
+on:
+  push:
+    branches:
+      - research/libnvvm-13.5.79-eager-buffer-ownership-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exact-artifact-buffer-lifetime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Acquire exact NVIDIA package and verify identity
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT="$RUNNER_TEMP/libnvvm-eager-buffer"
+          OUT="$ROOT/out"
+          BASE="https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64"
+          mkdir -p "$ROOT/pkg" "$ROOT/extracted" "$OUT"
+          curl --proto '=https' --tlsv1.2 -fsSL "$BASE/Packages.gz" -o "$ROOT/Packages.gz"
+
+          ROOT="$ROOT" BASE="$BASE" python3 - <<'PY'
+          import gzip, hashlib, json, os, urllib.request
+          from pathlib import Path
+
+          root = Path(os.environ["ROOT"])
+          base = os.environ["BASE"].rstrip("/")
+          text = gzip.decompress((root / "Packages.gz").read_bytes()).decode("utf-8", "strict")
+          stanzas = []
+          for raw in text.split("\n\n"):
+              item = {}
+              key = None
+              for line in raw.splitlines():
+                  if line.startswith((" ", "\t")) and key:
+                      item[key] += "\n" + line[1:]
+                  elif ": " in line:
+                      key, value = line.split(": ", 1)
+                      item[key] = value
+              if item:
+                  stanzas.append(item)
+          hits = [s for s in stanzas if s.get("Package") == "libnvvm-13-5" and s.get("Version") == "13.5.79-1"]
+          if len(hits) != 1:
+              raise SystemExit(f"expected one exact package, found {len(hits)}")
+          item = hits[0]
+          filename = item["Filename"]
+          dest = root / "pkg" / Path(filename).name
+          req = urllib.request.Request(base + "/" + filename, headers={"User-Agent": "libnvvm-eager-buffer-km1/1"})
+          digest = hashlib.sha256()
+          size = 0
+          with urllib.request.urlopen(req, timeout=180) as response, dest.open("wb") as handle:
+              while True:
+                  block = response.read(1024 * 1024)
+                  if not block:
+                      break
+                  handle.write(block)
+                  digest.update(block)
+                  size += len(block)
+          actual = digest.hexdigest()
+          if actual.lower() != item["SHA256"].lower():
+              raise SystemExit(f"package hash mismatch: {actual} != {item['SHA256']}")
+          if size != int(item["Size"]):
+              raise SystemExit(f"package size mismatch: {size} != {item['Size']}")
+          manifest = {
+              "Package": item["Package"],
+              "Version": item["Version"],
+              "Filename": filename,
+              "metadata_sha256": item["SHA256"],
+              "actual_sha256": actual,
+              "metadata_size": int(item["Size"]),
+              "actual_size": size,
+          }
+          (root / "out" / "package-manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+          PY
+
+          dpkg-deb -x "$ROOT"/pkg/*.deb "$ROOT/extracted"
+          LIB="$(find "$ROOT/extracted" -type f \( -name 'libnvvm.so.4.0.0' -o -name 'libnvvm.so.4' \) -print -quit)"
+          test -n "$LIB"
+          printf '%s\n' "$LIB" > "$OUT/lib-path.txt"
+          {
+            sha256sum "$LIB"
+            file "$LIB"
+            readelf -nW "$LIB"
+            ldd "$LIB"
+          } > "$OUT/library-identity.txt" 2>&1
+          grep -q '2ed123395ddb65aa20403f84dce922d5a0951bbe40d5b57fd42a9cb842665bde' "$OUT/library-identity.txt"
+
+      - name: Build bounded ownership discriminator
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT="$RUNNER_TEMP/libnvvm-eager-buffer"
+          OUT="$ROOT/out"
+          cat > "$ROOT/eager_buffer_probe.c" <<'EOF'
+          #define _GNU_SOURCE
+          #include <dlfcn.h>
+          #include <errno.h>
+          #include <stdint.h>
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <string.h>
+          #include <sys/mman.h>
+          #include <sys/resource.h>
+          #include <unistd.h>
+
+          typedef void *nvvmProgram;
+          typedef int (*create_fn)(nvvmProgram *);
+          typedef int (*destroy_fn)(nvvmProgram *);
+          typedef int (*add_fn)(nvvmProgram, const char *, size_t, const char *);
+          typedef int (*verify_fn)(nvvmProgram, int, const char **);
+          typedef int (*compile_fn)(nvvmProgram, int, const char **);
+          typedef int (*size_fn)(nvvmProgram, size_t *);
+          typedef int (*get_fn)(nvvmProgram, char *);
+
+          struct api {
+              void *handle;
+              create_fn create;
+              destroy_fn destroy;
+              add_fn add;
+              verify_fn verify;
+              compile_fn compile;
+              size_fn result_size;
+              get_fn result_get;
+              size_fn log_size;
+              get_fn log_get;
+          };
+
+          static const char IR_A[] =
+              "source_filename = \"eager\"\n"
+              "target datalayout = \"e-p:64:64:64-i1:8:8-i8:8:8-i16:16:16-i32:32:32-i64:64:64-i128:128:128-f32:32:32-f64:64:64-v16:16:16-v32:32:32-v64:64:64-v128:128:128-n16:32:64\"\n"
+              "target triple = \"nvptx64-nvidia-cuda\"\n"
+              "define i32 @km1_alpha(i32 %a) {\n"
+              "entry:\n"
+              "  %r = add i32 %a, 7\n"
+              "  ret i32 %r\n"
+              "}\n"
+              "!nvvmir.version = !{!0}\n"
+              "!0 = !{i32 2, i32 0, i32 3, i32 1}\n";
+
+          static const char IR_B[] =
+              "source_filename = \"eager\"\n"
+              "target datalayout = \"e-p:64:64:64-i1:8:8-i8:8:8-i16:16:16-i32:32:32-i64:64:64-i128:128:128-f32:32:32-f64:64:64-v16:16:16-v32:32:32-v64:64:64-v128:128:128-n16:32:64\"\n"
+              "target triple = \"nvptx64-nvidia-cuda\"\n"
+              "define i32 @km1_bravo(i32 %a) {\n"
+              "entry:\n"
+              "  %r = add i32 %a, 9\n"
+              "  ret i32 %r\n"
+              "}\n"
+              "!nvvmir.version = !{!0}\n"
+              "!0 = !{i32 2, i32 0, i32 3, i32 1}\n";
+
+          _Static_assert(sizeof(IR_A) == sizeof(IR_B), "control modules must have identical byte length");
+
+          static void *required_symbol(void *handle, const char *name) {
+              void *symbol = dlsym(handle, name);
+              if (!symbol) {
+                  fprintf(stderr, "missing symbol %s: %s\n", name, dlerror());
+                  exit(90);
+              }
+              return symbol;
+          }
+
+          static struct api load_api(const char *path) {
+              struct api api = {0};
+              api.handle = dlopen(path, RTLD_NOW | RTLD_LOCAL);
+              if (!api.handle) {
+                  fprintf(stderr, "dlopen failed: %s\n", dlerror());
+                  exit(91);
+              }
+              api.create = (create_fn)required_symbol(api.handle, "nvvmCreateProgram");
+              api.destroy = (destroy_fn)required_symbol(api.handle, "nvvmDestroyProgram");
+              api.add = (add_fn)required_symbol(api.handle, "nvvmAddModuleToProgram");
+              api.verify = (verify_fn)required_symbol(api.handle, "nvvmVerifyProgram");
+              api.compile = (compile_fn)required_symbol(api.handle, "nvvmCompileProgram");
+              api.result_size = (size_fn)required_symbol(api.handle, "nvvmGetCompiledResultSize");
+              api.result_get = (get_fn)required_symbol(api.handle, "nvvmGetCompiledResult");
+              api.log_size = (size_fn)required_symbol(api.handle, "nvvmGetProgramLogSize");
+              api.log_get = (get_fn)required_symbol(api.handle, "nvvmGetProgramLog");
+              return api;
+          }
+
+          static void print_log(struct api *api, nvvmProgram program) {
+              size_t size = 0;
+              if (api->log_size(program, &size) != 0 || size == 0 || size > (8u << 20)) {
+                  return;
+              }
+              char *buffer = calloc(1, size);
+              if (!buffer) return;
+              if (api->log_get(program, buffer) == 0) {
+                  fprintf(stderr, "LIBNVVM_LOG_BEGIN\n%.*s\nLIBNVVM_LOG_END\n", (int)size, buffer);
+              }
+              free(buffer);
+          }
+
+          static int write_result(struct api *api, nvvmProgram program, const char *path) {
+              size_t size = 0;
+              int rc = api->result_size(program, &size);
+              if (rc != 0 || size == 0 || size > (128u << 20)) {
+                  fprintf(stderr, "result_size_rc=%d result_size=%zu\n", rc, size);
+                  return rc ? rc : 92;
+              }
+              char *buffer = malloc(size);
+              if (!buffer) return 93;
+              rc = api->result_get(program, buffer);
+              if (rc == 0) {
+                  FILE *file = fopen(path, "wb");
+                  if (!file || fwrite(buffer, 1, size, file) != size || fclose(file) != 0) {
+                      free(buffer);
+                      return 94;
+                  }
+              }
+              free(buffer);
+              return rc;
+          }
+
+          int main(int argc, char **argv) {
+              if (argc != 4) {
+                  fprintf(stderr, "usage: %s LIB MODE OUTPUT\n", argv[0]);
+                  return 64;
+              }
+              struct rlimit core = {0, 0};
+              struct rlimit as = {3ull << 30, 3ull << 30};
+              setrlimit(RLIMIT_CORE, &core);
+              setrlimit(RLIMIT_AS, &as);
+
+              const char *mode = argv[2];
+              const size_t input_size = sizeof(IR_A) - 1;
+              const long page_size_long = sysconf(_SC_PAGESIZE);
+              if (page_size_long <= 0) return 65;
+              const size_t page_size = (size_t)page_size_long;
+              const size_t map_size = ((input_size + page_size - 1) / page_size) * page_size;
+              void *mapping = mmap(NULL, map_size, PROT_READ | PROT_WRITE,
+                                   MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+              if (mapping == MAP_FAILED) {
+                  perror("mmap");
+                  return 66;
+              }
+
+              const char *initial = strcmp(mode, "baseline_b") == 0 ? IR_B : IR_A;
+              memcpy(mapping, initial, input_size);
+              struct api api = load_api(argv[1]);
+              nvvmProgram program = NULL;
+              int create_rc = api.create(&program);
+              int add_rc = create_rc == 0 ? api.add(program, (const char *)mapping,
+                                                     input_size, "eager-buffer") : -1;
+              fprintf(stderr, "mode=%s create_rc=%d add_rc=%d input=%p size=%zu\n",
+                      mode, create_rc, add_rc, mapping, input_size);
+              if (create_rc != 0 || add_rc != 0) {
+                  if (program) print_log(&api, program);
+                  if (program) api.destroy(&program);
+                  munmap(mapping, map_size);
+                  return 10;
+              }
+
+              int mapped = 1;
+              if (strcmp(mode, "protect") == 0) {
+                  if (mprotect(mapping, map_size, PROT_NONE) != 0) {
+                      perror("mprotect");
+                      return 67;
+                  }
+              } else if (strcmp(mode, "unmap") == 0) {
+                  if (munmap(mapping, map_size) != 0) {
+                      perror("munmap");
+                      return 68;
+                  }
+                  mapped = 0;
+              } else if (strcmp(mode, "overwrite") == 0) {
+                  memcpy(mapping, IR_B, input_size);
+              } else if (strcmp(mode, "sameaddr") == 0) {
+                  void *address = mapping;
+                  if (munmap(mapping, map_size) != 0) {
+                      perror("munmap");
+                      return 69;
+                  }
+                  mapped = 0;
+                  mapping = mmap(address, map_size, PROT_READ | PROT_WRITE,
+                                 MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
+                  if (mapping == MAP_FAILED || mapping != address) {
+                      perror("mmap MAP_FIXED");
+                      return 70;
+                  }
+                  mapped = 1;
+                  memcpy(mapping, IR_B, input_size);
+              } else if (strcmp(mode, "baseline_a") != 0 && strcmp(mode, "baseline_b") != 0) {
+                  fprintf(stderr, "unknown mode %s\n", mode);
+                  return 71;
+              }
+
+              usleep(20000);
+              int verify_rc = api.verify(program, 0, NULL);
+              int compile_rc = verify_rc == 0 ? api.compile(program, 0, NULL) : -1;
+              int result_rc = compile_rc == 0 ? write_result(&api, program, argv[3]) : -1;
+              if (verify_rc != 0 || compile_rc != 0 || result_rc != 0) {
+                  print_log(&api, program);
+              }
+              int destroy_rc = api.destroy(&program);
+              fprintf(stderr,
+                      "mode=%s verify_rc=%d compile_rc=%d result_rc=%d destroy_rc=%d post_handle=%p\n",
+                      mode, verify_rc, compile_rc, result_rc, destroy_rc, program);
+
+              if (strcmp(mode, "protect") == 0 && mapped) {
+                  if (mprotect(mapping, map_size, PROT_READ | PROT_WRITE) != 0) {
+                      perror("mprotect restore");
+                      return 72;
+                  }
+              }
+              if (mapped) munmap(mapping, map_size);
+              dlclose(api.handle);
+              return (verify_rc == 0 && compile_rc == 0 && result_rc == 0 && destroy_rc == 0) ? 0 : 20;
+          }
+          EOF
+          gcc -O2 -Wall -Wextra -Wpedantic "$ROOT/eager_buffer_probe.c" -ldl -o "$ROOT/eager_buffer_probe"
+          sha256sum "$ROOT/eager_buffer_probe.c" "$ROOT/eager_buffer_probe" | tee "$OUT/harness.sha256"
+
+      - name: Execute positive, negative, and causal controls
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT="$RUNNER_TEMP/libnvvm-eager-buffer"
+          OUT="$ROOT/out"
+          LIB="$(cat "$OUT/lib-path.txt")"
+          : > "$OUT/status.tsv"
+
+          run_case() {
+            mode="$1"
+            iteration="$2"
+            prefix="$OUT/${mode}-${iteration}"
+            set +e
+            timeout --signal=TERM --kill-after=3s 35s \
+              "$ROOT/eager_buffer_probe" "$LIB" "$mode" "$prefix.ptx" \
+              >"$prefix.stdout" 2>"$prefix.stderr"
+            rc=$?
+            set -e
+            printf '%s\t%s\t%s\n' "$mode" "$iteration" "$rc" | tee -a "$OUT/status.tsv"
+          }
+
+          run_case baseline_a 1
+          run_case baseline_b 1
+          for iteration in 1 2 3; do
+            run_case protect "$iteration"
+            run_case unmap "$iteration"
+            run_case overwrite "$iteration"
+            run_case sameaddr "$iteration"
+          done
+
+          find "$OUT" -maxdepth 1 -type f -name '*.stderr' -print -exec cat {} \;
+          find "$OUT" -maxdepth 1 -type f -name '*.ptx' -print -exec sha256sum {} \;
+
+      - name: Classify exact-artifact result
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT="$RUNNER_TEMP/libnvvm-eager-buffer"
+          OUT="$ROOT/out"
+          OUT="$OUT" python3 - <<'PY'
+          import csv, hashlib, json, os
+          from pathlib import Path
+
+          out = Path(os.environ["OUT"])
+          rows = []
+          with (out / "status.tsv").open(newline="") as handle:
+              for mode, iteration, rc in csv.reader(handle, delimiter="\t"):
+                  rows.append({"mode": mode, "iteration": int(iteration), "rc": int(rc)})
+          failures = [row for row in rows if row["rc"] != 0]
+
+          def digest(path):
+              return hashlib.sha256(path.read_bytes()).hexdigest()
+
+          a = out / "baseline_a-1.ptx"
+          b = out / "baseline_b-1.ptx"
+          if not a.exists() or not b.exists():
+              raise SystemExit("missing baseline PTX")
+          hash_a = digest(a)
+          hash_b = digest(b)
+          if hash_a == hash_b:
+              raise SystemExit("native A/B control failed: PTX hashes are equal")
+          text_a = a.read_text(errors="replace")
+          text_b = b.read_text(errors="replace")
+          if "km1_alpha" not in text_a or "km1_bravo" in text_a:
+              raise SystemExit("baseline A identity control failed")
+          if "km1_bravo" not in text_b or "km1_alpha" in text_b:
+              raise SystemExit("baseline B identity control failed")
+
+          observations = []
+          for row in rows:
+              if row["mode"].startswith("baseline"):
+                  continue
+              path = out / f"{row['mode']}-{row['iteration']}.ptx"
+              item = dict(row)
+              item["ptx_exists"] = path.exists()
+              if path.exists():
+                  item["ptx_sha256"] = digest(path)
+                  text = path.read_text(errors="replace")
+                  item["contains_alpha"] = "km1_alpha" in text
+                  item["contains_bravo"] = "km1_bravo" in text
+                  item["matches_baseline_a"] = item["ptx_sha256"] == hash_a
+              observations.append(item)
+
+          retained_or_deferred = [
+              item for item in observations
+              if item["rc"] != 0
+              or not item.get("ptx_exists")
+              or not item.get("matches_baseline_a")
+              or not item.get("contains_alpha")
+              or item.get("contains_bravo")
+          ]
+          decision = {
+              "product": "NVIDIA libNVVM API",
+              "package": "libnvvm-13-5",
+              "version": "13.5.79-1",
+              "library_sha256_expected": "2ed123395ddb65aa20403f84dce922d5a0951bbe40d5b57fd42a9cb842665bde",
+              "root": "nvvmAddModuleToProgram eager input-buffer ownership after successful return",
+              "baseline_a_sha256": hash_a,
+              "baseline_b_sha256": hash_b,
+              "status_rows": rows,
+              "observations": observations,
+              "nonzero_processes": failures,
+              "retained_or_deferred_signals": retained_or_deferred,
+              "classification": "POTENTIAL_RETAINED_INPUT" if retained_or_deferred else "EAGER_INPUT_COPIED_OR_FULLY_PARSED_BEFORE_RETURN",
+              "report_qualified": False,
+              "report_qualified_reason": "Runtime ownership discriminator only; qualification additionally requires a protected effect, realistic lower-trust consumer, current scope, and duplicate clearance.",
+          }
+          (out / "decision.json").write_text(json.dumps(decision, indent=2, sort_keys=True) + "\n")
+          print(json.dumps(decision, indent=2, sort_keys=True))
+          if retained_or_deferred:
+              raise SystemExit("potential retained/deferred input signal requires independent follow-up")
+          PY
+
+          find "$OUT" -maxdepth 1 -type f -print0 | sort -z | xargs -0 sha256sum > "$OUT/MANIFEST.sha256"
+          cat "$OUT/decision.json"
+          cat "$OUT/MANIFEST.sha256"
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-13.5.79-eager-buffer-ownership
+          path: ${{ runner.temp }}/libnvvm-eager-buffer/out
+          if-no-files-found: error
+          retention-days: 14
