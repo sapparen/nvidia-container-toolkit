@@ -1,4 +1,4 @@
-name: research-cdi-ipc-symlink-v1202
+name: research-cdi-ipc-type-swap-v1202
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Check out exact v1.20.2 research branch
         uses: actions/checkout@v4
@@ -22,25 +22,23 @@ jobs:
           go-version-file: go.mod
           cache: false
 
-      - name: Prepare unprivileged symlink to root-only host file
+      - name: Prepare unprivileged regular-file placeholder
         shell: bash
         run: |
           set -euxo pipefail
-          sudo rm -rf /tmp/nvidia-mps /root/nvct-research-protected
-          printf 'BASELINE\n' | sudo tee /root/nvct-research-protected >/dev/null
-          sudo chown root:root /root/nvct-research-protected
-          sudo chmod 0600 /root/nvct-research-protected
-          ln -s /root/nvct-research-protected /tmp/nvidia-mps
-          stat -c 'link_uid=%u link_gid=%g link_type=%F link_path=%n' /tmp/nvidia-mps
-          sudo stat -Lc 'target_uid=%u target_gid=%g target_mode=%a target_type=%F target_path=%n' /tmp/nvidia-mps
+          sudo rm -rf /tmp/nvidia-mps /root/nvct-research-protected /etc/cdi/nvct-research.yaml
+          printf 'ATTACKER_PLACEHOLDER\n' > /tmp/nvidia-mps
+          chmod 0600 /tmp/nvidia-mps
+          stat -c 'placeholder_uid=%u placeholder_gid=%g placeholder_mode=%a placeholder_type=%F placeholder_path=%n' /tmp/nvidia-mps
           test "$(stat -c %u /tmp/nvidia-mps)" -ne 0
-          test "$(sudo stat -Lc %u /tmp/nvidia-mps)" -eq 0
-          test "$(sudo stat -Lc %a /tmp/nvidia-mps)" = 600
+          test "$(stat -c %F /tmp/nvidia-mps)" = 'regular file'
+          sysctl fs.protected_symlinks fs.protected_regular
+          findmnt -T /tmp -o SOURCE,TARGET,FSTYPE,OPTIONS
 
-      - name: Run exact-source positive and negative controls
+      - name: Run exact-source discovery controls
         shell: bash
         env:
-          NVCT_RESEARCH_HOST_PATH: '1'
+          NVCT_RESEARCH_HOST_FILE: '1'
         run: |
           set -euxo pipefail
           mkdir -p "$RUNNER_TEMP/gomodcache" "$RUNNER_TEMP/gocache"
@@ -49,51 +47,150 @@ jobs:
             HOME="$HOME" \
             GOMODCACHE="$RUNNER_TEMP/gomodcache" \
             GOCACHE="$RUNNER_TEMP/gocache" \
-            NVCT_RESEARCH_HOST_PATH="$NVCT_RESEARCH_HOST_PATH" \
-            go test ./internal/discover -run '^TestResearch' -count=1 -v
+            NVCT_RESEARCH_HOST_FILE="$NVCT_RESEARCH_HOST_FILE" \
+            go test ./internal/discover -run '^TestResearch(IPC|PreparedHostRegularFile)' -count=1 -v
 
-      - name: Validate Linux writable-bind resolution and read-only control
+      - name: Replace accepted file with attacker-owned directory
         shell: bash
         run: |
           set -euxo pipefail
-          rootfs="$RUNNER_TEMP/nvct-research-rootfs"
-          destination="$rootfs/tmp/nvidia-mps"
-          sudo rm -rf "$rootfs"
-          sudo mkdir -p "$rootfs/tmp"
-          sudo touch "$destination"
+          rm /tmp/nvidia-mps
+          mkdir -m 0700 /tmp/nvidia-mps
+          stat -c 'swapped_uid=%u swapped_gid=%g swapped_mode=%a swapped_type=%F swapped_path=%n' /tmp/nvidia-mps
+          test "$(stat -c %u /tmp/nvidia-mps)" -ne 0
+          test "$(stat -c %F /tmp/nvidia-mps)" = directory
+          echo 'TYPE_SWAP=file_to_directory_after_exact_source_discovery'
 
-          cleanup_mount() {
-            if mountpoint -q "$destination"; then
-              sudo umount "$destination"
-            fi
+      - name: Build inert setuid ownership witness
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cat > "$RUNNER_TEMP/euid-proof.c" <<'EOF'
+          #include <stdio.h>
+          #include <unistd.h>
+          int main(void) {
+              printf("ruid=%lu euid=%lu\n", (unsigned long)getuid(), (unsigned long)geteuid());
+              return geteuid() == 0 ? 0 : 1;
           }
-          trap cleanup_mount EXIT
+          EOF
+          gcc -O2 -Wall -Wextra -o "$RUNNER_TEMP/euid-proof-template" "$RUNNER_TEMP/euid-proof.c"
+          chmod 0755 "$RUNNER_TEMP/euid-proof-template"
+          sha256sum "$RUNNER_TEMP/euid-proof-template"
 
-          # Product-equivalent writable rbind source semantics: the source path is
-          # the unresolved /tmp/nvidia-mps symlink emitted by the discoverer.
-          sudo mount --bind /tmp/nvidia-mps "$destination"
-          findmnt -T "$destination" -o SOURCE,TARGET,FSTYPE,OPTIONS
-          sudo sh -c "printf 'MUTATED_BY_WRITABLE_BIND\\n' > '$destination'"
-          sudo grep -qx 'MUTATED_BY_WRITABLE_BIND' /root/nvct-research-protected
-          echo 'POSITIVE_CONTROL=writable_bind_modified_root_owned_target'
-          cleanup_mount
+      - name: Install minimal CDI consumer fixture matching emitted mount
+        shell: bash
+        run: |
+          set -euxo pipefail
+          sudo mkdir -p /etc/cdi
+          sudo tee /etc/cdi/nvct-research.yaml >/dev/null <<'EOF'
+          cdiVersion: "0.6.0"
+          kind: "nvidia.com/gpu"
+          devices:
+            - name: "nvct-research-rw"
+              containerEdits:
+                mounts:
+                  - hostPath: "/tmp/nvidia-mps"
+                    containerPath: "/tmp/nvidia-mps"
+                    options:
+                      - "nosuid"
+                      - "nodev"
+                      - "rbind"
+                      - "rprivate"
+                      - "noexec"
+            - name: "nvct-research-ro"
+              containerEdits:
+                mounts:
+                  - hostPath: "/tmp/nvidia-mps"
+                    containerPath: "/tmp/nvidia-mps"
+                    options:
+                      - "ro"
+                      - "nosuid"
+                      - "nodev"
+                      - "rbind"
+                      - "rprivate"
+                      - "noexec"
+          EOF
+          sudo cat /etc/cdi/nvct-research.yaml
+          sudo docker version
+          sudo docker pull alpine:3.22.2
+          sudo docker image inspect alpine:3.22.2 --format '{{json .RepoDigests}}'
+          sudo systemctl restart docker
+          sudo docker info --format '{{json .}}' | head -c 12000
 
-          # Causal control: the same bind made read-only must block the write.
-          sudo mount --bind /tmp/nvidia-mps "$destination"
-          sudo mount -o remount,bind,ro "$destination"
-          findmnt -T "$destination" -o SOURCE,TARGET,FSTYPE,OPTIONS
-          if sudo sh -c "printf 'SHOULD_NOT_WRITE\\n' > '$destination'"; then
-            echo 'read-only control unexpectedly allowed a write' >&2
-            exit 1
-          fi
-          sudo grep -qx 'MUTATED_BY_WRITABLE_BIND' /root/nvct-research-protected
-          echo 'NEGATIVE_CONTROL=readonly_bind_blocked_write'
+      - name: Validate rootful CDI write and host privilege witness
+        shell: bash
+        run: |
+          set -euxo pipefail
+          sudo docker run --rm \
+            --device nvidia.com/gpu=nvct-research-rw \
+            --mount type=bind,src="$RUNNER_TEMP/euid-proof-template",dst=/research/euid-proof-template,readonly \
+            alpine:3.22.2 \
+            sh -euxc '
+              grep " /tmp/nvidia-mps " /proc/self/mountinfo
+              cp /research/euid-proof-template /tmp/nvidia-mps/euid-proof
+              chown 0:0 /tmp/nvidia-mps/euid-proof
+              chmod 4755 /tmp/nvidia-mps/euid-proof
+              stat -c "container_uid=%u container_gid=%g container_mode=%a container_type=%F container_path=%n" /tmp/nvidia-mps/euid-proof
+            '
 
-      - name: Cleanup isolated host paths
+          stat -c 'host_uid=%u host_gid=%g host_mode=%a host_type=%F host_path=%n' /tmp/nvidia-mps/euid-proof
+          test "$(stat -c %u /tmp/nvidia-mps/euid-proof)" -eq 0
+          test "$(stat -c %a /tmp/nvidia-mps/euid-proof)" = 4755
+          proof_output="$(/tmp/nvidia-mps/euid-proof)"
+          printf 'HOST_WITNESS=%s\n' "$proof_output"
+          printf '%s\n' "$proof_output" | grep -Eq '^ruid=[1-9][0-9]* euid=0$'
+          echo 'POSITIVE_CONTROL=rootful_CDI_consumer_created_host_effective_uid_0_witness'
+
+      - name: Validate read-only causal control
+        shell: bash
+        run: |
+          set -euxo pipefail
+          rm -f /tmp/nvidia-mps/euid-proof /tmp/nvidia-mps/should-not-write
+          sudo docker run --rm \
+            --device nvidia.com/gpu=nvct-research-ro \
+            --mount type=bind,src="$RUNNER_TEMP/euid-proof-template",dst=/research/euid-proof-template,readonly \
+            alpine:3.22.2 \
+            sh -euxc '
+              grep " /tmp/nvidia-mps " /proc/self/mountinfo
+              if cp /research/euid-proof-template /tmp/nvidia-mps/should-not-write 2>/tmp/copy-error; then
+                echo "read-only CDI control unexpectedly permitted a write" >&2
+                exit 91
+              fi
+              cat /tmp/copy-error
+            '
+          test ! -e /tmp/nvidia-mps/should-not-write
+          echo 'NEGATIVE_CONTROL=readonly_CDI_mount_blocked_host_write'
+
+      - name: Validate protected-symlink negative control
+        shell: bash
+        env:
+          NVCT_RESEARCH_HOST_SYMLINK: '1'
+        run: |
+          set -euxo pipefail
+          rm -rf /tmp/nvidia-mps
+          printf 'ROOT_ONLY_BASELINE\n' | sudo tee /root/nvct-research-protected >/dev/null
+          sudo chown root:root /root/nvct-research-protected
+          sudo chmod 0600 /root/nvct-research-protected
+          ln -s /root/nvct-research-protected /tmp/nvidia-mps
+          stat -c 'symlink_uid=%u symlink_gid=%g symlink_type=%F symlink_path=%n' /tmp/nvidia-mps
+          test "$(stat -c %u /tmp/nvidia-mps)" -ne 0
+          test "$(sysctl -n fs.protected_symlinks)" -eq 1
+
+          mkdir -p "$RUNNER_TEMP/gomodcache" "$RUNNER_TEMP/gocache"
+          sudo env \
+            PATH="$PATH" \
+            HOME="$HOME" \
+            GOMODCACHE="$RUNNER_TEMP/gomodcache" \
+            GOCACHE="$RUNNER_TEMP/gocache" \
+            NVCT_RESEARCH_HOST_SYMLINK="$NVCT_RESEARCH_HOST_SYMLINK" \
+            go test ./internal/discover -run '^TestResearchPreparedHostSymlinkRejectedByProtectedSymlinks$' -count=1 -v
+          echo 'NEGATIVE_CONTROL=standard_protected_symlinks_blocked_direct_symlink_path'
+
+      - name: Cleanup isolated research state
         if: always()
         shell: bash
         run: |
           set +e
-          sudo umount "$RUNNER_TEMP/nvct-research-rootfs/tmp/nvidia-mps" 2>/dev/null
-          sudo rm -rf "$RUNNER_TEMP/nvct-research-rootfs"
-          sudo rm -f /tmp/nvidia-mps /root/nvct-research-protected
+          sudo docker rm -f $(sudo docker ps -aq --filter ancestor=alpine:3.22.2) 2>/dev/null
+          sudo rm -rf /tmp/nvidia-mps /root/nvct-research-protected /etc/cdi/nvct-research.yaml
+          rm -f "$RUNNER_TEMP/euid-proof.c" "$RUNNER_TEMP/euid-proof-template"
