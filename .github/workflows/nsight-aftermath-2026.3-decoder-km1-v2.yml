@@ -1,0 +1,91 @@
+name: nsight-aftermath-2026.3-decoder-km1-research-v2
+
+"on":
+  push:
+    branches:
+      - research/nsight-aftermath-2026.3-decoder-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  decoder-boundary-matrix-v2:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout immutable research branch
+        uses: actions/checkout@v4
+
+      - name: Reconstruct corrected exact-release lab
+        id: research
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          ROOT="$RUNNER_TEMP/aftermath-km1-v2"
+          mkdir -p "$ROOT"
+          export LAB_ROOT="$ROOT"
+          python3 - <<'PY'
+          import base64, gzip, hashlib, os
+          from pathlib import Path
+
+          source = Path('.github/workflows/nsight-aftermath-2026.3-decoder-km1.yml').read_text()
+          begin = '          cat > "$ROOT/lab.py.gz.b64" <<\'B64\'\n'
+          start = source.index(begin) + len(begin)
+          end = source.index('\n          B64', start)
+          payload = ''.join(source[start:end].split())
+          raw = gzip.decompress(base64.b64decode(payload))
+          old = b'#include <GFSDK_Aftermath_GpuCrashDump.h>\n'
+          new = old + b'#include <GFSDK_Aftermath_GpuCrashDumpDecoding.h>\n'
+          if raw.count(old) != 1:
+              raise SystemExit('unexpected decoder include count')
+          corrected = raw.replace(old, new, 1)
+          expected = '2e5a54efd2df5757383eac33973d17e715bfd392cecb2461aa663283034fb490'
+          actual = hashlib.sha256(corrected).hexdigest()
+          if actual != expected:
+              raise SystemExit(f'corrected lab hash mismatch: {actual}')
+          Path(os.environ['LAB_ROOT'], 'lab.py').write_bytes(corrected)
+          Path(os.environ['LAB_ROOT'], 'lab_source_sha256.txt').write_text(actual + '  lab.py\n')
+          PY
+          python3 "$ROOT/lab.py"
+          RC=$?
+          echo "$RC" > "$ROOT/lab_exit_code.txt"
+          exit "$RC"
+
+      - name: Upload immutable research evidence v2
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsight-aftermath-2026.3-decoder-km1-v2-evidence
+          path: ${{ runner.temp }}/aftermath-km1-v2
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish concise summary
+        if: always()
+        shell: bash
+        run: |
+          ROOT="$RUNNER_TEMP/aftermath-km1-v2"
+          {
+            echo "## Nsight Aftermath 2026.3 decoder KM1 research v2"
+            if [[ -f "$ROOT/status.json" ]]; then
+              echo '```json'
+              cat "$ROOT/status.json"
+              echo '```'
+            else
+              echo "status.json missing"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail closed on incomplete setup or anomaly
+        if: always()
+        shell: bash
+        run: |
+          ROOT="$RUNNER_TEMP/aftermath-km1-v2"
+          test -f "$ROOT/lab_exit_code.txt" || exit 10
+          RC="$(cat "$ROOT/lab_exit_code.txt")"
+          if [[ "$RC" != "0" ]]; then
+            echo "Research gate exit code: $RC"
+            exit "$RC"
+          fi
