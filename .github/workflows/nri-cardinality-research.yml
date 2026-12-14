@@ -33,10 +33,10 @@ jobs:
           printf 'BASE=%s\n' "$(git rev-parse adbd28c39b60f8eb7e03115b5ac61e58703f0ce7)"
           go version
 
-      - name: Run bounded NRI cardinality research test
+      - name: Run bounded NRI cardinality research tests
         shell: bash
         run: |
           set -euo pipefail
           go test -mod=vendor ./cmd/nvidia-ctk-installer/container/runtime/nri \
-            -run '^TestResearchNRIAnnotationCardinality$' \
+            -run '^TestResearchNRIAnnotation(Cardinality|PublicCallback)$' \
             -count=1 -v -timeout=10m
