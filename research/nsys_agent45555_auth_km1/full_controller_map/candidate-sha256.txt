@@ -1,0 +1,6 @@
+5bdd0a79adb2b942d0b1d5637eb12f786ae6ef8b85d56c1d1c2bf193f3372011  /tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libAgentAPI.so
+e5b531e5b6b25bae1a56854cd055ccc472926ff0e02c511648b7d3e3288b81df  /tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libAnalysis.so
+ed113699fb45e5785197f8f1fcfb040ebedb3febc712e7b7a6af9150b4c2a841  /tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libProtobufComm.so
+6c17bbc53aed32665919937b136c66d95e821e563b356922e0dd8890a1719af9  /tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libProtobufCommClient.so
+7e8e857ef19fe67f33c04acaae73014fa641fe45b14d69eeed9d85fa1add9395  /tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libProtobufCommProto.so
+87db0baa60f00c4eb2ed9d460d810010f5c50938b21df324db5e494f6de1cc54  /tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libSshClient.so

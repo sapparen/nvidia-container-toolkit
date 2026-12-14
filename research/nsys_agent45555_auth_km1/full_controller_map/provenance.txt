@@ -1,0 +1,25 @@
+url=https://developer.nvidia.com/downloads/assets/tools/secure/nsight-systems/2026_6/nsight-systems-2026.6.1_2026.6.1.251-1_amd64.deb
+sha256=bd60286d91798ecdc46d0c8c75ff05da697c0a96569992d4ec981e927fe690d9
+size=473295794
+package=nsight-systems-2026.6.1
+version=2026.6.1.251-266139333969v0
+architecture=amd64
+ new Debian package, version 2.0.
+ size 473295794 bytes: control archive=1089 bytes.
+     158 bytes,     1 lines      changelog.Debian.gz
+     854 bytes,    13 lines      control
+     450 bytes,     4 lines   *  postinst             #!/bin/bash
+     207 bytes,     2 lines   *  prerm                #!/bin/bash
+ Package: nsight-systems-2026.6.1
+ Version: 2026.6.1.251-266139333969v0
+ Section: devel
+ Priority: optional
+ Depends: libc6, libglib2.0-0, libtinfo6, libxcb-xinerama0, libxcb-icccm4, libxcb-image0, libxcb-keysyms1, libxcb-randr0, libxcb-render-util0, libxcb-xfixes0, libxcb-shape0, libxkbcommon-x11-0, libxcb-xinput0, libxcb-cursor0, libfontconfig1, libdbus-1-3, libnss3, libxcomposite1, libxdamage1, libxrandr2, libxtst6, libopengl0, libegl1, libgssapi-krb5-2, libatomic1, libxi6, libxcb-dri2-0
+ Provides: nsight-systems
+ Architecture: amd64
+ Maintainer: Feedback <nsight-systems@nvidia.com>
+ Description: Nsight Systems is a statistical sampling profiler with tracing features.
+  It is designed to work with devices and devkits based on
+  NVIDIA Tegra SoCs (system-on-chip) or systems
+  based on the x86_64 processor architecture that
+  also include NVIDIA GPU(s).

@@ -1,0 +1,840 @@
+execve("/usr/bin/env", ["env", "HOME=/tmp/nsys-gui-home", "QT_QPA_PLATFORM=offscreen", "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/nsys-ui", "--help"], 0x7ffef4ee4ec8 /* 117 vars */) = 0
+access("/etc/ld.so.preload", R_OK)      = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libc.so.6", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/locale-archive", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/share/locale/locale.alias", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_IDENTIFICATION", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_IDENTIFICATION", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MEASUREMENT", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MEASUREMENT", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_TELEPHONE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_TELEPHONE", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_ADDRESS", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_ADDRESS", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_NAME", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_NAME", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_PAPER", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_PAPER", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MESSAGES/SYS_LC_MESSAGES", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MONETARY", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MONETARY", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_TIME", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_TIME", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_NUMERIC", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_NUMERIC", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = 3
+execve("/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/nsys-ui", ["/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/nsys-ui", "--help"], 0x5568216851c0 /* 118 vars */) = 0
+access("/etc/ld.so.preload", R_OK)      = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libtinfo.so.6", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libc.so.6", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/dev/tty", O_RDWR|O_NONBLOCK) = -1 ENXIO (No such device or address)
+openat(AT_FDCWD, "/usr/lib/locale/locale-archive", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/share/locale/locale.alias", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_IDENTIFICATION", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_IDENTIFICATION", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MEASUREMENT", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MEASUREMENT", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_TELEPHONE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_TELEPHONE", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_ADDRESS", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_ADDRESS", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_NAME", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_NAME", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_PAPER", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_PAPER", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MESSAGES/SYS_LC_MESSAGES", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MONETARY", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MONETARY", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_TIME", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_TIME", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_NUMERIC", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_NUMERIC", O_RDONLY|O_CLOEXEC) = 3
+openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = 3
+newfstatat(AT_FDCWD, "/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0
+newfstatat(AT_FDCWD, ".", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0
+newfstatat(AT_FDCWD, "/home", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0
+newfstatat(AT_FDCWD, "/home/runner", {st_mode=S_IFDIR|0750, st_size=4096, ...}, 0) = 0
+newfstatat(AT_FDCWD, "/home/runner/work", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0
+newfstatat(AT_FDCWD, "/home/runner/work/nvidia-container-toolkit", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0
+newfstatat(AT_FDCWD, "/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0
+openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/nsys-ui", O_RDONLY) = 3
+newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/nsys-ui", {st_mode=S_IFREG|0755, st_size=2740, ...}, 0) = 0
+clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLDstrace: Process 2919 attached
+, child_tidptr=0x7f7d7a034a10) = 2919
+[pid  2919] newfstatat(AT_FDCWD, ".", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0
+[pid  2919] newfstatat(AT_FDCWD, "/snap/bin/readlink", 0x7ffc9be2b200, 0) = -1 ENOENT (No such file or directory)
+[pid  2919] newfstatat(AT_FDCWD, "/home/runner/.local/bin/readlink", 0x7ffc9be2b200, 0) = -1 ENOENT (No such file or directory)
+[pid  2919] newfstatat(AT_FDCWD, "/opt/pipx_bin/readlink", 0x7ffc9be2b200, 0) = -1 ENOENT (No such file or directory)
+[pid  2919] newfstatat(AT_FDCWD, "/home/runner/.cargo/bin/readlink", 0x7ffc9be2b200, 0) = -1 ENOENT (No such file or directory)
+[pid  2919] newfstatat(AT_FDCWD, "/home/runner/.config/composer/vendor/bin/readlink", 0x7ffc9be2b200, 0) = -1 ENOENT (No such file or directory)
+[pid  2919] newfstatat(AT_FDCWD, "/usr/local/.ghcup/bin/readlink", 0x7ffc9be2b200, 0) = -1 ENOENT (No such file or directory)
+[pid  2919] newfstatat(AT_FDCWD, "/home/runner/.dotnet/tools/readlink", 0x7ffc9be2b200, 0) = -1 ENOENT (No such file or directory)
+[pid  2919] newfstatat(AT_FDCWD, "/usr/local/sbin/readlink", 0x7ffc9be2b200, 0) = -1 ENOENT (No such file or directory)
+[pid  2919] newfstatat(AT_FDCWD, "/usr/local/bin/readlink", 0x7ffc9be2b200, 0) = -1 ENOENT (No such file or directory)
+[pid  2919] newfstatat(AT_FDCWD, "/usr/sbin/readlink", 0x7ffc9be2b200, 0) = -1 ENOENT (No such file or directory)
+[pid  2919] newfstatat(AT_FDCWD, "/usr/bin/readlink", {st_mode=S_IFREG|0755, st_size=43432, ...}, 0) = 0
+[pid  2919] newfstatat(AT_FDCWD, "/usr/bin/readlink", {st_mode=S_IFREG|0755, st_size=43432, ...}, 0) = 0
+[pid  2919] access("/usr/bin/readlink", X_OK) = 0
+[pid  2919] newfstatat(AT_FDCWD, "/usr/bin/readlink", {st_mode=S_IFREG|0755, st_size=43432, ...}, 0) = 0
+[pid  2919] access("/usr/bin/readlink", R_OK) = 0
+[pid  2919] execve("/usr/bin/readlink", ["readlink", "-f", "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/nsys-ui"], 0x556851793080 /* 118 vars */) = 0
+[pid  2919] access("/etc/ld.so.preload", R_OK) = -1 ENOENT (No such file or directory)
+[pid  2919] openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC) = 3
+[pid  2919] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libc.so.6", O_RDONLY|O_CLOEXEC) = 3
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/locale-archive", O_RDONLY|O_CLOEXEC) = 3
+[pid  2919] openat(AT_FDCWD, "/usr/share/locale/locale.alias", O_RDONLY|O_CLOEXEC) = 3
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_IDENTIFICATION", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_IDENTIFICATION", O_RDONLY|O_CLOEXEC) = 3
+[pid  2919] openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache", O_RDONLY|O_CLOEXEC) = 3
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MEASUREMENT", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MEASUREMENT", O_RDONLY|O_CLOEXEC) = 3
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_TELEPHONE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_TELEPHONE", O_RDONLY|O_CLOEXEC) = 3
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_ADDRESS", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_ADDRESS", O_RDONLY|O_CLOEXEC) = 3
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_NAME", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_NAME", O_RDONLY|O_CLOEXEC) = 3
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_PAPER", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_PAPER", O_RDONLY|O_CLOEXEC) = 3
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = 3
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MESSAGES/SYS_LC_MESSAGES", O_RDONLY|O_CLOEXEC) = 3
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MONETARY", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MONETARY", O_RDONLY|O_CLOEXEC) = 3
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = 3
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_TIME", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_TIME", O_RDONLY|O_CLOEXEC) = 3
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_NUMERIC", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_NUMERIC", O_RDONLY|O_CLOEXEC) = 3
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2919] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = 3
+[pid  2919] readlink("/tmp", 0x7ffe88758d40, 1023) = -1 EINVAL (Invalid argument)
+[pid  2919] readlink("/tmp/nsys-full-root", 0x7ffe88758d40, 1023) = -1 EINVAL (Invalid argument)
+[pid  2919] readlink("/tmp/nsys-full-root/opt", 0x7ffe88758d40, 1023) = -1 EINVAL (Invalid argument)
+[pid  2919] readlink("/tmp/nsys-full-root/opt/nvidia", 0x7ffe88758d40, 1023) = -1 EINVAL (Invalid argument)
+[pid  2919] readlink("/tmp/nsys-full-root/opt/nvidia/nsight-systems", 0x7ffe88758d40, 1023) = -1 EINVAL (Invalid argument)
+[pid  2919] readlink("/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1", 0x7ffe88758d40, 1023) = -1 EINVAL (Invalid argument)
+[pid  2919] readlink("/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64", 0x7ffe88758d40, 1023) = -1 EINVAL (Invalid argument)
+[pid  2919] readlink("/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/nsys-ui", 0x7ffe88758d40, 1023) = -1 EINVAL (Invalid argument)
+[pid  2919] exit_group(0)               = ?
+[pid  2918] wait4(-1,  <unfinished ...>
+[pid  2919] +++ exited with 0 +++
+<... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 2919
+--- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2919, si_uid=1001, si_status=0, si_utime=0, si_stime=0} ---
+wait4(-1, 0x7ffc9be2a990, WNOHANG, NULL) = -1 ECHILD (No child processes)
+clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLDstrace: Process 2920 attached
+, child_tidptr=0x7f7d7a034a10) = 2920
+[pid  2920] newfstatat(AT_FDCWD, ".", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0
+[pid  2920] newfstatat(AT_FDCWD, "/snap/bin/dirname", 0x7ffc9be2b350, 0) = -1 ENOENT (No such file or directory)
+[pid  2920] newfstatat(AT_FDCWD, "/home/runner/.local/bin/dirname", 0x7ffc9be2b350, 0) = -1 ENOENT (No such file or directory)
+[pid  2920] newfstatat(AT_FDCWD, "/opt/pipx_bin/dirname", 0x7ffc9be2b350, 0) = -1 ENOENT (No such file or directory)
+[pid  2920] newfstatat(AT_FDCWD, "/home/runner/.cargo/bin/dirname", 0x7ffc9be2b350, 0) = -1 ENOENT (No such file or directory)
+[pid  2920] newfstatat(AT_FDCWD, "/home/runner/.config/composer/vendor/bin/dirname", 0x7ffc9be2b350, 0) = -1 ENOENT (No such file or directory)
+[pid  2920] newfstatat(AT_FDCWD, "/usr/local/.ghcup/bin/dirname", 0x7ffc9be2b350, 0) = -1 ENOENT (No such file or directory)
+[pid  2920] newfstatat(AT_FDCWD, "/home/runner/.dotnet/tools/dirname", 0x7ffc9be2b350, 0) = -1 ENOENT (No such file or directory)
+[pid  2920] newfstatat(AT_FDCWD, "/usr/local/sbin/dirname", 0x7ffc9be2b350, 0) = -1 ENOENT (No such file or directory)
+[pid  2920] newfstatat(AT_FDCWD, "/usr/local/bin/dirname", 0x7ffc9be2b350, 0) = -1 ENOENT (No such file or directory)
+[pid  2920] newfstatat(AT_FDCWD, "/usr/sbin/dirname", 0x7ffc9be2b350, 0) = -1 ENOENT (No such file or directory)
+[pid  2920] newfstatat(AT_FDCWD, "/usr/bin/dirname", {st_mode=S_IFREG|0755, st_size=35208, ...}, 0) = 0
+[pid  2920] newfstatat(AT_FDCWD, "/usr/bin/dirname", {st_mode=S_IFREG|0755, st_size=35208, ...}, 0) = 0
+[pid  2920] access("/usr/bin/dirname", X_OK) = 0
+[pid  2920] newfstatat(AT_FDCWD, "/usr/bin/dirname", {st_mode=S_IFREG|0755, st_size=35208, ...}, 0) = 0
+[pid  2920] access("/usr/bin/dirname", R_OK) = 0
+[pid  2920] execve("/usr/bin/dirname", ["dirname", "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/nsys-ui"], 0x5568517985e0 /* 118 vars */) = 0
+[pid  2920] access("/etc/ld.so.preload", R_OK) = -1 ENOENT (No such file or directory)
+[pid  2920] openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC) = 3
+[pid  2920] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libc.so.6", O_RDONLY|O_CLOEXEC) = 3
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/locale-archive", O_RDONLY|O_CLOEXEC) = 3
+[pid  2920] openat(AT_FDCWD, "/usr/share/locale/locale.alias", O_RDONLY|O_CLOEXEC) = 3
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_IDENTIFICATION", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_IDENTIFICATION", O_RDONLY|O_CLOEXEC) = 3
+[pid  2920] openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache", O_RDONLY|O_CLOEXEC) = 3
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MEASUREMENT", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MEASUREMENT", O_RDONLY|O_CLOEXEC) = 3
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_TELEPHONE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_TELEPHONE", O_RDONLY|O_CLOEXEC) = 3
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_ADDRESS", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_ADDRESS", O_RDONLY|O_CLOEXEC) = 3
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_NAME", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_NAME", O_RDONLY|O_CLOEXEC) = 3
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_PAPER", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_PAPER", O_RDONLY|O_CLOEXEC) = 3
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = 3
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MESSAGES/SYS_LC_MESSAGES", O_RDONLY|O_CLOEXEC) = 3
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MONETARY", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MONETARY", O_RDONLY|O_CLOEXEC) = 3
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = 3
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_TIME", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_TIME", O_RDONLY|O_CLOEXEC) = 3
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_NUMERIC", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_NUMERIC", O_RDONLY|O_CLOEXEC) = 3
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2920] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = 3
+[pid  2920] exit_group(0)               = ?
+[pid  2920] +++ exited with 0 +++
+--- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2920, si_uid=1001, si_status=0, si_utime=0, si_stime=0} ---
+wait4(-1, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 2920
+wait4(-1, 0x7ffc9be2ad50, WNOHANG, NULL) = -1 ECHILD (No child processes)
+clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLDstrace: Process 2921 attached
+, child_tidptr=0x7f7d7a034a10) = 2921
+[pid  2918] clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLDstrace: Process 2922 attached
+, child_tidptr=0x7f7d7a034a10) = 2922
+[pid  2921] newfstatat(AT_FDCWD, ".", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0
+[pid  2921] newfstatat(AT_FDCWD, "/snap/bin/nm", 0x7ffc9be2b7e0, 0) = -1 ENOENT (No such file or directory)
+[pid  2918] wait4(-1,  <unfinished ...>
+[pid  2921] newfstatat(AT_FDCWD, "/home/runner/.local/bin/nm", 0x7ffc9be2b7e0, 0) = -1 ENOENT (No such file or directory)
+[pid  2921] newfstatat(AT_FDCWD, "/opt/pipx_bin/nm", 0x7ffc9be2b7e0, 0) = -1 ENOENT (No such file or directory)
+[pid  2921] newfstatat(AT_FDCWD, "/home/runner/.cargo/bin/nm", 0x7ffc9be2b7e0, 0) = -1 ENOENT (No such file or directory)
+[pid  2921] newfstatat(AT_FDCWD, "/home/runner/.config/composer/vendor/bin/nm", 0x7ffc9be2b7e0, 0) = -1 ENOENT (No such file or directory)
+[pid  2921] newfstatat(AT_FDCWD, "/usr/local/.ghcup/bin/nm",  <unfinished ...>
+[pid  2922] newfstatat(AT_FDCWD, ".",  <unfinished ...>
+[pid  2921] <... newfstatat resumed>0x7ffc9be2b7e0, 0) = -1 ENOENT (No such file or directory)
+[pid  2922] <... newfstatat resumed>{st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0
+[pid  2921] newfstatat(AT_FDCWD, "/home/runner/.dotnet/tools/nm",  <unfinished ...>
+[pid  2922] newfstatat(AT_FDCWD, "/snap/bin/grep",  <unfinished ...>
+[pid  2921] <... newfstatat resumed>0x7ffc9be2b7e0, 0) = -1 ENOENT (No such file or directory)
+[pid  2922] <... newfstatat resumed>0x7ffc9be2b7e0, 0) = -1 ENOENT (No such file or directory)
+[pid  2921] newfstatat(AT_FDCWD, "/usr/local/sbin/nm",  <unfinished ...>
+[pid  2922] newfstatat(AT_FDCWD, "/home/runner/.local/bin/grep",  <unfinished ...>
+[pid  2921] <... newfstatat resumed>0x7ffc9be2b7e0, 0) = -1 ENOENT (No such file or directory)
+[pid  2922] <... newfstatat resumed>0x7ffc9be2b7e0, 0) = -1 ENOENT (No such file or directory)
+[pid  2921] newfstatat(AT_FDCWD, "/usr/local/bin/nm",  <unfinished ...>
+[pid  2922] newfstatat(AT_FDCWD, "/opt/pipx_bin/grep",  <unfinished ...>
+[pid  2921] <... newfstatat resumed>0x7ffc9be2b7e0, 0) = -1 ENOENT (No such file or directory)
+[pid  2922] <... newfstatat resumed>0x7ffc9be2b7e0, 0) = -1 ENOENT (No such file or directory)
+[pid  2921] newfstatat(AT_FDCWD, "/usr/sbin/nm",  <unfinished ...>
+[pid  2922] newfstatat(AT_FDCWD, "/home/runner/.cargo/bin/grep",  <unfinished ...>
+[pid  2921] <... newfstatat resumed>0x7ffc9be2b7e0, 0) = -1 ENOENT (No such file or directory)
+[pid  2922] <... newfstatat resumed>0x7ffc9be2b7e0, 0) = -1 ENOENT (No such file or directory)
+[pid  2921] newfstatat(AT_FDCWD, "/usr/bin/nm",  <unfinished ...>
+[pid  2922] newfstatat(AT_FDCWD, "/home/runner/.config/composer/vendor/bin/grep",  <unfinished ...>
+[pid  2921] <... newfstatat resumed>{st_mode=S_IFREG|0755, st_size=44544, ...}, 0) = 0
+[pid  2922] <... newfstatat resumed>0x7ffc9be2b7e0, 0) = -1 ENOENT (No such file or directory)
+[pid  2921] newfstatat(AT_FDCWD, "/usr/bin/nm",  <unfinished ...>
+[pid  2922] newfstatat(AT_FDCWD, "/usr/local/.ghcup/bin/grep",  <unfinished ...>
+[pid  2921] <... newfstatat resumed>{st_mode=S_IFREG|0755, st_size=44544, ...}, 0) = 0
+[pid  2922] <... newfstatat resumed>0x7ffc9be2b7e0, 0) = -1 ENOENT (No such file or directory)
+[pid  2922] newfstatat(AT_FDCWD, "/home/runner/.dotnet/tools/grep", 0x7ffc9be2b7e0, 0) = -1 ENOENT (No such file or directory)
+[pid  2922] newfstatat(AT_FDCWD, "/usr/local/sbin/grep", 0x7ffc9be2b7e0, 0) = -1 ENOENT (No such file or directory)
+[pid  2922] newfstatat(AT_FDCWD, "/usr/local/bin/grep", 0x7ffc9be2b7e0, 0) = -1 ENOENT (No such file or directory)
+[pid  2922] newfstatat(AT_FDCWD, "/usr/sbin/grep",  <unfinished ...>
+[pid  2921] access("/usr/bin/nm", X_OK <unfinished ...>
+[pid  2922] <... newfstatat resumed>0x7ffc9be2b7e0, 0) = -1 ENOENT (No such file or directory)
+[pid  2921] <... access resumed>)       = 0
+[pid  2922] newfstatat(AT_FDCWD, "/usr/bin/grep",  <unfinished ...>
+[pid  2921] newfstatat(AT_FDCWD, "/usr/bin/nm",  <unfinished ...>
+[pid  2922] <... newfstatat resumed>{st_mode=S_IFREG|0755, st_size=186824, ...}, 0) = 0
+[pid  2921] <... newfstatat resumed>{st_mode=S_IFREG|0755, st_size=44544, ...}, 0) = 0
+[pid  2922] newfstatat(AT_FDCWD, "/usr/bin/grep", {st_mode=S_IFREG|0755, st_size=186824, ...}, 0) = 0
+[pid  2921] access("/usr/bin/nm", R_OK) = 0
+[pid  2922] access("/usr/bin/grep", X_OK) = 0
+[pid  2922] newfstatat(AT_FDCWD, "/usr/bin/grep", {st_mode=S_IFREG|0755, st_size=186824, ...}, 0) = 0
+[pid  2921] openat(AT_FDCWD, "/dev/null", O_WRONLY|O_CREAT|O_TRUNC, 0666) = 3
+[pid  2922] access("/usr/bin/grep", R_OK) = 0
+[pid  2921] execve("/usr/bin/nm", ["nm", "-D", "/lib64/libk5crypto.so.3"], 0x5568517994d0 /* 125 vars */ <unfinished ...>
+[pid  2922] openat(AT_FDCWD, "/dev/null", O_WRONLY|O_CREAT|O_TRUNC, 0666) = 3
+[pid  2922] execve("/usr/bin/grep", ["grep", "U EVP_KDF_ctrl"], 0x5568517994d0 /* 125 vars */ <unfinished ...>
+[pid  2921] <... execve resumed>)       = 0
+[pid  2921] access("/etc/ld.so.preload", R_OK <unfinished ...>
+[pid  2922] <... execve resumed>)       = 0
+[pid  2921] <... access resumed>)       = -1 ENOENT (No such file or directory)
+[pid  2921] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v4/libbfd-2.42-system.so", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2921] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v4/", 0x7ffd1ad5b960, 0) = -1 ENOENT (No such file or directory)
+[pid  2921] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v3/libbfd-2.42-system.so", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2922] access("/etc/ld.so.preload", R_OK <unfinished ...>
+[pid  2921] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v3/",  <unfinished ...>
+[pid  2922] <... access resumed>)       = -1 ENOENT (No such file or directory)
+[pid  2921] <... newfstatat resumed>0x7ffd1ad5b960, 0) = -1 ENOENT (No such file or directory)
+[pid  2922] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v4/libpcre2-8.so.0", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2921] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v2/libbfd-2.42-system.so", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2922] <... openat resumed>)       = -1 ENOENT (No such file or directory)
+[pid  2921] <... openat resumed>)       = -1 ENOENT (No such file or directory)
+[pid  2922] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v4/",  <unfinished ...>
+[pid  2921] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v2/",  <unfinished ...>
+[pid  2922] <... newfstatat resumed>0x7ffd53a61420, 0) = -1 ENOENT (No such file or directory)
+[pid  2921] <... newfstatat resumed>0x7ffd1ad5b960, 0) = -1 ENOENT (No such file or directory)
+[pid  2922] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v3/libpcre2-8.so.0", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2921] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libbfd-2.42-system.so", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2922] <... openat resumed>)       = -1 ENOENT (No such file or directory)
+[pid  2921] <... openat resumed>)       = -1 ENOENT (No such file or directory)
+[pid  2922] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v3/",  <unfinished ...>
+[pid  2921] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/",  <unfinished ...>
+[pid  2922] <... newfstatat resumed>0x7ffd53a61420, 0) = -1 ENOENT (No such file or directory)
+[pid  2921] <... newfstatat resumed>{st_mode=S_IFDIR|0755, st_size=12288, ...}, 0) = 0
+[pid  2922] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v2/libpcre2-8.so.0", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2921] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libbfd-2.42-system.so", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2922] <... openat resumed>)       = -1 ENOENT (No such file or directory)
+[pid  2921] <... openat resumed>)       = -1 ENOENT (No such file or directory)
+[pid  2922] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v2/",  <unfinished ...>
+[pid  2921] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libbfd-2.42-system.so", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2922] <... newfstatat resumed>0x7ffd53a61420, 0) = -1 ENOENT (No such file or directory)
+[pid  2921] <... openat resumed>)       = -1 ENOENT (No such file or directory)
+[pid  2922] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libpcre2-8.so.0", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2921] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libbfd-2.42-system.so", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2922] <... openat resumed>)       = -1 ENOENT (No such file or directory)
+[pid  2921] <... openat resumed>)       = -1 ENOENT (No such file or directory)
+[pid  2922] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/",  <unfinished ...>
+[pid  2921] openat(AT_FDCWD, "libbfd-2.42-system.so", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2922] <... newfstatat resumed>{st_mode=S_IFDIR|0755, st_size=12288, ...}, 0) = 0
+[pid  2921] <... openat resumed>)       = -1 ENOENT (No such file or directory)
+[pid  2922] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libpcre2-8.so.0", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2921] openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2922] <... openat resumed>)       = -1 ENOENT (No such file or directory)
+[pid  2921] <... openat resumed>)       = 3
+[pid  2922] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libpcre2-8.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2922] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libpcre2-8.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2922] openat(AT_FDCWD, "libpcre2-8.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2922] openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2921] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libbfd-2.42-system.so", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2922] <... openat resumed>)       = 3
+[pid  2921] <... openat resumed>)       = 3
+[pid  2922] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libpcre2-8.so.0", O_RDONLY|O_CLOEXEC) = 3
+[pid  2921] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2921] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2921] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libc.so.6", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2922] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libc.so.6", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2921] <... openat resumed>)       = -1 ENOENT (No such file or directory)
+[pid  2922] <... openat resumed>)       = -1 ENOENT (No such file or directory)
+[pid  2921] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libc.so.6", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2922] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libc.so.6", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2921] <... openat resumed>)       = -1 ENOENT (No such file or directory)
+[pid  2922] <... openat resumed>)       = -1 ENOENT (No such file or directory)
+[pid  2921] openat(AT_FDCWD, "libc.so.6", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2922] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libc.so.6", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2921] <... openat resumed>)       = -1 ENOENT (No such file or directory)
+[pid  2922] <... openat resumed>)       = -1 ENOENT (No such file or directory)
+[pid  2921] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libc.so.6", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2922] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libc.so.6", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2921] <... openat resumed>)       = 3
+[pid  2922] <... openat resumed>)       = -1 ENOENT (No such file or directory)
+[pid  2922] openat(AT_FDCWD, "libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2922] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libc.so.6", O_RDONLY|O_CLOEXEC) = 3
+[pid  2921] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libz.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2921] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libz.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2921] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libz.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2921] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libz.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2921] openat(AT_FDCWD, "libz.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2921] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libz.so.1", O_RDONLY|O_CLOEXEC) = 3
+[pid  2921] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libzstd.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2921] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libzstd.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2921] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libzstd.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2921] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libzstd.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2921] openat(AT_FDCWD, "libzstd.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2921] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libzstd.so.1", O_RDONLY|O_CLOEXEC) = 3
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/locale-archive", O_RDONLY|O_CLOEXEC) = 3
+[pid  2922] openat(AT_FDCWD, "/usr/share/locale/locale.alias", O_RDONLY|O_CLOEXEC) = 3
+[pid  2921] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libsframe.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2921] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libsframe.so.1", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_IDENTIFICATION", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2921] <... openat resumed>)       = -1 ENOENT (No such file or directory)
+[pid  2922] <... openat resumed>)       = -1 ENOENT (No such file or directory)
+[pid  2921] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libsframe.so.1", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_IDENTIFICATION", O_RDONLY|O_CLOEXEC <unfinished ...>
+[pid  2921] <... openat resumed>)       = -1 ENOENT (No such file or directory)
+[pid  2922] <... openat resumed>)       = 3
+[pid  2921] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libsframe.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2921] openat(AT_FDCWD, "libsframe.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2921] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libsframe.so.1", O_RDONLY|O_CLOEXEC) = 3
+[pid  2922] openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache", O_RDONLY|O_CLOEXEC) = 3
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MEASUREMENT", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MEASUREMENT", O_RDONLY|O_CLOEXEC) = 3
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_TELEPHONE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_TELEPHONE", O_RDONLY|O_CLOEXEC) = 3
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_ADDRESS", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_ADDRESS", O_RDONLY|O_CLOEXEC) = 3
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_NAME", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_NAME", O_RDONLY|O_CLOEXEC) = 3
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_PAPER", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_PAPER", O_RDONLY|O_CLOEXEC) = 3
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = 3
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MESSAGES/SYS_LC_MESSAGES", O_RDONLY|O_CLOEXEC) = 3
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MONETARY", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MONETARY", O_RDONLY|O_CLOEXEC) = 3
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = 3
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_TIME", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_TIME", O_RDONLY|O_CLOEXEC) = 3
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_NUMERIC", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_NUMERIC", O_RDONLY|O_CLOEXEC) = 3
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2922] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = 3
+[pid  2922] openat(AT_FDCWD, "/proc/self/maps", O_RDONLY) = 3
+[pid  2922] newfstatat(AT_FDCWD, "/dev/null", {st_mode=S_IFCHR|0666, st_rdev=makedev(0x1, 0x3), ...}, 0) = 0
+[pid  2921] openat(AT_FDCWD, "/usr/lib/locale/locale-archive", O_RDONLY|O_CLOEXEC) = 3
+[pid  2921] openat(AT_FDCWD, "/usr/share/locale/locale.alias", O_RDONLY|O_CLOEXEC) = 3
+[pid  2921] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2921] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = 3
+[pid  2921] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MESSAGES/SYS_LC_MESSAGES", O_RDONLY|O_CLOEXEC) = 3
+[pid  2921] openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache", O_RDONLY|O_CLOEXEC) = 3
+[pid  2921] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2921] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = 3
+[pid  2921] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2921] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = 3
+[pid  2921] newfstatat(AT_FDCWD, "/lib64/libk5crypto.so.3", 0x7ffd1ad5c570, 0) = -1 ENOENT (No such file or directory)
+[pid  2921] exit_group(1)               = ?
+[pid  2921] +++ exited with 1 +++
+[pid  2918] <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 1}], 0, NULL) = 2921
+[pid  2918] wait4(-1,  <unfinished ...>
+[pid  2922] exit_group(1)               = ?
+[pid  2922] +++ exited with 1 +++
+<... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 1}], 0, NULL) = 2922
+--- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2921, si_uid=1001, si_status=1, si_utime=0, si_stime=0} ---
+wait4(-1, 0x7ffc9be2b0d0, WNOHANG, NULL) = -1 ECHILD (No child processes)
+clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLDstrace: Process 2923 attached
+, child_tidptr=0x7f7d7a034a10) = 2923
+[pid  2923] clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLDstrace: Process 2924 attached
+, child_tidptr=0x7f7d7a034a10) = 2924
+[pid  2923] wait4(-1,  <unfinished ...>
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-ui-stderr.txt", O_WRONLY|O_CREAT|O_TRUNC, 0666) = 3
+[pid  2924] execve("/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/nsys-ui.bin", ["/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/nsys-ui.bin", "--get-opengl-version"], 0x5568517994d0 /* 125 vars */) = 0
+[pid  2924] access("/etc/ld.so.preload", R_OK) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v4/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v4/", 0x7fffc3af4c60, 0) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v3/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v3/", 0x7fffc3af4c60, 0) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v2/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v2/", 0x7fffc3af4c60, 0) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/", {st_mode=S_IFDIR|0755, st_size=12288, ...}, 0) = 0
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libpthread.so.0", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/librt.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/librt.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/librt.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/librt.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "librt.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/librt.so.1", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libdl.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libdl.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libdl.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libdl.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "libdl.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libdl.so.2", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libutil.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libutil.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libutil.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libutil.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "libutil.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libutil.so.1", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libAppLib.so", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libCore.so", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libAppLibInterfaces.so", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libQt6Widgets.so.6", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libQt6Gui.so.6", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libQt6Core.so.6", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libnvlog.so", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libstdc++.so.6", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libgcc_s.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libgcc_s.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libgcc_s.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libgcc_s.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "libgcc_s.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libgcc_s.so.1", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libc.so.6", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libNvQtGui.so", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libX11.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libX11.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libX11.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libX11.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "libX11.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libX11.so.6", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libQt6Qml.so.6", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libQt6Svg.so.6", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libQt6Network.so.6", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libAssert.so", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libCommonProtoServices.so", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libprotobuf-shared.so", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libpapi.so.5", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libcap.so.2", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libboost_filesystem.so.1.91.0", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libboost_iostreams.so.1.91.0", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libboost_thread.so.1.91.0", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libGLX.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libGLX.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libGLX.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libGLX.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "libGLX.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libGLX.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libGLX.so.0", O_RDONLY|O_CLOEXEC) = 3
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v4/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] newfstatat(AT_FDCWD, "/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v4/", 0x7fffc3af48c0, 0) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v3/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] newfstatat(AT_FDCWD, "/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v3/", 0x7fffc3af48c0, 0) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v2/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] newfstatat(AT_FDCWD, "/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v2/", 0x7fffc3af48c0, 0) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] newfstatat(AT_FDCWD, "/lib/x86_64-linux-gnu/", {st_mode=S_IFDIR|0755, st_size=49152, ...}, 0) = 0
+[pid  2924] openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v4/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] newfstatat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v4/", 0x7fffc3af48c0, 0) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v3/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] newfstatat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v3/", 0x7fffc3af48c0, 0) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v2/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] newfstatat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v2/", 0x7fffc3af48c0, 0) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] newfstatat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/", {st_mode=S_IFDIR|0755, st_size=49152, ...}, 0) = 0
+[pid  2924] openat(AT_FDCWD, "/lib/glibc-hwcaps/x86-64-v4/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] newfstatat(AT_FDCWD, "/lib/glibc-hwcaps/x86-64-v4/", 0x7fffc3af48c0, 0) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/lib/glibc-hwcaps/x86-64-v3/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] newfstatat(AT_FDCWD, "/lib/glibc-hwcaps/x86-64-v3/", 0x7fffc3af48c0, 0) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/lib/glibc-hwcaps/x86-64-v2/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] newfstatat(AT_FDCWD, "/lib/glibc-hwcaps/x86-64-v2/", 0x7fffc3af48c0, 0) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/lib/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] newfstatat(AT_FDCWD, "/lib/", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0
+[pid  2924] openat(AT_FDCWD, "/usr/lib/glibc-hwcaps/x86-64-v4/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] newfstatat(AT_FDCWD, "/usr/lib/glibc-hwcaps/x86-64-v4/", 0x7fffc3af48c0, 0) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/usr/lib/glibc-hwcaps/x86-64-v3/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] newfstatat(AT_FDCWD, "/usr/lib/glibc-hwcaps/x86-64-v3/", 0x7fffc3af48c0, 0) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/usr/lib/glibc-hwcaps/x86-64-v2/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] newfstatat(AT_FDCWD, "/usr/lib/glibc-hwcaps/x86-64-v2/", 0x7fffc3af48c0, 0) = -1 ENOENT (No such file or directory)
+[pid  2924] openat(AT_FDCWD, "/usr/lib/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2924] newfstatat(AT_FDCWD, "/usr/lib/", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0
+[pid  2924] exit_group(127)             = ?
+[pid  2924] +++ exited with 127 +++
+[pid  2923] <... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 127}], 0, NULL) = 2924
+[pid  2923] --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2924, si_uid=1001, si_status=127, si_utime=0, si_stime=0} ---
+[pid  2923] wait4(-1, 0x7ffc9be2a690, WNOHANG, NULL) = -1 ECHILD (No child processes)
+[pid  2923] exit_group(127)             = ?
+[pid  2923] +++ exited with 127 +++
+--- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2923, si_uid=1001, si_status=127, si_utime=0, si_stime=0} ---
+wait4(-1, [{WIFEXITED(s) && WEXITSTATUS(s) == 127}], WNOHANG, NULL) = 2923
+wait4(-1, 0x7ffc9be29b10, WNOHANG, NULL) = -1 ECHILD (No child processes)
+Warning: Failed to get OpenGL version. OpenGL version 2.0 or higher is required.
+clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLDstrace: Process 2925 attached
+, child_tidptr=0x7f7d7a034a10) = 2925
+[pid  2925] newfstatat(AT_FDCWD, ".", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0
+[pid  2925] newfstatat(AT_FDCWD, "/snap/bin/grep", 0x7ffc9be2b140, 0) = -1 ENOENT (No such file or directory)
+[pid  2925] newfstatat(AT_FDCWD, "/home/runner/.local/bin/grep", 0x7ffc9be2b140, 0) = -1 ENOENT (No such file or directory)
+[pid  2925] newfstatat(AT_FDCWD, "/opt/pipx_bin/grep", 0x7ffc9be2b140, 0) = -1 ENOENT (No such file or directory)
+[pid  2925] newfstatat(AT_FDCWD, "/home/runner/.cargo/bin/grep", 0x7ffc9be2b140, 0) = -1 ENOENT (No such file or directory)
+[pid  2925] newfstatat(AT_FDCWD, "/home/runner/.config/composer/vendor/bin/grep", 0x7ffc9be2b140, 0) = -1 ENOENT (No such file or directory)
+[pid  2925] newfstatat(AT_FDCWD, "/usr/local/.ghcup/bin/grep", 0x7ffc9be2b140, 0) = -1 ENOENT (No such file or directory)
+[pid  2925] newfstatat(AT_FDCWD, "/home/runner/.dotnet/tools/grep", 0x7ffc9be2b140, 0) = -1 ENOENT (No such file or directory)
+[pid  2925] newfstatat(AT_FDCWD, "/usr/local/sbin/grep", 0x7ffc9be2b140, 0) = -1 ENOENT (No such file or directory)
+[pid  2925] newfstatat(AT_FDCWD, "/usr/local/bin/grep", 0x7ffc9be2b140, 0) = -1 ENOENT (No such file or directory)
+[pid  2925] newfstatat(AT_FDCWD, "/usr/sbin/grep", 0x7ffc9be2b140, 0) = -1 ENOENT (No such file or directory)
+[pid  2925] newfstatat(AT_FDCWD, "/usr/bin/grep", {st_mode=S_IFREG|0755, st_size=186824, ...}, 0) = 0
+[pid  2925] newfstatat(AT_FDCWD, "/usr/bin/grep", {st_mode=S_IFREG|0755, st_size=186824, ...}, 0) = 0
+[pid  2925] access("/usr/bin/grep", X_OK) = 0
+[pid  2925] newfstatat(AT_FDCWD, "/usr/bin/grep", {st_mode=S_IFREG|0755, st_size=186824, ...}, 0) = 0
+[pid  2925] access("/usr/bin/grep", R_OK) = 0
+[pid  2925] execve("/usr/bin/grep", ["grep", "GLX 1.3 is not supported", "/tmp/nsys-ui-stderr.txt"], 0x556851796930 /* 125 vars */) = 0
+[pid  2925] access("/etc/ld.so.preload", R_OK) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v4/libpcre2-8.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v4/", 0x7ffcd105af80, 0) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v3/libpcre2-8.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v3/", 0x7ffcd105af80, 0) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v2/libpcre2-8.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v2/", 0x7ffcd105af80, 0) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libpcre2-8.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/", {st_mode=S_IFDIR|0755, st_size=12288, ...}, 0) = 0
+[pid  2925] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libpcre2-8.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libpcre2-8.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libpcre2-8.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "libpcre2-8.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC) = 3
+[pid  2925] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libpcre2-8.so.0", O_RDONLY|O_CLOEXEC) = 3
+[pid  2925] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libc.so.6", O_RDONLY|O_CLOEXEC) = 3
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/locale-archive", O_RDONLY|O_CLOEXEC) = 3
+[pid  2925] openat(AT_FDCWD, "/usr/share/locale/locale.alias", O_RDONLY|O_CLOEXEC) = 3
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_IDENTIFICATION", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_IDENTIFICATION", O_RDONLY|O_CLOEXEC) = 3
+[pid  2925] openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache", O_RDONLY|O_CLOEXEC) = 3
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MEASUREMENT", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MEASUREMENT", O_RDONLY|O_CLOEXEC) = 3
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_TELEPHONE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_TELEPHONE", O_RDONLY|O_CLOEXEC) = 3
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_ADDRESS", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_ADDRESS", O_RDONLY|O_CLOEXEC) = 3
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_NAME", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_NAME", O_RDONLY|O_CLOEXEC) = 3
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_PAPER", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_PAPER", O_RDONLY|O_CLOEXEC) = 3
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = 3
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MESSAGES/SYS_LC_MESSAGES", O_RDONLY|O_CLOEXEC) = 3
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MONETARY", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MONETARY", O_RDONLY|O_CLOEXEC) = 3
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = 3
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_TIME", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_TIME", O_RDONLY|O_CLOEXEC) = 3
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_NUMERIC", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_NUMERIC", O_RDONLY|O_CLOEXEC) = 3
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2925] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = 3
+[pid  2925] openat(AT_FDCWD, "/proc/self/maps", O_RDONLY) = 3
+[pid  2925] openat(AT_FDCWD, "/tmp/nsys-ui-stderr.txt", O_RDONLY|O_NOCTTY) = 3
+[pid  2925] exit_group(1)               = ?
+[pid  2918] wait4(-1,  <unfinished ...>
+[pid  2925] +++ exited with 1 +++
+<... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 1}], 0, NULL) = 2925
+--- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2925, si_uid=1001, si_status=1, si_utime=0, si_stime=0} ---
+wait4(-1, 0x7ffc9be2a8d0, WNOHANG, NULL) = -1 ECHILD (No child processes)
+newfstatat(AT_FDCWD, ".", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0
+newfstatat(AT_FDCWD, "/snap/bin/rm", 0x7ffc9be2ba90, 0) = -1 ENOENT (No such file or directory)
+newfstatat(AT_FDCWD, "/home/runner/.local/bin/rm", 0x7ffc9be2ba90, 0) = -1 ENOENT (No such file or directory)
+newfstatat(AT_FDCWD, "/opt/pipx_bin/rm", 0x7ffc9be2ba90, 0) = -1 ENOENT (No such file or directory)
+newfstatat(AT_FDCWD, "/home/runner/.cargo/bin/rm", 0x7ffc9be2ba90, 0) = -1 ENOENT (No such file or directory)
+newfstatat(AT_FDCWD, "/home/runner/.config/composer/vendor/bin/rm", 0x7ffc9be2ba90, 0) = -1 ENOENT (No such file or directory)
+newfstatat(AT_FDCWD, "/usr/local/.ghcup/bin/rm", 0x7ffc9be2ba90, 0) = -1 ENOENT (No such file or directory)
+newfstatat(AT_FDCWD, "/home/runner/.dotnet/tools/rm", 0x7ffc9be2ba90, 0) = -1 ENOENT (No such file or directory)
+newfstatat(AT_FDCWD, "/usr/local/sbin/rm", 0x7ffc9be2ba90, 0) = -1 ENOENT (No such file or directory)
+newfstatat(AT_FDCWD, "/usr/local/bin/rm", 0x7ffc9be2ba90, 0) = -1 ENOENT (No such file or directory)
+newfstatat(AT_FDCWD, "/usr/sbin/rm", 0x7ffc9be2ba90, 0) = -1 ENOENT (No such file or directory)
+newfstatat(AT_FDCWD, "/usr/bin/rm", {st_mode=S_IFREG|0755, st_size=59912, ...}, 0) = 0
+newfstatat(AT_FDCWD, "/usr/bin/rm", {st_mode=S_IFREG|0755, st_size=59912, ...}, 0) = 0
+access("/usr/bin/rm", X_OK)             = 0
+newfstatat(AT_FDCWD, "/usr/bin/rm", {st_mode=S_IFREG|0755, st_size=59912, ...}, 0) = 0
+access("/usr/bin/rm", R_OK)             = 0
+clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLDstrace: Process 2926 attached
+, child_tidptr=0x7f7d7a034a10) = 2926
+[pid  2918] wait4(-1,  <unfinished ...>
+[pid  2926] execve("/usr/bin/rm", ["rm", "/tmp/nsys-ui-stderr.txt"], 0x5568517994d0 /* 125 vars */) = 0
+[pid  2926] access("/etc/ld.so.preload", R_OK) = -1 ENOENT (No such file or directory)
+[pid  2926] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v4/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2926] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v4/", 0x7ffd073bc3f0, 0) = -1 ENOENT (No such file or directory)
+[pid  2926] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v3/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2926] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v3/", 0x7ffd073bc3f0, 0) = -1 ENOENT (No such file or directory)
+[pid  2926] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v2/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2926] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v2/", 0x7ffd073bc3f0, 0) = -1 ENOENT (No such file or directory)
+[pid  2926] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2926] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/", {st_mode=S_IFDIR|0755, st_size=12288, ...}, 0) = 0
+[pid  2926] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2926] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2926] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2926] openat(AT_FDCWD, "libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2926] openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC) = 3
+[pid  2926] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libc.so.6", O_RDONLY|O_CLOEXEC) = 3
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/locale-archive", O_RDONLY|O_CLOEXEC) = 3
+[pid  2926] openat(AT_FDCWD, "/usr/share/locale/locale.alias", O_RDONLY|O_CLOEXEC) = 3
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_IDENTIFICATION", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_IDENTIFICATION", O_RDONLY|O_CLOEXEC) = 3
+[pid  2926] openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache", O_RDONLY|O_CLOEXEC) = 3
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MEASUREMENT", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MEASUREMENT", O_RDONLY|O_CLOEXEC) = 3
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_TELEPHONE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_TELEPHONE", O_RDONLY|O_CLOEXEC) = 3
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_ADDRESS", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_ADDRESS", O_RDONLY|O_CLOEXEC) = 3
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_NAME", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_NAME", O_RDONLY|O_CLOEXEC) = 3
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_PAPER", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_PAPER", O_RDONLY|O_CLOEXEC) = 3
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = 3
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MESSAGES/SYS_LC_MESSAGES", O_RDONLY|O_CLOEXEC) = 3
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MONETARY", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MONETARY", O_RDONLY|O_CLOEXEC) = 3
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = 3
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_TIME", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_TIME", O_RDONLY|O_CLOEXEC) = 3
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_NUMERIC", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_NUMERIC", O_RDONLY|O_CLOEXEC) = 3
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2926] openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = 3
+[pid  2926] newfstatat(AT_FDCWD, "/tmp/nsys-ui-stderr.txt", {st_mode=S_IFREG|0644, st_size=195, ...}, AT_SYMLINK_NOFOLLOW) = 0
+[pid  2926] unlinkat(AT_FDCWD, "/tmp/nsys-ui-stderr.txt", 0) = 0
+[pid  2926] exit_group(0)               = ?
+[pid  2926] +++ exited with 0 +++
+<... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 0}], 0, NULL) = 2926
+--- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2926, si_uid=1001, si_status=0, si_utime=0, si_stime=0} ---
+wait4(-1, 0x7ffc9be2afd0, WNOHANG, NULL) = -1 ECHILD (No child processes)
+OpenGL version is too low (0). Falling back to Mesa software rendering.
+clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLDstrace: Process 2927 attached
+, child_tidptr=0x7f7d7a034a10) = 2927
+[pid  2918] wait4(-1,  <unfinished ...>
+[pid  2927] execve("/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/CrashReporter", ["/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/CrashReporter", "--hide-stack", "NVIDIA Nsight Systems", "NsightSystems", "2026.6.1 (Build 2026.6.1.251-266139333969v0)", "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/nsys-ui.bin", "-name", "nsys-ui-2026.6.1", "--help"], 0x55685179e740 /* 125 vars */) = 0
+[pid  2927] access("/etc/ld.so.preload", R_OK) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/glibc-hwcaps/x86-64-v4/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/glibc-hwcaps/x86-64-v4/", 0x7ffe0e72e3c0, 0) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/glibc-hwcaps/x86-64-v3/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/glibc-hwcaps/x86-64-v3/", 0x7ffe0e72e3c0, 0) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/glibc-hwcaps/x86-64-v2/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/glibc-hwcaps/x86-64-v2/", 0x7ffe0e72e3c0, 0) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v4/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v4/", 0x7ffe0e72e3c0, 0) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v3/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v3/", 0x7ffe0e72e3c0, 0) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v2/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/glibc-hwcaps/x86-64-v2/", 0x7ffe0e72e3c0, 0) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] newfstatat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/", {st_mode=S_IFDIR|0755, st_size=12288, ...}, 0) = 0
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC) = 3
+[pid  2927] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libpthread.so.0", O_RDONLY|O_CLOEXEC) = 3
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/librt.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/librt.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/librt.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/librt.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/librt.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "librt.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/librt.so.1", O_RDONLY|O_CLOEXEC) = 3
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/libdl.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libdl.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libdl.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libdl.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libdl.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "libdl.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libdl.so.2", O_RDONLY|O_CLOEXEC) = 3
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/libutil.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libutil.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libutil.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libutil.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libutil.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "libutil.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libutil.so.1", O_RDONLY|O_CLOEXEC) = 3
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/libNvQtGui.so", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libNvQtGui.so", O_RDONLY|O_CLOEXEC) = 3
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/libnvlog.so", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libnvlog.so", O_RDONLY|O_CLOEXEC) = 3
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/libQt6Network.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libQt6Network.so.6", O_RDONLY|O_CLOEXEC) = 3
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/libQt6Widgets.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libQt6Widgets.so.6", O_RDONLY|O_CLOEXEC) = 3
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/libQt6Gui.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libQt6Gui.so.6", O_RDONLY|O_CLOEXEC) = 3
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/libQt6Core.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libQt6Core.so.6", O_RDONLY|O_CLOEXEC) = 3
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/libstdc++.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libstdc++.so.6", O_RDONLY|O_CLOEXEC) = 3
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/libgcc_s.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libgcc_s.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libgcc_s.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libgcc_s.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libgcc_s.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "libgcc_s.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libgcc_s.so.1", O_RDONLY|O_CLOEXEC) = 3
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libc.so.6", O_RDONLY|O_CLOEXEC) = 3
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/libQt6Qml.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libQt6Qml.so.6", O_RDONLY|O_CLOEXEC) = 3
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/libQt6Svg.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libQt6Svg.so.6", O_RDONLY|O_CLOEXEC) = 3
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/libGL.so.1", O_RDONLY|O_CLOEXEC) = 3
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/libm.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libm.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libm.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libm.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libm.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "libm.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libm.so.6", O_RDONLY|O_CLOEXEC) = 3
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/libzstd.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libzstd.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libzstd.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libzstd.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libzstd.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "libzstd.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libzstd.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libzstd.so.1", O_RDONLY|O_CLOEXEC) = 3
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/libresolv.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libresolv.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libresolv.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libresolv.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libresolv.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "libresolv.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libresolv.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libresolv.so.2", O_RDONLY|O_CLOEXEC) = 3
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/libGLX.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libGLX.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libGLX.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libGLX.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libGLX.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "libGLX.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libGLX.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libGLX.so.0", O_RDONLY|O_CLOEXEC) = 3
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/Mesa/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v4/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v3/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "glibc-hwcaps/x86-64-v2/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v4/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] newfstatat(AT_FDCWD, "/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v4/", 0x7ffe0e72e120, 0) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v3/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] newfstatat(AT_FDCWD, "/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v3/", 0x7ffe0e72e120, 0) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v2/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] newfstatat(AT_FDCWD, "/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v2/", 0x7ffe0e72e120, 0) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] newfstatat(AT_FDCWD, "/lib/x86_64-linux-gnu/", {st_mode=S_IFDIR|0755, st_size=49152, ...}, 0) = 0
+[pid  2927] openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v4/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] newfstatat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v4/", 0x7ffe0e72e120, 0) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v3/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] newfstatat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v3/", 0x7ffe0e72e120, 0) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v2/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] newfstatat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v2/", 0x7ffe0e72e120, 0) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] newfstatat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/", {st_mode=S_IFDIR|0755, st_size=49152, ...}, 0) = 0
+[pid  2927] openat(AT_FDCWD, "/lib/glibc-hwcaps/x86-64-v4/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] newfstatat(AT_FDCWD, "/lib/glibc-hwcaps/x86-64-v4/", 0x7ffe0e72e120, 0) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/lib/glibc-hwcaps/x86-64-v3/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] newfstatat(AT_FDCWD, "/lib/glibc-hwcaps/x86-64-v3/", 0x7ffe0e72e120, 0) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/lib/glibc-hwcaps/x86-64-v2/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] newfstatat(AT_FDCWD, "/lib/glibc-hwcaps/x86-64-v2/", 0x7ffe0e72e120, 0) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/lib/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] newfstatat(AT_FDCWD, "/lib/", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0
+[pid  2927] openat(AT_FDCWD, "/usr/lib/glibc-hwcaps/x86-64-v4/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] newfstatat(AT_FDCWD, "/usr/lib/glibc-hwcaps/x86-64-v4/", 0x7ffe0e72e120, 0) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/usr/lib/glibc-hwcaps/x86-64-v3/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] newfstatat(AT_FDCWD, "/usr/lib/glibc-hwcaps/x86-64-v3/", 0x7ffe0e72e120, 0) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/usr/lib/glibc-hwcaps/x86-64-v2/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] newfstatat(AT_FDCWD, "/usr/lib/glibc-hwcaps/x86-64-v2/", 0x7ffe0e72e120, 0) = -1 ENOENT (No such file or directory)
+[pid  2927] openat(AT_FDCWD, "/usr/lib/libOpenGL.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+[pid  2927] newfstatat(AT_FDCWD, "/usr/lib/", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0
+/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/CrashReporter: error while loading shared libraries: libOpenGL.so.0: cannot open shared object file: No such file or directory
+[pid  2927] exit_group(127)             = ?
+[pid  2927] +++ exited with 127 +++
+<... wait4 resumed>[{WIFEXITED(s) && WEXITSTATUS(s) == 127}], 0, NULL) = 2927
+--- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=2927, si_uid=1001, si_status=127, si_utime=0, si_stime=0} ---
+wait4(-1, 0x7ffc9be2ae90, WNOHANG, NULL) = -1 ECHILD (No child processes)
+exit_group(127)                         = ?
++++ exited with 127 +++

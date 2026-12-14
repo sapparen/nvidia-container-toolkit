@@ -1,0 +1,9 @@
+-rwxr-xr-x	1039384	/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libSshClient.so
+-rwxr-xr-x	1546896	/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/target-linux-x64/nsys-launcher
+-rwxr-xr-x	16656968	/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libAnalysis.so
+-rwxr-xr-x	1695488	/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libAgentAPI.so
+-rwxr-xr-x	2740	/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/nsys-ui
+-rwxr-xr-x	467496	/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libProtobufCommClient.so
+-rwxr-xr-x	63160	/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libProtobufCommProto.so
+-rwxr-xr-x	808696	/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/libProtobufComm.so
+-rwxr-xr-x	93865152	/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/target-linux-x64/nsys

@@ -1,0 +1,8 @@
+
+===== /tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/nsys-ui =====
+Warning: Failed to get OpenGL version. OpenGL version 2.0 or higher is required.
+OpenGL version is too low (0). Falling back to Mesa software rendering.
+/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/CrashReporter: error while loading shared libraries: libOpenGL.so.0: cannot open shared object file: No such file or directory
+Warning: Failed to get OpenGL version. OpenGL version 2.0 or higher is required.
+OpenGL version is too low (0). Falling back to Mesa software rendering.
+/tmp/nsys-full-root/opt/nvidia/nsight-systems/2026.6.1/host-linux-x64/CrashReporter: error while loading shared libraries: libOpenGL.so.0: cannot open shared object file: No such file or directory
