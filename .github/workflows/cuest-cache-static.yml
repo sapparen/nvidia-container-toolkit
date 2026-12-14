@@ -1,0 +1,117 @@
+name: cuEST 0.3.0 static cache audit
+
+on:
+  push:
+    branches:
+      - research/cuest-cache-static-20261214-km1
+    paths:
+      - .github/workflows/cuest-cache-static.yml
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download exact NVIDIA package and extract metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p cuest-audit/pkg cuest-audit/extracted cuest-audit/output
+          cd cuest-audit
+          base='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64'
+          curl --fail --silent --show-error --location "$base/Packages.gz" -o Packages.gz
+          gzip -dc Packages.gz > Packages
+          python3 - <<'PY'
+          from pathlib import Path
+          text = Path('Packages').read_text(errors='replace')
+          wanted = {'libcuest0-cuda-13', 'libcuest0-dev-cuda-13', 'cuest-cuda-13'}
+          rows=[]
+          for stanza in text.split('\n\n'):
+              data={}
+              for line in stanza.splitlines():
+                  if ': ' in line:
+                      k,v=line.split(': ',1); data[k]=v
+              if data.get('Package') in wanted and data.get('Version') == '0.3.0.1-1':
+                  rows.append(data)
+          if not rows:
+              raise SystemExit('exact cuEST 0.3.0.1-1 packages not found')
+          out=[]
+          for d in rows:
+              out.append(f"{d['Package']}\t{d['Version']}\t{d['Filename']}\t{d.get('SHA256','')}\t{d.get('Size','')}")
+          Path('output/package-index.tsv').write_text('\n'.join(out)+'\n')
+          print('\n'.join(out))
+          PY
+          while IFS=$'\t' read -r package version filename expected size; do
+            [ -n "$filename" ] || continue
+            dest="pkg/$(basename "$filename")"
+            curl --fail --silent --show-error --location "$base/$(basename "$filename")" -o "$dest"
+            actual=$(sha256sum "$dest" | awk '{print $1}')
+            printf '%s\t%s\t%s\t%s\t%s\n' "$package" "$version" "$expected" "$actual" "$size" >> output/download-verification.tsv
+            test "$actual" = "$expected"
+            mkdir -p "extracted/$package"
+            dpkg-deb -e "$dest" "extracted/$package/DEBIAN"
+            dpkg-deb -x "$dest" "extracted/$package/root"
+          done < output/package-index.tsv
+
+      - name: Static cache-boundary analysis
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd cuest-audit
+          {
+            echo '=== package verification ==='
+            cat output/download-verification.tsv
+            echo
+            echo '=== package controls ==='
+            find extracted -path '*/DEBIAN/*' -type f -maxdepth 4 -print -exec sed -n '1,240p' {} \;
+            echo
+            echo '=== extracted files ==='
+            find extracted -type f -printf '%m %u:%g %s %p\n' | sort
+          } > output/inventory.txt
+
+          find extracted -type f -exec sh -c 'file "$1" | grep -q ELF' _ {} \; -print > output/elf-files.txt || true
+          : > output/readelf-dynamic.txt
+          : > output/imports.txt
+          : > output/security-strings.txt
+          : > output/all-cache-strings.txt
+          while IFS= read -r elf; do
+            echo "===== $elf =====" >> output/readelf-dynamic.txt
+            readelf -W -d "$elf" >> output/readelf-dynamic.txt 2>&1 || true
+            readelf -W -s "$elf" >> output/readelf-dynamic.txt 2>&1 || true
+            echo "===== $elf =====" >> output/imports.txt
+            objdump -T "$elf" 2>/dev/null | grep -Ei 'open|openat|fopen|read|write|rename|link|unlink|stat|lstat|fstat|mkdir|chmod|chown|access|realpath|readlink|getuid|geteuid|sha|hash|digest|cudaModuleLoad|cuModuleLoad|dlopen' >> output/imports.txt || true
+            echo "===== $elf =====" >> output/all-cache-strings.txt
+            strings -a -n 4 "$elf" | grep -Ei 'cache|cubin|fatbin|ptx|jit|sticky|symlink|world.?writ|owner|permission|content.?address|checksum|digest|sha[0-9]*|hash|signature|rename|temporary|temp file|file exists|unsafe|secure' >> output/all-cache-strings.txt || true
+          done < output/elf-files.txt
+
+          grep -Ei 'cache|cubin|fatbin|ptx|jit|sticky|symlink|world.?writ|owner|permission|content.?address|checksum|digest|sha[0-9]*|hash|signature|rename|temporary|temp file|file exists|unsafe|secure' output/all-cache-strings.txt | sort -u > output/security-strings.txt || true
+
+          python3 - <<'PY'
+          from pathlib import Path
+          imports=Path('output/imports.txt').read_text(errors='replace')
+          strings=Path('output/security-strings.txt').read_text(errors='replace')
+          report=[]
+          report.append('PRODUCT: NVIDIA cuEST package 0.3.0.1-1 (product release 0.3.0)')
+          report.append('METHOD: package-index SHA-256 verification; dpkg extraction; ELF imports, dynamic metadata, and string review; no package code executed')
+          report.append('')
+          for term in ['openat','open64','fopen','lstat','fstat','readlink','realpath','rename','link','unlink','getuid','geteuid','sha','hash','digest','cuModuleLoad','cudaModuleLoad']:
+              report.append(f'IMPORT_{term.upper()}={term.lower() in imports.lower()}')
+          report.append('')
+          report.append('CACHE_RELATED_STRINGS_BEGIN')
+          report.extend(strings.splitlines()[:1200])
+          report.append('CACHE_RELATED_STRINGS_END')
+          Path('output/ANALYSIS_SUMMARY.txt').write_text('\n'.join(report)+'\n')
+          PY
+
+      - name: Upload evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: cuest-0.3.0-static-audit
+          path: cuest-audit/output/
+          if-no-files-found: error
+          retention-days: 7
