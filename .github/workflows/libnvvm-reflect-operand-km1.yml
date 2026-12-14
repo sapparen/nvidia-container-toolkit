@@ -1,0 +1,241 @@
+name: libNVVM reflect constant-operand KM1
+
+on:
+  push:
+    branches:
+      - research-libnvvm-13.5.79-reflect-operand-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: libnvvm-reflect-operand-km1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate __nvvm_reflect constant-operand boundary
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      RESULT_PATH: research/libnvvm_reflect_operand_km1/evidence/RESULT.json
+      HARNESS_PATH: research/libnvvm_reflect_operand_km1/harness.py
+      MODULE_DIR: /tmp/libnvvm-reflect-modules
+      EXPECTED_NVVM_VERSION: "13.5.79"
+      EXPECTED_WHEEL_SHA256: 6344a46b0d656b8a895ccce0e6e8d0d367b323dccaa6d8c3b0018d6d06c7caa9
+      EXPECTED_LIB_SHA256: 2ed123395ddb65aa20403f84dce922d5a0951bbe40d5b57fd42a9cb842665bde
+      EXPECTED_BUILD_ID: e2cc09f0519aeb9e6a41767b1a98c4fe1161810f
+
+    steps:
+      - name: Check out isolated research branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify bounded harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum "$HARNESS_PATH"
+          python -m py_compile "$HARNESS_PATH"
+          python "$HARNESS_PATH" --help >/dev/null
+
+      - name: Install validation tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq llvm valgrind
+          llvm-as --version | head -5
+          valgrind --version
+
+      - name: Validate generated IR syntax independently
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf "$MODULE_DIR"
+          python "$HARNESS_PATH" --emit-modules "$MODULE_DIR"
+          for module in "$MODULE_DIR"/*.ll; do
+            llvm-as "$module" -o /dev/null
+          done
+          printf 'validated_modules=%s\n' "$(find "$MODULE_DIR" -maxdepth 1 -name '*.ll' | wc -l)"
+
+      - name: Install exact NVIDIA libNVVM release
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          rm -rf /tmp/nvvm-wheel
+          mkdir -p /tmp/nvvm-wheel
+          python -m pip download \
+            --no-deps \
+            --only-binary=:all: \
+            --extra-index-url https://pypi.nvidia.com \
+            "nvidia-nvvm==${EXPECTED_NVVM_VERSION}" \
+            --dest /tmp/nvvm-wheel
+          WHEEL="$(find /tmp/nvvm-wheel -maxdepth 1 -type f -name '*.whl' -print -quit)"
+          test -n "$WHEEL"
+          ACTUAL_WHEEL_SHA256="$(sha256sum "$WHEEL" | awk '{print $1}')"
+          printf 'wheel=%s\nsha256=%s\n' "$WHEEL" "$ACTUAL_WHEEL_SHA256"
+          test "$ACTUAL_WHEEL_SHA256" = "$EXPECTED_WHEEL_SHA256"
+          python -m pip install --no-deps "$WHEEL"
+          {
+            echo "NVVM_WHEEL=$WHEEL"
+            echo "NVVM_WHEEL_SHA256=$ACTUAL_WHEEL_SHA256"
+          } >> "$GITHUB_ENV"
+
+      - name: Bind exact released library identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          LIB="$(python - <<'PY'
+          import glob
+          import os
+          import site
+
+          candidates = []
+          for root in list(site.getsitepackages()) + [site.getusersitepackages()]:
+              candidates.extend(glob.glob(os.path.join(root, "**", "libnvvm.so*"), recursive=True))
+          resolved = sorted({os.path.realpath(path) for path in candidates if os.path.isfile(path)})
+          if not resolved:
+              raise SystemExit("No libnvvm.so artifact found in installed distribution")
+          exact = [path for path in resolved if path.endswith("libnvvm.so.4.0.0")]
+          print((exact or resolved)[0])
+          PY
+          )"
+          test -f "$LIB"
+          PACKAGE_VERSION="$(python -c 'import importlib.metadata as m; print(m.version("nvidia-nvvm"))')"
+          test "$PACKAGE_VERSION" = "$EXPECTED_NVVM_VERSION"
+          LIB_SHA="$(sha256sum "$LIB" | awk '{print $1}')"
+          BUILD_ID="$(readelf -n "$LIB" | awk '/Build ID/{print $3; exit}')"
+          test "$LIB_SHA" = "$EXPECTED_LIB_SHA256"
+          test "$BUILD_ID" = "$EXPECTED_BUILD_ID"
+          {
+            echo "LIBNVVM_PATH=$LIB"
+            echo "NVVM_PACKAGE_VERSION=$PACKAGE_VERSION"
+            echo "NVVM_LIB_SHA256=$LIB_SHA"
+            echo "NVVM_BUILD_ID=$BUILD_ID"
+            echo "LD_LIBRARY_PATH=$(dirname "$LIB"):${LD_LIBRARY_PATH:-}"
+          } >> "$GITHUB_ENV"
+          printf 'package=%s\nlibrary=%s\nsha256=%s\nbuild_id=%s\n' \
+            "$PACKAGE_VERSION" "$LIB" "$LIB_SHA" "$BUILD_ID"
+          ldd "$LIB"
+
+      - name: Run bounded reflect operand matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$(dirname "$RESULT_PATH")"
+          rm -f "$RESULT_PATH"
+          timeout 50m python "$HARNESS_PATH" \
+            --lib "$LIBNVVM_PATH" \
+            --output "$RESULT_PATH" \
+            --timeout 55
+          test -s "$RESULT_PATH"
+
+      - name: Identify native crash cases
+        id: crash_cases
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$RESULT_PATH"
+          CASES="$(python - <<'PY'
+          import json
+          import os
+
+          with open(os.environ["RESULT_PATH"], "r", encoding="utf-8") as handle:
+              result = json.load(handle)
+          print(",".join(result.get("summary", {}).get("crash_cases", [])[:5]))
+          PY
+          )"
+          echo "cases=$CASES" >> "$GITHUB_OUTPUT"
+          echo "crash_cases=$CASES"
+
+      - name: Collect bounded Valgrind evidence for crash cases
+        if: steps.crash_cases.outputs.cases != ''
+        continue-on-error: true
+        shell: bash
+        env:
+          CRASH_CASES: ${{ steps.crash_cases.outputs.cases }}
+        run: |
+          set -u
+          DIAG_DIR="$(dirname "$RESULT_PATH")/diagnostics"
+          mkdir -p "$DIAG_DIR"
+          IFS=',' read -r -a cases <<< "$CRASH_CASES"
+          for case in "${cases[@]}"; do
+            [ -n "$case" ] || continue
+            set +e
+            NVVM_REFLECT_DIAGNOSTIC_TOOL=1 timeout 120s \
+              valgrind \
+                --tool=memcheck \
+                --leak-check=no \
+                --track-origins=no \
+                --error-exitcode=97 \
+                --log-file="$DIAG_DIR/${case}.valgrind.txt" \
+              python "$HARNESS_PATH" \
+                --lib "$LIBNVVM_PATH" \
+                --child "$case" \
+                --child-output "$DIAG_DIR/${case}.child.json"
+            rc=$?
+            set -e
+            printf '%s\n' "$rc" > "$DIAG_DIR/${case}.valgrind.rc"
+            if [ -f "$DIAG_DIR/${case}.valgrind.txt" ]; then
+              head -c 262144 "$DIAG_DIR/${case}.valgrind.txt" \
+                > "$DIAG_DIR/${case}.valgrind.txt.tmp"
+              mv "$DIAG_DIR/${case}.valgrind.txt.tmp" "$DIAG_DIR/${case}.valgrind.txt"
+            fi
+          done
+
+      - name: Summarize research verdict
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$RESULT_PATH"
+          python - <<'PY'
+          import json
+          import os
+
+          with open(os.environ["RESULT_PATH"], "r", encoding="utf-8") as handle:
+              result = json.load(handle)
+          print(json.dumps({
+              "verdict": result.get("verdict"),
+              "claim_status": result.get("claim_status"),
+              "metadata": result.get("metadata"),
+              "summary": result.get("summary"),
+              "interpretation": result.get("interpretation"),
+          }, indent=2, sort_keys=True))
+          PY
+
+      - name: Upload immutable run evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-reflect-operand-km1-${{ github.run_id }}
+          path: |
+            research/libnvvm_reflect_operand_km1/evidence/RESULT.json
+            research/libnvvm_reflect_operand_km1/evidence/child-evidence/
+            research/libnvvm_reflect_operand_km1/evidence/diagnostics/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Commit compact evidence to research branch
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$RESULT_PATH" || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$RESULT_PATH"
+          git diff --cached --quiet && exit 0
+          git commit -m "research: record libNVVM reflect operand result"
+          git push
