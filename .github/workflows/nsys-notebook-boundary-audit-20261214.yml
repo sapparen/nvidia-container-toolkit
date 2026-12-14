@@ -1,0 +1,127 @@
+name: Nsight Systems 2026.5.2 notebook substitution boundary audit
+
+on:
+  push:
+    branches:
+      - research/nsys-2026.5.2-audit-20261214T162100Z
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Fetch and verify official package
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64'
+          DEB='nsight-systems-2026.5.2_2026.5.2.448-1_amd64.deb'
+          mkdir -p root audit/callers audit/templates
+          curl --fail --location --retry 5 --retry-all-errors -o Packages.gz "$BASE/Packages.gz"
+          curl --fail --location --retry 5 --retry-all-errors -o "$DEB" "$BASE/$DEB"
+          python3 - <<'PY'
+          import gzip, hashlib, json, pathlib
+          deb=pathlib.Path('nsight-systems-2026.5.2_2026.5.2.448-1_amd64.deb')
+          matches=[]
+          for stanza in gzip.open('Packages.gz','rt',encoding='utf-8').read().split('\n\n'):
+              f={}
+              for line in stanza.splitlines():
+                  if ': ' in line:
+                      k,v=line.split(': ',1); f[k]=v
+              if f.get('Filename','').endswith('/'+deb.name) or f.get('Filename')==deb.name:
+                  matches.append((f,stanza))
+          if len(matches)!=1: raise SystemExit(f'package stanza count={len(matches)}')
+          f,stanza=matches[0]
+          actual=hashlib.sha256(deb.read_bytes()).hexdigest(); expected=f.get('SHA256','').lower()
+          if actual.lower()!=expected: raise SystemExit(f'SHA mismatch {actual} != {expected}')
+          pathlib.Path('audit/PROVENANCE.json').write_text(json.dumps({'filename':deb.name,'version':f.get('Version'),'sha256':actual,'metadata_sha256':expected,'match':True},indent=2)+'\n')
+          pathlib.Path('audit/PACKAGES_STANZA.txt').write_text(stanza+'\n')
+          PY
+          dpkg-deb --extract "$DEB" root
+
+      - name: Trace notebook call sites and substitution inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import ast, hashlib, json, pathlib, re, shutil
+          pkg=pathlib.Path('root/opt/nvidia/nsight-systems/2026.5.2/target-linux-x64/python/packages/nsys_recipe')
+          out=pathlib.Path('audit')
+          calls=[]; callers=set(); template_names=set(); assignments=[]
+
+          def fn_ancestor(parents,node):
+              cur=node
+              while cur in parents:
+                  cur=parents[cur]
+                  if isinstance(cur,(ast.FunctionDef,ast.AsyncFunctionDef)):
+                      return cur
+              return None
+
+          for py in sorted(pkg.rglob('*.py')):
+              try: src=py.read_text(encoding='utf-8'); tree=ast.parse(src)
+              except Exception: continue
+              parents={}
+              for p in ast.walk(tree):
+                  for c in ast.iter_child_nodes(p): parents[c]=p
+              for n in ast.walk(tree):
+                  if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=='create_notebook':
+                      fn=fn_ancestor(parents,n)
+                      rec={'path':py.relative_to(pkg).as_posix(),'line':n.lineno,'function':getattr(fn,'name',None),'call_source':ast.get_source_segment(src,n),'args':[ast.get_source_segment(src,a) for a in n.args],'keywords':{k.arg:ast.get_source_segment(src,k.value) for k in n.keywords}}
+                      calls.append(rec); callers.add(py)
+                      arg0=n.args[0] if n.args else next((k.value for k in n.keywords if k.arg=='notebook_name'),None)
+                      if isinstance(arg0,ast.Constant) and isinstance(arg0.value,str): template_names.add((py.parent,arg0.value))
+              for n in ast.walk(tree):
+                  if isinstance(n,(ast.Assign,ast.AnnAssign)):
+                      text=ast.get_source_segment(src,n) or ''
+                      if any(x in text.lower() for x in ('replace_dict','notebook','report_path','input_file','input_path','filename')):
+                          assignments.append({'path':py.relative_to(pkg).as_posix(),'line':getattr(n,'lineno',None),'source':text})
+
+          for py in callers:
+              rel=py.relative_to(pkg)
+              dst=out/'callers'/rel
+              dst.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(py,dst)
+          copied=[]
+          for parent,name in sorted(template_names,key=lambda x:(x[0].as_posix(),x[1])):
+              p=parent/name
+              if p.exists():
+                  rel=p.relative_to(pkg); dst=out/'templates'/rel; dst.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(p,dst); copied.append(rel.as_posix())
+
+          # Also include every notebook in a caller's directory because names can be variables/constants.
+          for py in callers:
+              for p in py.parent.glob('*.ipynb'):
+                  rel=p.relative_to(pkg); dst=out/'templates'/rel; dst.parent.mkdir(parents=True,exist_ok=True)
+                  if not dst.exists(): shutil.copy2(p,dst); copied.append(rel.as_posix())
+
+          notebooks=[]
+          suspicious_tokens=re.compile(r'(?i)(replace|placeholder|report|input|filename|path|analysis|recipe)')
+          for p in sorted((out/'templates').rglob('*.ipynb')):
+              raw=p.read_text(encoding='utf-8')
+              try: nb=json.loads(raw)
+              except Exception as e:
+                  notebooks.append({'path':p.relative_to(out).as_posix(),'json_error':str(e)}); continue
+              cells=[]
+              for i,c in enumerate(nb.get('cells',[])):
+                  source=''.join(c.get('source',[]))
+                  if suspicious_tokens.search(source) or '{{' in source or '__' in source or '%' in source:
+                      cells.append({'index':i,'cell_type':c.get('cell_type'),'source':source})
+              notebooks.append({'path':p.relative_to(out).as_posix(),'sha256':hashlib.sha256(raw.encode()).hexdigest(),'cells':cells})
+
+          (out/'CREATE_NOTEBOOK_CALLS.json').write_text(json.dumps(calls,indent=2)+'\n')
+          (out/'RELATED_ASSIGNMENTS.json').write_text(json.dumps(assignments,indent=2)+'\n')
+          (out/'NOTEBOOK_CELLS.json').write_text(json.dumps(notebooks,indent=2)+'\n')
+          (out/'COPIED_TEMPLATES.txt').write_text('\n'.join(sorted(set(copied)))+'\n')
+          print(json.dumps({'calls':len(calls),'caller_files':len(callers),'templates':len(set(copied)),'related_assignments':len(assignments)}))
+          PY
+          find audit -type f -print0 | sort -z | xargs -0 sha256sum > audit/ARTIFACT_FILE_SHA256SUMS.txt
+
+      - name: Upload generated notebook audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsys-2026.5.2-notebook-boundary-audit
+          path: audit/
+          if-no-files-found: error
+          retention-days: 1
