@@ -1,0 +1,77 @@
+name: research-ctk-cudacompat-root-boundary
+
+on:
+  push:
+    branches:
+      - research/ctk-cudacompat-root-boundary-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PRODUCT_TAG: v1.20.2
+
+jobs:
+  boundary-matrix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout exact research branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Go 1.26
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.0'
+          cache: true
+
+      - name: Bind product source and build released hook
+        shell: bash
+        run: |
+          set -euo pipefail
+          product_commit="$(git rev-list -n1 "${PRODUCT_TAG}")"
+          printf '%s\n' "$product_commit" | tee PRODUCT_COMMIT.txt
+          test "$product_commit" = "adbd28c39b60f8eb7e03115b5ac61e58703f0ce7"
+          changed="$(git diff --name-only "${PRODUCT_TAG}...HEAD" | sort)"
+          printf '%s\n' "$changed" | tee RESEARCH_CHANGED_FILES.txt
+          unexpected="$(printf '%s\n' "$changed" | grep -Ev '^(\.research/ctk_cudacompat_root_boundary\.py|\.github/workflows/research-ctk-cudacompat-root-boundary\.yml)$' || true)"
+          test -z "$unexpected"
+          go version
+          go build -trimpath -o /tmp/nvidia-cdi-hook ./cmd/nvidia-cdi-hook
+          sha256sum /tmp/nvidia-cdi-hook | tee HOOK_SHA256.txt
+
+      - name: Execute owned-filesystem boundary matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          sudo --preserve-env=NVIDIA_CTK_DEBUG python3 .research/ctk_cudacompat_root_boundary.py \
+            --hook /tmp/nvidia-cdi-hook \
+            --out "$PWD/evidence" \
+            --product-commit "$(cat PRODUCT_COMMIT.txt)" | tee evidence/runner-output.json
+          cp PRODUCT_COMMIT.txt RESEARCH_CHANGED_FILES.txt HOOK_SHA256.txt evidence/
+          {
+            echo "runner_os=$(uname -a)"
+            echo "python=$(python3 --version 2>&1)"
+            echo "go=$(go version)"
+            echo "research_commit=$(git rev-parse HEAD)"
+            echo "product_tag=${PRODUCT_TAG}"
+            echo "product_commit=$(cat PRODUCT_COMMIT.txt)"
+          } | tee evidence/ENVIRONMENT.txt
+          (cd evidence && sha256sum $(find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\n' | sort) > SHA256SUMS)
+          tar -C evidence -czf NVIDIA_CTK_V1202_CUDACOMPAT_ROOT_BOUNDARY_KM1.tar.gz .
+          sha256sum NVIDIA_CTK_V1202_CUDACOMPAT_ROOT_BOUNDARY_KM1.tar.gz | tee NVIDIA_CTK_V1202_CUDACOMPAT_ROOT_BOUNDARY_KM1.tar.gz.sha256
+
+      - name: Upload evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvidia-ctk-v1202-cudacompat-root-boundary-km1
+          path: |
+            evidence/
+            NVIDIA_CTK_V1202_CUDACOMPAT_ROOT_BOUNDARY_KM1.tar.gz
+            NVIDIA_CTK_V1202_CUDACOMPAT_ROOT_BOUNDARY_KM1.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 14
