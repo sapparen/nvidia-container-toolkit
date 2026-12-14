@@ -1,0 +1,119 @@
+name: Research Nsight Graphics capture loader discovery
+
+on:
+  push:
+    branches:
+      - research/nsight-graphics-capture-loader-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PKG_URL: https://developer.nvidia.com/downloads/assets/tools/secure/nsight-graphics/2026_4_1/linux_x64/nvidia_nsight_graphics_2026.4.1.26327-linux_x64.deb
+      PKG_SHA256: 2b3ff6f3fa603104242dade94a2ee7ced6a280a09c0fa4e249fc949bdb360613
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - name: Bind exact package and enumerate loader surface
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p out/package out/inventory out/help out/strings root
+          printf 'started_utc=%s\n' "$(date -u +%FT%TZ)" > out/runtime.txt
+          uname -a >> out/runtime.txt
+          id >> out/runtime.txt
+
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            file binutils ripgrep strace p7zip-full unzip xvfb \
+            libegl1 libopengl0 libgl1 libvulkan1 libx11-xcb1 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-render-util0 libxcb-util1 libxcb-xinerama0 libxcb-xinput0 \
+            libxcb-xkb1 libxkbcommon-x11-0 libxcb-dri2-0 \
+            > out/package/apt-install.txt
+
+          curl --fail --location --retry 3 --retry-all-errors \
+            --connect-timeout 30 --max-time 1200 \
+            --output package.deb "$PKG_URL"
+          printf '%s  package.deb\n' "$PKG_SHA256" | sha256sum -c - | tee out/package/sha256-check.txt
+          sha256sum package.deb > out/package/package.sha256
+          dpkg-deb -I package.deb > out/package/control.txt
+          dpkg-deb -c package.deb > out/package/package-files.txt
+          dpkg-deb -x package.deb root
+
+          find root -type f -printf '%s\t%m\t%p\n' | sort -nr > out/inventory/all-files.tsv
+          find root -type f -perm /111 -print0 | sort -z | xargs -0 -r file > out/inventory/executable-files.txt
+          find root -type f \( -iname '*ngfx*' -o -iname '*capture*' -o -iname '*replay*' -o -iname '*document*' -o -iname '*project*' -o -iname '*crash*' \) \
+            -printf '%s\t%m\t%p\n' | sort -nr > out/inventory/named-loader-files.tsv
+          find root -type f \( -name '*.desktop' -o -name '*.xml' -o -name '*.json' -o -name '*.conf' -o -name '*.ini' \) \
+            -print > out/inventory/metadata-files.txt
+
+          grep -R -a -n -E -i --include='*.desktop' --include='*.xml' --include='*.json' --include='*.conf' --include='*.ini' \
+            'mime|extension|capture|replay|open|document|project|gpudmp|ngfx' root \
+            > out/inventory/metadata-loader-hits.txt 2>/dev/null || true
+
+          # Locate likely host runtime roots and preserve their identity.
+          find root/opt/nvidia -type f -name 'ngfx*' -o -type f -name '*Nsight*' \
+            > out/inventory/ngfx-paths.txt 2>/dev/null || true
+          while IFS= read -r f; do
+            test -f "$f" || continue
+            sha256sum "$f"
+          done < out/inventory/ngfx-paths.txt > out/inventory/ngfx-sha256.txt
+
+          # Extract bounded file-format and loader strings from likely binaries/libraries.
+          find root/opt/nvidia -type f \( -name 'ngfx*' -o -iname '*capture*' -o -iname '*replay*' -o -iname '*document*' -o -iname '*project*' \) -size -250M \
+            -print0 | while IFS= read -r -d '' f; do
+              if file "$f" | grep -Eq 'ELF|script|shared object'; then
+                safe=$(printf '%s' "$f" | sed 's#[^A-Za-z0-9._-]#_#g')
+                {
+                  printf 'FILE=%s\n' "$f"
+                  strings -a -n 6 "$f" | grep -E -i -m 500 \
+                    '(\.ngfx|\.nv[-_]?gpudmp|\.gpudmp|capture file|capture document|open.*capture|load.*capture|replay.*capture|project file|document file|archive|zip|tar|extract|deserialize|protobuf|flatbuffer|sqlite)' || true
+                } > "out/strings/${safe}.txt"
+              fi
+            done
+
+          # Exercise help/version surfaces only; no GPU or target application is launched.
+          find root/opt/nvidia -type f -perm /111 \( -name 'ngfx*' -o -iname '*capture*' -o -iname '*replay*' \) -print0 \
+            | while IFS= read -r -d '' f; do
+                safe=$(printf '%s' "$f" | sed 's#[^A-Za-z0-9._-]#_#g')
+                d=$(dirname "$f")
+                set +e
+                timeout 12s env LD_LIBRARY_PATH="$d${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" QT_QPA_PLATFORM=offscreen \
+                  "$f" --help >"out/help/${safe}.help.stdout" 2>"out/help/${safe}.help.stderr"
+                printf '%s\n' "$?" >"out/help/${safe}.help.rc"
+                timeout 12s env LD_LIBRARY_PATH="$d${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" QT_QPA_PLATFORM=offscreen \
+                  "$f" --version >"out/help/${safe}.version.stdout" 2>"out/help/${safe}.version.stderr"
+                printf '%s\n' "$?" >"out/help/${safe}.version.rc"
+                set -e
+              done
+
+          # Produce a compact summary in the job log.
+          {
+            echo '=== PACKAGE ==='
+            cat out/package/package.sha256
+            grep -E '^( Package| Version| Architecture| Installed-Size| Description):' out/package/control.txt || true
+            echo '=== LIKELY LOADER FILES ==='
+            head -n 120 out/inventory/named-loader-files.tsv || true
+            echo '=== HELP HITS ==='
+            grep -R -n -E -i '(open|load|capture|replay|document|project|file)' out/help | head -n 240 || true
+            echo '=== FORMAT STRING HITS ==='
+            grep -R -n -E -i '(\.ngfx|gpudmp|capture file|capture document|project file|archive|deserialize|sqlite)' out/strings | head -n 300 || true
+            echo '=== METADATA HITS ==='
+            head -n 240 out/inventory/metadata-loader-hits.txt || true
+          } | tee out/SUMMARY.txt
+
+          printf 'completed_utc=%s\n' "$(date -u +%FT%TZ)" >> out/runtime.txt
+          find out -type f -print0 | sort -z | xargs -0 sha256sum > out/EVIDENCE_SHA256SUMS.txt
+
+      - name: Upload bounded discovery evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsight-graphics-2026.4.1-capture-loader-discovery
+          path: out
+          if-no-files-found: error
+          retention-days: 14
