@@ -13,26 +13,26 @@ jobs:
   export-source:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout research branch
+      - name: Checkout exact NVIDIA release commit
         uses: actions/checkout@v4
         with:
+          ref: 1f7f78de3121d9ac306e3edb700245b2b4fd717b
           fetch-depth: 1
-      - name: Record identity and package source
+      - name: Record identity and archive tracked release source
         shell: bash
         run: |
           set -euo pipefail
-          git rev-parse HEAD | tee RESEARCH_HEAD.txt
-          git show -s --format='%H%n%P%n%T%n%ci%n%s' HEAD > RESEARCH_COMMIT.txt
-          tar --exclude=.git --exclude='./source-v1.20.3.tar.gz' -czf source-v1.20.3.tar.gz .
-          sha256sum source-v1.20.3.tar.gz > source-v1.20.3.tar.gz.sha256
+          OUT="$RUNNER_TEMP/nct-v1.20.3-source"
+          mkdir -p "$OUT"
+          test "$(git rev-parse HEAD)" = "1f7f78de3121d9ac306e3edb700245b2b4fd717b"
+          git rev-parse HEAD | tee "$OUT/RELEASE_HEAD.txt"
+          git show -s --format='%H%n%P%n%T%n%ci%n%s' HEAD > "$OUT/RELEASE_COMMIT.txt"
+          git archive --format=tar.gz --prefix=nvidia-container-toolkit-v1.20.3/ --output="$OUT/source-v1.20.3.tar.gz" HEAD
+          sha256sum "$OUT/source-v1.20.3.tar.gz" > "$OUT/source-v1.20.3.tar.gz.sha256"
       - name: Upload source artifact
         uses: actions/upload-artifact@v4
         with:
           name: nvidia-container-toolkit-v1.20.3-source
-          path: |
-            source-v1.20.3.tar.gz
-            source-v1.20.3.tar.gz.sha256
-            RESEARCH_HEAD.txt
-            RESEARCH_COMMIT.txt
+          path: ${{ runner.temp }}/nct-v1.20.3-source
           if-no-files-found: error
           retention-days: 14
