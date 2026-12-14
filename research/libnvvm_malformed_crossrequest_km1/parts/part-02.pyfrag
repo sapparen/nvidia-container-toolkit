@@ -1,0 +1,130 @@
+
+
+def compare_canaries(pre: dict[str, Any], post: dict[str, Any], marker: str) -> list[str]:
+    anomalies: list[str] = []
+    if not pre.get("ok"):
+        anomalies.append("pre_canary_failed")
+        return anomalies
+    if not post.get("ok"):
+        anomalies.append("post_canary_failed")
+        return anomalies
+    for key in ("target", "semantic_sha256", "result_sha256", "result_length"):
+        if pre.get(key) != post.get(key):
+            anomalies.append(f"post_canary_{key}_changed")
+    if not post.get("own_kernel_present"):
+        anomalies.append("post_canary_symbol_missing")
+    post_material = "\n".join(
+        [
+            str(post.get("log_excerpt", "")),
+            str(post.get("ptx_excerpt", "")),
+            " ".join(str(item) for item in (post.get("symbols") or [])),
+        ]
+    )
+    if marker and marker in post_material:
+        anomalies.append("attacker_marker_in_post_canary")
+    return anomalies
+
+
+def load_case(path: Path) -> dict[str, Any]:
+    case = json.loads(path.read_text(encoding="utf-8"))
+    case["data"] = base64.b64decode(case.pop("data_b64"), validate=True)
+    return case
+
+
+def run_single_case(lib_path: str, arch: str, case_path: Path, output: Path) -> int:
+    case = load_case(case_path)
+    api = NVVM(lib_path)
+    pre = compile_canary(api, arch)
+    partial = {
+        "status": "STARTED_ATTACK",
+        "case": {k: v for k, v in case.items() if k != "data"},
+        "pre": pre,
+    }
+    atomic_write_json(output, partial)
+    attack = api.compile_module(
+        case["data"],
+        f"attack-{case['name']}.module",
+        arch,
+        case.get("add_mode", "eager"),
+    )
+    partial["status"] = "ATTACK_COMPLETE"
+    partial["attack"] = attack
+    atomic_write_json(output, partial)
+    post = compile_canary(api, arch)
+    anomalies = compare_canaries(pre, post, case.get("marker", case["name"]))
+    final = {
+        **partial,
+        "status": "COMPLETE",
+        "post": post,
+        "anomalies": anomalies,
+        "cross_request_effect": bool(anomalies),
+    }
+    atomic_write_json(output, final)
+    return 0
+
+
+def run_baseline(lib_path: str, arch: str, output: Path) -> int:
+    api = NVVM(lib_path)
+    record = compile_canary(api, arch)
+    atomic_write_json(output, {"status": "COMPLETE", "arch": arch, "canary": record})
+    return 0 if record.get("ok") and record.get("own_kernel_present") else 2
+
+
+def run_sequence(lib_path: str, arch: str, manifest: Path, output: Path) -> int:
+    case_paths = [Path(item) for item in json.loads(manifest.read_text(encoding="utf-8"))]
+    api = NVVM(lib_path)
+    baseline = compile_canary(api, arch)
+    state: dict[str, Any] = {
+        "status": "RUNNING",
+        "baseline": baseline,
+        "completed": [],
+        "current_case": None,
+        "anomalies": [],
+    }
+    atomic_write_json(output, state)
+    if not baseline.get("ok"):
+        state["status"] = "BASELINE_FAILURE"
+        atomic_write_json(output, state)
+        return 2
+    for path in case_paths:
+        case = load_case(path)
+        state["current_case"] = case["name"]
+        atomic_write_json(output, state)
+        attack = api.compile_module(
+            case["data"],
+            f"sequence-attack-{case['name']}.module",
+            arch,
+            case.get("add_mode", "eager"),
+        )
+        post = compile_canary(api, arch)
+        anomalies = compare_canaries(baseline, post, case.get("marker", case["name"]))
+        item = {
+            "case": case["name"],
+            "add_mode": case.get("add_mode", "eager"),
+            "attack": attack,
+            "post": post,
+            "anomalies": anomalies,
+        }
+        state["completed"].append(item)
+        state["anomalies"].extend(
+            {"case": case["name"], "anomaly": anomaly} for anomaly in anomalies
+        )
+        state["current_case"] = None
+        atomic_write_json(output, state)
+    state["status"] = "COMPLETE"
+    state["cross_request_effect"] = bool(state["anomalies"])
+    atomic_write_json(output, state)
+    return 0
+
+
+def replace_once(data: bytes, old: bytes, new: bytes) -> bytes:
+    if old not in data:
+        raise ValueError(f"pattern not found: {old!r}")
+    return data.replace(old, new, 1)
+
+
+def case_entry(name: str, data: bytes, marker: str, add_mode: str = "eager", family: str = "text") -> dict[str, Any]:
+    return {
+        "name": name,
+        "data_b64": base64.b64encode(data).decode("ascii"),
+        "marker": marker,
