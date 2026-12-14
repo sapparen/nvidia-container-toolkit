@@ -1,0 +1,198 @@
+name: Research IMEX runtime factory v1.20.2
+
+on:
+  push:
+    branches:
+      - research/imex-guard-bypass-v1202-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact research branch
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+
+      - name: Verify released source ancestry
+        shell: bash
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor adbd28c39b60f8eb7e03115b5ac61e58703f0ce7 HEAD
+          echo "SOURCE_BASE=adbd28c39b60f8eb7e03115b5ac61e58703f0ce7"
+          git diff --name-only adbd28c39b60f8eb7e03115b5ac61e58703f0ce7 HEAD
+
+      - name: Install repository Go version
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Add isolated runtime-factory chain test
+        shell: bash
+        run: |
+          cat > internal/runtime/imex_guard_runtime_research_test.go <<'EOF'
+          package runtime
+
+          import (
+              "fmt"
+              "os"
+              "path/filepath"
+              "testing"
+
+              "github.com/opencontainers/runtime-spec/specs-go"
+              testlog "github.com/sirupsen/logrus/hooks/test"
+              "github.com/stretchr/testify/require"
+
+              config "github.com/NVIDIA/nvidia-container-toolkit/api/config/v1"
+              "github.com/NVIDIA/nvidia-container-toolkit/internal/lookup/root"
+              "github.com/NVIDIA/nvidia-container-toolkit/internal/oci"
+          )
+
+          const researchRuntimeIMEXSpec = `{
+            "cdiVersion": "0.5.0",
+            "kind": "k8s.device-plugin.nvidia.com/imex-channel",
+            "devices": [{
+              "name": "0",
+              "containerEdits": {
+                "deviceNodes": [{
+                  "path": "/dev/nvidia-caps-imex-channels/channel0",
+                  "hostPath": "/dev/null"
+                }]
+              }
+            }]
+          }`
+
+          const researchRuntimeAllowedSpec = `{
+            "cdiVersion": "0.5.0",
+            "kind": "nvidia.com/gpu",
+            "devices": [{
+              "name": "0",
+              "containerEdits": {
+                "deviceNodes": [{
+                  "path": "/dev/research-allocated-gpu",
+                  "hostPath": "/dev/zero"
+                }]
+              }
+            }]
+          }`
+
+          func loadResearchRuntimeConfig(t *testing.T, specDir string, acceptUnprivileged bool) *config.Config {
+              t.Helper()
+              configPath := filepath.Join(t.TempDir(), "config.toml")
+              contents := fmt.Sprintf(`
+          accept-nvidia-visible-devices-envvar-when-unprivileged = %t
+
+          [features]
+          ignore-imex-channel-requests = true
+
+          [nvidia-container-runtime]
+          mode = "cdi"
+          runtimes = ["runc"]
+
+          [nvidia-container-runtime.modes.cdi]
+          spec-dirs = [%q]
+          default-kind = "nvidia.com/gpu"
+          annotation-prefixes = ["cdi.k8s.io/"]
+          `, acceptUnprivileged, specDir)
+              require.NoError(t, os.WriteFile(configPath, []byte(contents), 0o600))
+              tree, err := config.New(config.WithConfigFile(configPath), config.WithRequired(true))
+              require.NoError(t, err)
+              cfg, err := tree.Config()
+              require.NoError(t, err)
+              require.Equal(t, "cdi", cfg.NVIDIAContainerRuntimeConfig.Mode)
+              require.Equal(t, []string{specDir}, cfg.NVIDIAContainerRuntimeConfig.Modes.CDI.SpecDirs)
+              require.True(t, cfg.Features.IgnoreImexChannelRequests.IsEnabled())
+              return cfg
+          }
+
+          func newResearchRuntimeSpec() *specs.Spec {
+              return &specs.Spec{
+                  Version: "1.0.2",
+                  Process: &specs.Process{
+                      Env: []string{
+                          "NVIDIA_IMEX_CHANNELS=0",
+                          "NVIDIA_VISIBLE_DEVICES=k8s.device-plugin.nvidia.com/imex-channel=0",
+                      },
+                  },
+                  Linux: &specs.Linux{},
+              }
+          }
+
+          func researchSpecMock(s *specs.Spec) *oci.SpecMock {
+              return &oci.SpecMock{LoadFunc: func() (*specs.Spec, error) { return s, nil }}
+          }
+
+          func TestResearchIMEXGuardRuntimeFactoryBypass(t *testing.T) {
+              logger, _ := testlog.NewNullLogger()
+              driver := root.New(root.WithDriverRoot("/nvidia/driver/root"))
+              specDir := t.TempDir()
+              require.NoError(t, os.WriteFile(filepath.Join(specDir, "imex.json"), []byte(researchRuntimeIMEXSpec), 0o600))
+              require.NoError(t, os.WriteFile(filepath.Join(specDir, "allocated.json"), []byte(researchRuntimeAllowedSpec), 0o600))
+
+              t.Run("positive-qualified-CDI-request-bypasses-IMEX-guard", func(t *testing.T) {
+                  cfg := loadResearchRuntimeConfig(t, specDir, true)
+                  target := newResearchRuntimeSpec()
+                  spec := researchSpecMock(target)
+
+                  mode, image, err := initRuntimeModeAndImage(logger, cfg, spec)
+                  require.NoError(t, err)
+                  require.Equal(t, "cdi", string(mode))
+                  require.Empty(t, image.ImexChannelRequests(), "the dedicated IMEX path must be blocked by the guard")
+                  require.Equal(t, []string{"k8s.device-plugin.nvidia.com/imex-channel=0"}, image.VisibleDevices())
+
+                  modifier, err := newSpecModifier(logger, driver, cfg, spec)
+                  require.NoError(t, err)
+                  require.NoError(t, modifier.Modify(target))
+                  require.Len(t, target.Linux.Devices, 1)
+                  require.Equal(t, "/dev/nvidia-caps-imex-channels/channel0", target.Linux.Devices[0].Path)
+                  t.Logf("RUNTIME_EVIDENCE mode=%s dedicated_requests=%v visible_devices=%v injected_path=%s", mode, image.ImexChannelRequests(), image.VisibleDevices(), target.Linux.Devices[0].Path)
+              })
+
+              t.Run("negative-unprivileged-env-disabled", func(t *testing.T) {
+                  cfg := loadResearchRuntimeConfig(t, specDir, false)
+                  target := newResearchRuntimeSpec()
+                  spec := researchSpecMock(target)
+                  mode, image, err := initRuntimeModeAndImage(logger, cfg, spec)
+                  require.NoError(t, err)
+                  require.Equal(t, "cdi", string(mode))
+                  require.Empty(t, image.ImexChannelRequests())
+                  require.Empty(t, image.VisibleDevices())
+
+                  modifier, err := newSpecModifier(logger, driver, cfg, spec)
+                  require.NoError(t, err)
+                  require.NoError(t, modifier.Modify(target))
+                  require.Empty(t, target.Linux.Devices)
+              })
+
+              t.Run("negative-orchestrator-CDI-annotation-precedence", func(t *testing.T) {
+                  cfg := loadResearchRuntimeConfig(t, specDir, true)
+                  target := newResearchRuntimeSpec()
+                  target.Annotations = map[string]string{
+                      "cdi.k8s.io/gpu": "nvidia.com/gpu=0",
+                  }
+                  spec := researchSpecMock(target)
+                  mode, image, err := initRuntimeModeAndImage(logger, cfg, spec)
+                  require.NoError(t, err)
+                  require.Equal(t, "cdi", string(mode))
+                  require.Empty(t, image.ImexChannelRequests())
+                  require.Equal(t, []string{"nvidia.com/gpu=0"}, image.VisibleDevices())
+
+                  modifier, err := newSpecModifier(logger, driver, cfg, spec)
+                  require.NoError(t, err)
+                  require.NoError(t, modifier.Modify(target))
+                  require.Len(t, target.Linux.Devices, 1)
+                  require.Equal(t, "/dev/research-allocated-gpu", target.Linux.Devices[0].Path)
+              })
+          }
+          EOF
+
+      - name: Run authentic v1.20.2 runtime-factory test
+        shell: bash
+        run: |
+          set -euo pipefail
+          go version
+          go test -mod=vendor ./internal/runtime -run TestResearchIMEXGuardRuntimeFactoryBypass -count=1 -v
