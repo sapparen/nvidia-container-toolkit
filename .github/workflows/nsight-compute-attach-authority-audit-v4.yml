@@ -1,0 +1,89 @@
+name: Nsight Compute 2026.4.1 launch-attach authority audit v4
+
+on:
+  push:
+    branches:
+      - research-nsight-attach-authority-20261214-km1
+    paths:
+      - .github/workflows/nsight-compute-attach-authority-audit-v4.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nsight-compute-attach-authority-audit-v4
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install workflow parser
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-yaml
+
+      - name: Execute isolated corrected research steps
+        run: |
+          set -euxo pipefail
+          python3 - <<'PY'
+          from __future__ import annotations
+          import pathlib
+          import re
+          import subprocess
+          import yaml
+
+          workflow = pathlib.Path('.github/workflows/nsight-compute-attach-authority-audit-v2.yml')
+          data = yaml.safe_load(workflow.read_text(encoding='utf-8'))
+          steps = data['jobs']['audit']['steps']
+          executed: list[tuple[str, int]] = []
+
+          for step in steps:
+              name = step.get('name', '')
+              script = step.get('run')
+              if not script:
+                  continue
+
+              script = re.sub(
+                  r'(?m)^test -f (/home/ncuvictim/protected/(?:victim-before-cuinit|fake-cuinit-entered)\.txt)$',
+                  r'sudo test -f \1',
+                  script,
+              )
+              script, substitutions = re.subn(
+                  r'(?m)^(\s*)protected=/home/ncuvictim/protected\n(\s*)printf',
+                  lambda match: (
+                      f'{match.group(1)}protected=/home/ncuvictim/protected\n'
+                      f'{match.group(1)}cd /home/ncuvictim\n'
+                      f'{match.group(2)}printf'
+                  ),
+                  script,
+              )
+              if name == 'Execute same-user and cross-user launch-attach matrix' and substitutions != 1:
+                  raise RuntimeError(f'Expected one workdir patch, got {substitutions}')
+
+              print(f'::group::{name}', flush=True)
+              completed = subprocess.run(['bash', '-c', script], cwd=pathlib.Path.cwd(), text=True)
+              print('::endgroup::', flush=True)
+              executed.append((name, completed.returncode))
+              pathlib.Path('audit/results').mkdir(parents=True, exist_ok=True)
+              pathlib.Path('audit/results/v4-driver-status.tsv').write_text(
+                  ''.join(f'{step_name}\t{returncode}\n' for step_name, returncode in executed),
+                  encoding='utf-8',
+              )
+              if completed.returncode != 0:
+                  raise SystemExit(completed.returncode)
+          PY
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsight-compute-2026.4.1-launch-attach-authority-audit-v4
+          path: audit/results
+          if-no-files-found: warn
+          retention-days: 7
