@@ -1,9 +1,4 @@
-/**
-# Copyright (c) NVIDIA CORPORATION. All rights reserved.
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-**/
+// SPDX-License-Identifier: Apache-2.0
 
 package discover
 
@@ -26,11 +21,15 @@ type researchIPCMount struct {
 }
 
 type researchIPCResult struct {
-	SourceRevision string             `json:"source_revision"`
-	DriverRoot     string             `json:"driver_root"`
-	MountCount     int                `json:"mount_count"`
-	AllWritable    bool               `json:"all_writable"`
-	Mounts         []researchIPCMount `json:"mounts"`
+	SourceBaseTag          string             `json:"source_base_tag"`
+	SourceBaseCommit       string             `json:"source_base_commit"`
+	ResearchRevision       string             `json:"research_revision"`
+	DriverRoot             string             `json:"driver_root"`
+	MPSDirectoryPresent    bool               `json:"mps_directory_present"`
+	MPSDirectoryDiscovered bool               `json:"mps_directory_discovered"`
+	MountCount             int                `json:"mount_count"`
+	MountsMissingROOption  int                `json:"mounts_missing_ro_option"`
+	Mounts                 []researchIPCMount `json:"mounts"`
 }
 
 func optionPresent(options []string, expected string) bool {
@@ -65,7 +64,11 @@ func TestResearchIPCMountBehavior(t *testing.T) {
 		}
 	}()
 
-	require.NoError(t, os.MkdirAll(filepath.Join(driverRoot, "tmp", "nvidia-mps"), 0o770))
+	mpsPath := filepath.Join(driverRoot, "tmp", "nvidia-mps")
+	require.NoError(t, os.MkdirAll(mpsPath, 0o770))
+	mpsInfo, err := os.Stat(mpsPath)
+	require.NoError(t, err)
+	require.True(t, mpsInfo.IsDir())
 
 	logger, _ := testlog.NewNullLogger()
 	discoverer, err := NewIPCDiscoverer(logger, driverRoot)
@@ -73,18 +76,25 @@ func TestResearchIPCMountBehavior(t *testing.T) {
 
 	mounts, err := discoverer.Mounts()
 	require.NoError(t, err)
-	require.Len(t, mounts, 3)
+	require.Len(t, mounts, 2)
 
 	expectedOptions := []string{"nosuid", "nodev", "rbind", "rprivate", "noexec"}
 	result := researchIPCResult{
-		SourceRevision: os.Getenv("GITHUB_SHA"),
-		DriverRoot:     driverRoot,
-		MountCount:     len(mounts),
-		AllWritable:    true,
+		SourceBaseTag:        "v1.20.2",
+		SourceBaseCommit:     "adbd28c39b60f8eb7e03115b5ac61e58703f0ce7",
+		ResearchRevision:     os.Getenv("GITHUB_SHA"),
+		DriverRoot:           driverRoot,
+		MPSDirectoryPresent:  true,
+		MountCount:           len(mounts),
 	}
 	for _, mount := range mounts {
 		require.ElementsMatch(t, expectedOptions, mount.Options)
-		require.False(t, optionPresent(mount.Options, "ro"))
+		if !optionPresent(mount.Options, "ro") {
+			result.MountsMissingROOption++
+		}
+		if mount.Path == "/tmp/nvidia-mps" {
+			result.MPSDirectoryDiscovered = true
+		}
 		result.Mounts = append(result.Mounts, researchIPCMount{
 			HostPath: mount.HostPath,
 			Path:     mount.Path,
@@ -95,6 +105,13 @@ func TestResearchIPCMountBehavior(t *testing.T) {
 	sort.Slice(result.Mounts, func(i, j int) bool {
 		return result.Mounts[i].Path < result.Mounts[j].Path
 	})
+
+	require.False(t, result.MPSDirectoryDiscovered)
+	require.Equal(t, 2, result.MountsMissingROOption)
+	require.ElementsMatch(t, []string{
+		"/run/nvidia-fabricmanager/socket",
+		"/run/nvidia-persistenced/socket",
+	}, []string{result.Mounts[0].Path, result.Mounts[1].Path})
 
 	payload, err := json.MarshalIndent(result, "", "  ")
 	require.NoError(t, err)
