@@ -1,0 +1,178 @@
+name: NVCC 13.5.79 line-marker child-argument research
+
+on:
+  push:
+    branches:
+      - research-nvcc-line-marker-20261214
+    paths:
+      - .github/workflows/nvcc-line-marker-research.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  research:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - name: Install tracing dependency
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends strace
+
+      - name: Acquire and verify exact NVIDIA NVCC wheel
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/nvcc-line-marker"
+          EVIDENCE="$GITHUB_WORKSPACE/evidence/nvcc-line-marker"
+          mkdir -p "$ROOT/wheelhouse" "$ROOT/toolkit" "$EVIDENCE/provenance"
+
+          python3 -m pip download \
+            --disable-pip-version-check \
+            --no-deps \
+            --only-binary=:all: \
+            --dest "$ROOT/wheelhouse" \
+            'nvidia-cuda-nvcc==13.5.79' \
+            2>&1 | tee "$EVIDENCE/provenance/pip-download.log"
+
+          WHEEL="$(find "$ROOT/wheelhouse" -maxdepth 1 -type f -name '*.whl' -print -quit)"
+          test -n "$WHEEL"
+          sha256sum "$WHEEL" | tee "$EVIDENCE/provenance/wheel.sha256"
+          EXPECTED_WHEEL_SHA='076e24caf034a5d4ccb55246047f60aa2ed66cd3af374b82b3fc5a6247ddf3ad'
+          ACTUAL_WHEEL_SHA="$(sha256sum "$WHEEL" | awk '{print $1}')"
+          printf 'expected=%s\nactual=%s\n' "$EXPECTED_WHEEL_SHA" "$ACTUAL_WHEEL_SHA" \
+            | tee "$EVIDENCE/provenance/wheel-integrity.txt"
+          if [[ "$ACTUAL_WHEEL_SHA" != "$EXPECTED_WHEEL_SHA" ]]; then
+            echo 'STOP: exact wheel SHA-256 mismatch' | tee "$EVIDENCE/STOP_PROVENANCE_MISMATCH"
+            exit 0
+          fi
+
+          python3 -m pip install \
+            --disable-pip-version-check \
+            --no-deps \
+            --target "$ROOT/toolkit" \
+            "$WHEEL" \
+            2>&1 | tee "$EVIDENCE/provenance/pip-install.log"
+
+          find "$ROOT/toolkit" -maxdepth 8 -type f -printf '%P\n' | sort \
+            > "$EVIDENCE/provenance/installed-files.txt"
+          NVCC="$(find "$ROOT/toolkit" -type f -name nvcc -print -quit)"
+          if [[ -z "$NVCC" ]]; then
+            echo 'STOP: nvcc binary not present in exact wheel' | tee "$EVIDENCE/STOP_NVCC_NOT_FOUND"
+            exit 0
+          fi
+          chmod +x "$NVCC"
+          printf '%s\n' "$NVCC" > "$EVIDENCE/provenance/nvcc.path"
+          sha256sum "$NVCC" | tee "$EVIDENCE/provenance/nvcc.sha256"
+          EXPECTED_NVCC_SHA='35e3aa5f0022e69178804512d06256a5462321d57992655bac1f1d7f6af9008c'
+          ACTUAL_NVCC_SHA="$(sha256sum "$NVCC" | awk '{print $1}')"
+          printf 'expected=%s\nactual=%s\n' "$EXPECTED_NVCC_SHA" "$ACTUAL_NVCC_SHA" \
+            | tee "$EVIDENCE/provenance/nvcc-integrity.txt"
+          if [[ "$ACTUAL_NVCC_SHA" != "$EXPECTED_NVCC_SHA" ]]; then
+            echo 'STOP: exact nvcc SHA-256 mismatch' | tee "$EVIDENCE/STOP_NVCC_HASH_MISMATCH"
+            exit 0
+          fi
+
+          "$NVCC" --version 2>&1 | tee "$EVIDENCE/provenance/nvcc-version.txt"
+
+      - name: Run matched benign and line-marker variants
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/nvcc-line-marker"
+          EVIDENCE="$GITHUB_WORKSPACE/evidence/nvcc-line-marker"
+          if compgen -G "$EVIDENCE/STOP_*" > /dev/null; then
+            echo 'Research execution stopped by provenance gate.'
+            exit 0
+          fi
+
+          NVCC="$(cat "$EVIDENCE/provenance/nvcc.path")"
+          LAB="$ROOT/lab"
+          mkdir -p "$LAB" "$EVIDENCE/traces" "$EVIDENCE/dryrun" \
+                   "$EVIDENCE/compiler-output" "$EVIDENCE/keep" "$EVIDENCE/sources"
+          cd "$LAB"
+
+          printf '%s\n' '--verbose' > sentinel
+          printf '%s\n' '--verbose' > sentinel.rsp
+          sha256sum sentinel sentinel.rsp > "$EVIDENCE/sentinel-inputs.sha256"
+
+          run_variant() {
+            local variant="$1"
+            local logical="$2"
+            rm -rf keep out input.cu
+            mkdir -p keep out
+
+            cat > input.cu <<EOF
+#line 1 "$logical"
+extern "C" __global__ void kernel_line_marker_probe() {}
+EOF
+            cp input.cu "$EVIDENCE/sources/${variant}.cu"
+            sha256sum input.cu > "$EVIDENCE/sources/${variant}.sha256"
+
+            set +e
+            "$NVCC" --dryrun -ptx "$LAB/input.cu" -o "$LAB/out/${variant}.ptx" \
+              > "$EVIDENCE/dryrun/${variant}.stdout" \
+              2> "$EVIDENCE/dryrun/${variant}.stderr"
+            printf '%s\n' "$?" > "$EVIDENCE/dryrun/${variant}.rc"
+
+            timeout 120s strace -ff -qq -s 8192 \
+              -e trace=execve,openat,openat2 \
+              -o "$EVIDENCE/traces/${variant}" \
+              "$NVCC" -v --keep --keep-dir "$LAB/keep" \
+              -ptx "$LAB/input.cu" -o "$LAB/out/${variant}.ptx" \
+              > "$EVIDENCE/compiler-output/${variant}.stdout" \
+              2> "$EVIDENCE/compiler-output/${variant}.stderr"
+            printf '%s\n' "$?" > "$EVIDENCE/compiler-output/${variant}.rc"
+            set -e
+
+            mkdir -p "$EVIDENCE/keep/${variant}"
+            cp -a keep/. "$EVIDENCE/keep/${variant}/" 2>/dev/null || true
+            if [[ -f "out/${variant}.ptx" ]]; then
+              cp "out/${variant}.ptx" "$EVIDENCE/compiler-output/${variant}.ptx"
+            fi
+          }
+
+          run_variant benign 'logical.cu'
+          run_variant optf '-optf=sentinel'
+          run_variant response '@sentinel.rsp'
+
+          find "$EVIDENCE/traces" -type f -print0 | sort -z | xargs -0 -r cat \
+            | grep 'execve(' > "$EVIDENCE/all-execve.txt" || true
+          find "$EVIDENCE/traces" -type f -print0 | sort -z | xargs -0 -r cat \
+            | grep -E 'sentinel|logical\.cu|-optf=|@sentinel' \
+            > "$EVIDENCE/all-marker-trace-lines.txt" || true
+          grep 'execve(' "$EVIDENCE"/traces/optf* 2>/dev/null \
+            | grep -- '-optf=sentinel' > "$EVIDENCE/optf-execve-marker.txt" || true
+          grep 'execve(' "$EVIDENCE"/traces/response* 2>/dev/null \
+            | grep -- '@sentinel.rsp' > "$EVIDENCE/response-execve-marker.txt" || true
+          grep -E 'openat2?\(' "$EVIDENCE"/traces/optf* 2>/dev/null \
+            | grep -E '[/\"]sentinel([\"]|$)' > "$EVIDENCE/optf-sentinel-opens.txt" || true
+          grep -E 'openat2?\(' "$EVIDENCE"/traces/response* 2>/dev/null \
+            | grep 'sentinel.rsp' > "$EVIDENCE/response-sentinel-opens.txt" || true
+
+          {
+            echo "NVCC_VERSION=$(tr '\n' ' ' < "$EVIDENCE/provenance/nvcc-version.txt")"
+            for variant in benign optf response; do
+              echo "${variant^^}_RC=$(cat "$EVIDENCE/compiler-output/${variant}.rc")"
+              echo "${variant^^}_TRACE_FILES=$(find "$EVIDENCE/traces" -type f -name "${variant}*" | wc -l)"
+            done
+            echo "OPTF_EXECVE_MARKER_COUNT=$(wc -l < "$EVIDENCE/optf-execve-marker.txt")"
+            echo "RESPONSE_EXECVE_MARKER_COUNT=$(wc -l < "$EVIDENCE/response-execve-marker.txt")"
+            echo "OPTF_SENTINEL_OPEN_COUNT=$(wc -l < "$EVIDENCE/optf-sentinel-opens.txt")"
+            echo "RESPONSE_SENTINEL_OPEN_COUNT=$(wc -l < "$EVIDENCE/response-sentinel-opens.txt")"
+          } | tee "$EVIDENCE/decision-summary.txt"
+
+          find "$EVIDENCE" -type f -print0 | sort -z | xargs -0 sha256sum \
+            > "$EVIDENCE/manifest.sha256"
+
+      - name: Upload bounded research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvcc-13.5.79-line-marker-evidence
+          path: evidence/nvcc-line-marker
+          if-no-files-found: error
+          retention-days: 14
