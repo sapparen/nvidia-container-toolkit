@@ -1,0 +1,2442 @@
+{
+  "anomalies": [],
+  "claim_status": "NO_REPORTABLE_FINDING",
+  "configuration": {
+    "cases": [
+      "baseline_nul",
+      "baseline_nonnull",
+      "mutate_ptx_nul",
+      "mutate_ptx_nonnull",
+      "mutate_arch",
+      "mutate_identifier",
+      "mutate_options",
+      "protect_ptx_nul",
+      "protect_ptx_nonnull",
+      "protect_arch",
+      "protect_identifier",
+      "protect_options",
+      "independent_handles"
+    ],
+    "child_timeout_seconds": 30,
+    "create_options": [
+      "-64",
+      "-cuda",
+      "-compress=false"
+    ],
+    "initial_add_options": "-O0",
+    "minimum_baseline_repeats": 3,
+    "repeats_per_nonbaseline_case": 3
+  },
+  "executions": [
+    {
+      "case": "baseline_nul",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "baseline_nul",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/baseline_nul-0.json"
+      ],
+      "elapsed_seconds": 0.055378,
+      "iteration": 0,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "baseline_nul",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": null,
+        "protection": null,
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "baseline_nul",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "baseline_nul",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/baseline_nul-1.json"
+      ],
+      "elapsed_seconds": 0.05538,
+      "iteration": 1,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "baseline_nul",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": null,
+        "protection": null,
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "baseline_nul",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "baseline_nul",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/baseline_nul-2.json"
+      ],
+      "elapsed_seconds": 0.054552,
+      "iteration": 2,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "baseline_nul",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": null,
+        "protection": null,
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "baseline_nonnull",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "baseline_nonnull",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/baseline_nonnull-0.json"
+      ],
+      "elapsed_seconds": 0.058484,
+      "iteration": 0,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "baseline_nonnull",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": null,
+        "protection": null,
+        "ptx_nul_in_size": false,
+        "ptx_size_argument": 88,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "baseline_nonnull",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "baseline_nonnull",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/baseline_nonnull-1.json"
+      ],
+      "elapsed_seconds": 0.054657,
+      "iteration": 1,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "baseline_nonnull",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": null,
+        "protection": null,
+        "ptx_nul_in_size": false,
+        "ptx_size_argument": 88,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "baseline_nonnull",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "baseline_nonnull",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/baseline_nonnull-2.json"
+      ],
+      "elapsed_seconds": 0.05423,
+      "iteration": 2,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "baseline_nonnull",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": null,
+        "protection": null,
+        "ptx_nul_in_size": false,
+        "ptx_size_argument": 88,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "mutate_ptx_nul",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "mutate_ptx_nul",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_ptx_nul-0.json"
+      ],
+      "elapsed_seconds": 0.054184,
+      "iteration": 0,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "mutate_ptx_nul",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": "ptx",
+        "protection": null,
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "mutate_ptx_nul",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "mutate_ptx_nul",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_ptx_nul-1.json"
+      ],
+      "elapsed_seconds": 0.054331,
+      "iteration": 1,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "mutate_ptx_nul",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": "ptx",
+        "protection": null,
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "mutate_ptx_nul",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "mutate_ptx_nul",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_ptx_nul-2.json"
+      ],
+      "elapsed_seconds": 0.053367,
+      "iteration": 2,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "mutate_ptx_nul",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": "ptx",
+        "protection": null,
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "mutate_ptx_nonnull",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "mutate_ptx_nonnull",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_ptx_nonnull-0.json"
+      ],
+      "elapsed_seconds": 0.053991,
+      "iteration": 0,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "mutate_ptx_nonnull",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": "ptx",
+        "protection": null,
+        "ptx_nul_in_size": false,
+        "ptx_size_argument": 88,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "mutate_ptx_nonnull",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "mutate_ptx_nonnull",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_ptx_nonnull-1.json"
+      ],
+      "elapsed_seconds": 0.053761,
+      "iteration": 1,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "mutate_ptx_nonnull",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": "ptx",
+        "protection": null,
+        "ptx_nul_in_size": false,
+        "ptx_size_argument": 88,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "mutate_ptx_nonnull",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "mutate_ptx_nonnull",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_ptx_nonnull-2.json"
+      ],
+      "elapsed_seconds": 0.054288,
+      "iteration": 2,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "mutate_ptx_nonnull",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": "ptx",
+        "protection": null,
+        "ptx_nul_in_size": false,
+        "ptx_size_argument": 88,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "mutate_arch",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "mutate_arch",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_arch-0.json"
+      ],
+      "elapsed_seconds": 0.055515,
+      "iteration": 0,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "mutate_arch",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": "arch",
+        "protection": null,
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "mutate_arch",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "mutate_arch",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_arch-1.json"
+      ],
+      "elapsed_seconds": 0.054477,
+      "iteration": 1,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "mutate_arch",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": "arch",
+        "protection": null,
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "mutate_arch",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "mutate_arch",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_arch-2.json"
+      ],
+      "elapsed_seconds": 0.054532,
+      "iteration": 2,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "mutate_arch",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": "arch",
+        "protection": null,
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "mutate_identifier",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "mutate_identifier",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_identifier-0.json"
+      ],
+      "elapsed_seconds": 0.055551,
+      "iteration": 0,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "mutate_identifier",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": "identifier",
+        "protection": null,
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "mutate_identifier",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "mutate_identifier",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_identifier-1.json"
+      ],
+      "elapsed_seconds": 0.054374,
+      "iteration": 1,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "mutate_identifier",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": "identifier",
+        "protection": null,
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "mutate_identifier",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "mutate_identifier",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_identifier-2.json"
+      ],
+      "elapsed_seconds": 0.053973,
+      "iteration": 2,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "mutate_identifier",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": "identifier",
+        "protection": null,
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "mutate_options",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "mutate_options",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_options-0.json"
+      ],
+      "elapsed_seconds": 0.054672,
+      "iteration": 0,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "mutate_options",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": "options",
+        "protection": null,
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "mutate_options",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "mutate_options",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_options-1.json"
+      ],
+      "elapsed_seconds": 0.055454,
+      "iteration": 1,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "mutate_options",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": "options",
+        "protection": null,
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "mutate_options",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "mutate_options",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/mutate_options-2.json"
+      ],
+      "elapsed_seconds": 0.055847,
+      "iteration": 2,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "mutate_options",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": "options",
+        "protection": null,
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "protect_ptx_nul",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "protect_ptx_nul",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_ptx_nul-0.json"
+      ],
+      "elapsed_seconds": 0.053704,
+      "iteration": 0,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "protect_ptx_nul",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": null,
+        "protection": "ptx",
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "protect_ptx_nul",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "protect_ptx_nul",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_ptx_nul-1.json"
+      ],
+      "elapsed_seconds": 0.053892,
+      "iteration": 1,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "protect_ptx_nul",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": null,
+        "protection": "ptx",
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "protect_ptx_nul",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "protect_ptx_nul",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_ptx_nul-2.json"
+      ],
+      "elapsed_seconds": 0.053667,
+      "iteration": 2,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "protect_ptx_nul",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": null,
+        "protection": "ptx",
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "protect_ptx_nonnull",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "protect_ptx_nonnull",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_ptx_nonnull-0.json"
+      ],
+      "elapsed_seconds": 0.054597,
+      "iteration": 0,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "protect_ptx_nonnull",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": null,
+        "protection": "ptx",
+        "ptx_nul_in_size": false,
+        "ptx_size_argument": 88,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "protect_ptx_nonnull",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "protect_ptx_nonnull",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_ptx_nonnull-1.json"
+      ],
+      "elapsed_seconds": 0.054598,
+      "iteration": 1,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "protect_ptx_nonnull",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": null,
+        "protection": "ptx",
+        "ptx_nul_in_size": false,
+        "ptx_size_argument": 88,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "protect_ptx_nonnull",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "protect_ptx_nonnull",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_ptx_nonnull-2.json"
+      ],
+      "elapsed_seconds": 0.053456,
+      "iteration": 2,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "protect_ptx_nonnull",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": null,
+        "protection": "ptx",
+        "ptx_nul_in_size": false,
+        "ptx_size_argument": 88,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "protect_arch",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "protect_arch",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_arch-0.json"
+      ],
+      "elapsed_seconds": 0.053429,
+      "iteration": 0,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "protect_arch",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": null,
+        "protection": "arch",
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "protect_arch",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "protect_arch",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_arch-1.json"
+      ],
+      "elapsed_seconds": 0.053273,
+      "iteration": 1,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "protect_arch",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": null,
+        "protection": "arch",
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "protect_arch",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "protect_arch",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_arch-2.json"
+      ],
+      "elapsed_seconds": 0.053825,
+      "iteration": 2,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "protect_arch",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": null,
+        "protection": "arch",
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "protect_identifier",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "protect_identifier",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_identifier-0.json"
+      ],
+      "elapsed_seconds": 0.053967,
+      "iteration": 0,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "protect_identifier",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": null,
+        "protection": "identifier",
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "protect_identifier",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "protect_identifier",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_identifier-1.json"
+      ],
+      "elapsed_seconds": 0.053585,
+      "iteration": 1,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "protect_identifier",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": null,
+        "protection": "identifier",
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "protect_identifier",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "protect_identifier",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_identifier-2.json"
+      ],
+      "elapsed_seconds": 0.053567,
+      "iteration": 2,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "protect_identifier",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": null,
+        "protection": "identifier",
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "protect_options",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "protect_options",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_options-0.json"
+      ],
+      "elapsed_seconds": 0.053989,
+      "iteration": 0,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "protect_options",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": null,
+        "protection": "options",
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "protect_options",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "protect_options",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_options-1.json"
+      ],
+      "elapsed_seconds": 0.054991,
+      "iteration": 1,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "protect_options",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": null,
+        "protection": "options",
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "protect_options",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "protect_options",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/protect_options-2.json"
+      ],
+      "elapsed_seconds": 0.053867,
+      "iteration": 2,
+      "result": {
+        "add_rc": 0,
+        "add_rc_name": "NVFATBIN_SUCCESS",
+        "api_version": {
+          "major": 13,
+          "minor": 5,
+          "rc": 0,
+          "rc_name": "NVFATBIN_SUCCESS"
+        },
+        "case": "protect_options",
+        "complete": true,
+        "create_rc": 0,
+        "create_rc_name": "NVFATBIN_SUCCESS",
+        "destroy_rc": 0,
+        "destroy_rc_name": "NVFATBIN_SUCCESS",
+        "fatbin": {
+          "length": 192,
+          "markers": {
+            "-O0": true,
+            "-O3": false,
+            "ID_BASE": true,
+            "ID_EVIL": false,
+            "kernel_BASE": true,
+            "kernel_EVIL": false,
+            "sm_80": true,
+            "sm_90": false
+          },
+          "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+          "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+        },
+        "get_rc": 0,
+        "get_rc_name": "NVFATBIN_SUCCESS",
+        "mutation": null,
+        "protection": "options",
+        "ptx_nul_in_size": true,
+        "ptx_size_argument": 89,
+        "size_rc": 0,
+        "size_rc_name": "NVFATBIN_SUCCESS",
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "independent_handles",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "independent_handles",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/independent_handles-0.json"
+      ],
+      "elapsed_seconds": 0.055811,
+      "iteration": 0,
+      "result": {
+        "case": "independent_handles",
+        "complete": true,
+        "first": {
+          "add_rc": 0,
+          "complete": true,
+          "create_rc": 0,
+          "destroy_rc": 0,
+          "fatbin": {
+            "length": 192,
+            "markers": {
+              "-O0": true,
+              "-O3": false,
+              "ID_BASE": true,
+              "ID_EVIL": false,
+              "kernel_BASE": true,
+              "kernel_EVIL": false,
+              "sm_80": true,
+              "sm_90": false
+            },
+            "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+            "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+          },
+          "get_rc": 0,
+          "size_rc": 0
+        },
+        "foreign_marker_in_second": false,
+        "second": {
+          "add_rc": 0,
+          "complete": true,
+          "create_rc": 0,
+          "destroy_rc": 0,
+          "fatbin": {
+            "length": 192,
+            "markers": {
+              "-O0": true,
+              "-O3": false,
+              "ID_BASE": false,
+              "ID_EVIL": true,
+              "kernel_BASE": false,
+              "kernel_EVIL": true,
+              "sm_80": true,
+              "sm_90": false
+            },
+            "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+            "sha256": "663818776a4d68af1322c0e65bfc8534031b21bdee7d8ecc7cc90ce1d4d21279"
+          },
+          "get_rc": 0,
+          "size_rc": 0
+        },
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "independent_handles",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "independent_handles",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/independent_handles-1.json"
+      ],
+      "elapsed_seconds": 0.053047,
+      "iteration": 1,
+      "result": {
+        "case": "independent_handles",
+        "complete": true,
+        "first": {
+          "add_rc": 0,
+          "complete": true,
+          "create_rc": 0,
+          "destroy_rc": 0,
+          "fatbin": {
+            "length": 192,
+            "markers": {
+              "-O0": true,
+              "-O3": false,
+              "ID_BASE": true,
+              "ID_EVIL": false,
+              "kernel_BASE": true,
+              "kernel_EVIL": false,
+              "sm_80": true,
+              "sm_90": false
+            },
+            "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+            "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+          },
+          "get_rc": 0,
+          "size_rc": 0
+        },
+        "foreign_marker_in_second": false,
+        "second": {
+          "add_rc": 0,
+          "complete": true,
+          "create_rc": 0,
+          "destroy_rc": 0,
+          "fatbin": {
+            "length": 192,
+            "markers": {
+              "-O0": true,
+              "-O3": false,
+              "ID_BASE": false,
+              "ID_EVIL": true,
+              "kernel_BASE": false,
+              "kernel_EVIL": true,
+              "sm_80": true,
+              "sm_90": false
+            },
+            "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+            "sha256": "663818776a4d68af1322c0e65bfc8534031b21bdee7d8ecc7cc90ce1d4d21279"
+          },
+          "get_rc": 0,
+          "size_rc": 0
+        },
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    },
+    {
+      "case": "independent_handles",
+      "command": [
+        "/opt/hostedtoolcache/Python/3.12.16/x64/bin/python",
+        "/tmp/nvfatbin-addptx-lifetime-km1.py",
+        "--lib",
+        "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+        "--child-case",
+        "independent_handles",
+        "--output",
+        "/tmp/nvfatbin-addptx-lifetime-39l2wyk4/independent_handles-2.json"
+      ],
+      "elapsed_seconds": 0.053306,
+      "iteration": 2,
+      "result": {
+        "case": "independent_handles",
+        "complete": true,
+        "first": {
+          "add_rc": 0,
+          "complete": true,
+          "create_rc": 0,
+          "destroy_rc": 0,
+          "fatbin": {
+            "length": 192,
+            "markers": {
+              "-O0": true,
+              "-O3": false,
+              "ID_BASE": true,
+              "ID_EVIL": false,
+              "kernel_BASE": true,
+              "kernel_EVIL": false,
+              "sm_80": true,
+              "sm_90": false
+            },
+            "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+            "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+          },
+          "get_rc": 0,
+          "size_rc": 0
+        },
+        "foreign_marker_in_second": false,
+        "second": {
+          "add_rc": 0,
+          "complete": true,
+          "create_rc": 0,
+          "destroy_rc": 0,
+          "fatbin": {
+            "length": 192,
+            "markers": {
+              "-O0": true,
+              "-O3": false,
+              "ID_BASE": false,
+              "ID_EVIL": true,
+              "kernel_BASE": false,
+              "kernel_EVIL": true,
+              "sm_80": true,
+              "sm_90": false
+            },
+            "prefix_hex": "50ed55ba01001000b000000000000000010001015800000058000000000000000000000048000000000008005000000040000000070000001500000000000000",
+            "sha256": "663818776a4d68af1322c0e65bfc8534031b21bdee7d8ecc7cc90ce1d4d21279"
+          },
+          "get_rc": 0,
+          "size_rc": 0
+        },
+        "stage": "COMPLETE"
+      },
+      "returncode": 0,
+      "signal": null,
+      "stderr_tail": "",
+      "stdout_tail": "",
+      "timed_out": false
+    }
+  ],
+  "interpretation": {
+    "promotion_limit": "A retained-pointer signal, process fault, or caller-local output difference is not itself a bounty-qualified vulnerability.",
+    "scope_changed": "Scope Changed requires compromise of a separate security authority and is not inferred from another handle, process, UID, or container label.",
+    "technical": "Only behavior after a successful nvFatbinAddPTX return is evaluated as an input-lifetime signal."
+  },
+  "metadata": {
+    "build_id": "1177703ec5b4f23e245b98c7018cb3f5e49c4201",
+    "header_sha256": "9c59e4ed27b9f9ed87cbcf0b34a7c25fe53c5e360f42ed7895511e1159826799",
+    "instruction_version": "v2.0-KM1",
+    "library_path": "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/nvidia/cu13/lib/libnvfatbin.so.13",
+    "library_sha256": "de06fcbf6ab9b5a905a7948fb6dfa7cf9b7644c341a4f95cb61fe05aa28fd835",
+    "package_version": "13.5.76",
+    "product": "NVIDIA CUDA nvFatbin",
+    "python": "3.12.16 (main, Oct 26 2026, 02:50:49) [GCC 13.3.0]",
+    "runner_image": "ubuntu24",
+    "wheel_sha256": "fa81da8d9eff0ecc2823a4b485824a44fed69767cfd31909aaa2719b2621ac66"
+  },
+  "summary": {
+    "anomaly_count": 0,
+    "baseline_problems": [],
+    "complete_count": 39,
+    "execution_count": 39,
+    "nonnull_baseline": {
+      "length": 192,
+      "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+    },
+    "nul_baseline": {
+      "length": 192,
+      "sha256": "9ce63e626704d2fa61db9fd92cce5ba078cbf9c2f227ff0be6adb61f078c0384"
+    },
+    "signal_count": 0,
+    "timeout_count": 0
+  },
+  "verdict": "PASS_SYNCHRONOUS_INPUT_CONSUMPTION"
+}
