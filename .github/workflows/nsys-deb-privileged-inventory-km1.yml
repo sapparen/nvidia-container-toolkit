@@ -1,0 +1,323 @@
+name: Nsight Systems 2026.6.1 Debian privileged inventory KM1
+
+on:
+  push:
+    branches:
+      - research-nsys-2026.6.1-deb-privileged-inventory-km1-20261214
+    paths-ignore:
+      - research/nsys_deb_privileged_inventory_km1/evidence/**
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nsys-deb-privileged-inventory-km1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  inventory:
+    name: Inventory authentic Debian package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      NSYS_URL: https://developer.nvidia.com/downloads/assets/tools/secure/nsight-systems/2026_6/nsightsystems-linux-cli-public-2026.6.1.251-39333969.deb
+      EXPECTED_SHA256: 3455b6832266542fcf3b5a4c60a3abcdd1340444c7307c9ad20731efbeb0686a
+      EXPECTED_SIZE: "232894230"
+      EXPECTED_PACKAGE: nsight-systems-cli-2026.6.1
+      EXPECTED_VERSION: 2026.6.1.251-266139333969v0
+      DEB: /tmp/nsightsystems-linux-cli-public-2026.6.1.251-39333969.deb
+      DATA_ROOT: /tmp/nsys-2026.6.1-data
+      CONTROL_ROOT: /tmp/nsys-2026.6.1-control
+      EVIDENCE: research/nsys_deb_privileged_inventory_km1/evidence
+
+    steps:
+      - name: Check out isolated research branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install non-executing inventory tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo -n apt-get update -qq
+          sudo -n apt-get install -y --no-install-recommends binutils file libcap2-bin ripgrep
+          command -v dpkg-deb
+          command -v readelf
+          command -v getcap
+          command -v strings
+
+      - name: Download and bind exact NVIDIA package
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -f "$DEB"
+          curl \
+            --fail \
+            --location \
+            --retry 4 \
+            --retry-all-errors \
+            --connect-timeout 30 \
+            --max-time 1200 \
+            --user-agent 'Mozilla/5.0 (compatible; authorized-security-research/1.0)' \
+            --output "$DEB" \
+            "$NSYS_URL"
+          test -s "$DEB"
+          actual_sha="$(sha256sum "$DEB" | awk '{print $1}')"
+          actual_size="$(stat -c %s "$DEB")"
+          package="$(dpkg-deb -f "$DEB" Package)"
+          version="$(dpkg-deb -f "$DEB" Version)"
+          architecture="$(dpkg-deb -f "$DEB" Architecture)"
+          test "$actual_sha" = "$EXPECTED_SHA256"
+          test "$actual_size" = "$EXPECTED_SIZE"
+          test "$package" = "$EXPECTED_PACKAGE"
+          test "$version" = "$EXPECTED_VERSION"
+          test "$architecture" = amd64
+          {
+            echo "ACTUAL_SHA256=$actual_sha"
+            echo "ACTUAL_SIZE=$actual_size"
+            echo "PACKAGE_NAME=$package"
+            echo "PACKAGE_VERSION=$version"
+            echo "PACKAGE_ARCH=$architecture"
+          } >> "$GITHUB_ENV"
+
+      - name: Extract without installing or executing maintainer scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf "$DATA_ROOT" "$CONTROL_ROOT" "$EVIDENCE"
+          mkdir -p "$DATA_ROOT" "$CONTROL_ROOT" "$EVIDENCE"
+          dpkg-deb --extract "$DEB" "$DATA_ROOT"
+          dpkg-deb --control "$DEB" "$CONTROL_ROOT"
+          dpkg-deb --info "$DEB" > "$EVIDENCE/deb-info.txt"
+          dpkg-deb --contents "$DEB" > "$EVIDENCE/archive-listing.txt"
+          find "$CONTROL_ROOT" -maxdepth 1 -printf '%y\t%m\t%u\t%g\t%s\t%f\n' | sort > "$EVIDENCE/control-manifest.tsv"
+
+      - name: Build compact privilege-boundary inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          printf 'mode_owner_size_path\n' > "$EVIDENCE/archive-special-modes.txt"
+          awk '
+            {
+              mode=$1
+              if (substr(mode,4,1) ~ /[sS]/ || substr(mode,7,1) ~ /[sS]/ || substr(mode,9,1) == "w") print
+            }
+          ' "$EVIDENCE/archive-listing.txt" >> "$EVIDENCE/archive-special-modes.txt"
+
+          printf 'mode_owner_size_path_target\n' > "$EVIDENCE/archive-symlinks.txt"
+          awk 'substr($1,1,1) == "l" {print}' "$EVIDENCE/archive-listing.txt" >> "$EVIDENCE/archive-symlinks.txt"
+
+          find "$DATA_ROOT" -xdev -perm /6000 -printf '%M\t%u\t%g\t%s\t%p\n' | sort > "$EVIDENCE/extracted-suid-sgid.tsv"
+          find "$DATA_ROOT" -xdev -perm -0002 -printf '%M\t%u\t%g\t%y\t%s\t%p\t%l\n' | sort > "$EVIDENCE/extracted-world-writable.tsv"
+          getcap -r "$DATA_ROOT" 2>/dev/null | sort > "$EVIDENCE/file-capabilities.txt" || true
+
+          : > "$EVIDENCE/control-scripts.txt"
+          for name in preinst postinst prerm postrm config triggers conffiles; do
+            if [[ -f "$CONTROL_ROOT/$name" ]]; then
+              printf '\n===== %s =====\n' "$name" >> "$EVIDENCE/control-scripts.txt"
+              sed -n '1,4000p' "$CONTROL_ROOT/$name" >> "$EVIDENCE/control-scripts.txt"
+            fi
+          done
+
+          grep -RInE --binary-files=without-match \
+            '(chmod|chown|setcap|setuid|setgid|systemctl|service[[:space:]]|update-alternatives|ldconfig|mktemp|/tmp|/var/tmp|/var/lock|eval[[:space:]]|sh[[:space:]]+-c|bash[[:space:]]+-c|sudo|pkexec|install[[:space:]])' \
+            "$CONTROL_ROOT" > "$EVIDENCE/control-risk-hits.txt" || true
+
+          find "$DATA_ROOT" -printf '%y\t%p\t%l\n' \
+            | grep -Ei '/(etc|usr/lib|lib)/(systemd|dbus-1|polkit-1|udev|cron|tmpfiles\.d|sysusers\.d|sudoers\.d)|\.service$|\.socket$|\.path$|\.timer$|\.rules$|/polkit-1/' \
+            | sed "s#${DATA_ROOT}##g" \
+            | sort > "$EVIDENCE/integration-paths.tsv" || true
+
+          : > "$EVIDENCE/integration-file-contents.txt"
+          while IFS= read -r -d '' path; do
+            rel="${path#$DATA_ROOT}"
+            if [[ "$(stat -c %s "$path")" -le 1048576 ]]; then
+              printf '\n===== %s =====\n' "$rel" >> "$EVIDENCE/integration-file-contents.txt"
+              sed -n '1,4000p' "$path" >> "$EVIDENCE/integration-file-contents.txt" 2>/dev/null || true
+            fi
+          done < <(
+            find "$DATA_ROOT" -type f -print0 \
+              | grep -zEi '/(etc|usr/lib|lib)/(systemd|dbus-1|polkit-1|udev|cron|tmpfiles\.d|sysusers\.d|sudoers\.d)/|\.(service|socket|path|timer|rules)$' || true
+          )
+
+          printf 'relative_path\tmode\tsize\tsha256\tbuild_id\tinterpreter\trpath_runpath\tfile_type\n' > "$EVIDENCE/executables.tsv"
+          : > "$EVIDENCE/executable-scripts.txt"
+          : > "$EVIDENCE/suspicious-binary-strings.txt"
+          while IFS= read -r -d '' path; do
+            rel="${path#$DATA_ROOT}"
+            mode="$(stat -c %a "$path")"
+            size="$(stat -c %s "$path")"
+            sha="$(sha256sum "$path" | awk '{print $1}')"
+            kind="$(file -b "$path" | tr '\t\r\n' '   ')"
+            build_id=""
+            interpreter=""
+            dynamic_paths=""
+            if [[ "$kind" == *ELF* ]]; then
+              build_id="$(readelf -n "$path" 2>/dev/null | awk '/Build ID/{print $3; exit}' || true)"
+              interpreter="$(readelf -l "$path" 2>/dev/null | sed -n 's/.*Requesting program interpreter: \(.*\)]/\1/p' | head -n1 || true)"
+              dynamic_paths="$(readelf -d "$path" 2>/dev/null | awk '/\(RPATH\)|\(RUNPATH\)/{gsub(/[\[\]]/,"",$NF); printf "%s;",$NF}' || true)"
+            fi
+            printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+              "$rel" "$mode" "$size" "$sha" "$build_id" "$interpreter" "$dynamic_paths" "$kind" \
+              >> "$EVIDENCE/executables.tsv"
+
+            if [[ "$kind" == *script* || "$kind" == *text* ]]; then
+              if [[ "$size" -le 524288 ]]; then
+                printf '\n===== %s | %s =====\n' "$rel" "$kind" >> "$EVIDENCE/executable-scripts.txt"
+                sed -n '1,4000p' "$path" >> "$EVIDENCE/executable-scripts.txt" 2>/dev/null || true
+              fi
+            fi
+
+            tmp_hits="$(mktemp)"
+            set +o pipefail
+            timeout 20s strings -a -n 8 "$path" 2>/dev/null \
+              | grep -E '(/bin/(ba)?sh|systemctl|pkexec|sudo|/tmp/|/var/tmp/|/var/lock/|\.sock([^A-Za-z0-9]|$)|LD_LIBRARY_PATH|XDG_RUNTIME_DIR|posix_spawn|execv[pel]?|popen|system\()' \
+              | head -n 120 > "$tmp_hits" || true
+            set -o pipefail
+            if [[ -s "$tmp_hits" ]]; then
+              printf '\n===== %s =====\n' "$rel" >> "$EVIDENCE/suspicious-binary-strings.txt"
+              cat "$tmp_hits" >> "$EVIDENCE/suspicious-binary-strings.txt"
+            fi
+            rm -f "$tmp_hits"
+          done < <(find "$DATA_ROOT" -type f -perm /111 -print0 | sort -z)
+
+          nsys_bin="$(find "$DATA_ROOT" -type f -name nsys -perm /111 -print -quit)"
+          test -n "$nsys_bin"
+          {
+            echo "path=${nsys_bin#$DATA_ROOT}"
+            echo "sha256=$(sha256sum "$nsys_bin" | awk '{print $1}')"
+            echo "file=$(file -b "$nsys_bin")"
+            echo "version_output_begin"
+            timeout 60s "$nsys_bin" --version 2>&1 || timeout 60s "$nsys_bin" -v 2>&1
+            echo "version_output_end"
+          } > "$EVIDENCE/nsys-identity.txt"
+          grep -F '2026.6.1' "$EVIDENCE/nsys-identity.txt"
+
+      - name: Produce machine-readable review summary
+        shell: bash
+        run: |
+          set -euo pipefail
+          export INVENTORY_CAPTURED_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          evidence = Path(os.environ["EVIDENCE"])
+
+          def nonempty_lines(name: str, skip_header: bool = False) -> list[str]:
+              path = evidence / name
+              if not path.exists():
+                  return []
+              lines = [line.rstrip("\n") for line in path.read_text(encoding="utf-8", errors="replace").splitlines() if line.strip()]
+              if skip_header and lines:
+                  lines = lines[1:]
+              return lines
+
+          summary = {
+              "schema": "nsys-deb-privileged-inventory-km1/v1",
+              "captured_utc": os.environ["INVENTORY_CAPTURED_UTC"],
+              "instruction_version": "v2.0-KM1",
+              "research_phase": True,
+              "report_ready": False,
+              "vulnerability_claim": None,
+              "product": {
+                  "package": os.environ["PACKAGE_NAME"],
+                  "version": os.environ["PACKAGE_VERSION"],
+                  "architecture": os.environ["PACKAGE_ARCH"],
+                  "deb_size": int(os.environ["ACTUAL_SIZE"]),
+                  "deb_sha256": os.environ["ACTUAL_SHA256"],
+                  "source_url": os.environ["NSYS_URL"],
+              },
+              "inventory_counts": {
+                  "archive_special_modes": len(nonempty_lines("archive-special-modes.txt", True)),
+                  "extracted_suid_sgid": len(nonempty_lines("extracted-suid-sgid.tsv")),
+                  "extracted_world_writable": len(nonempty_lines("extracted-world-writable.tsv")),
+                  "file_capabilities": len(nonempty_lines("file-capabilities.txt")),
+                  "integration_paths": len(nonempty_lines("integration-paths.tsv")),
+                  "control_risk_hits": len(nonempty_lines("control-risk-hits.txt")),
+                  "executables": len(nonempty_lines("executables.tsv", True)),
+                  "suspicious_string_sections": sum(1 for line in nonempty_lines("suspicious-binary-strings.txt") if line.startswith("=====")),
+              },
+              "observed_privileged_metadata": {
+                  "archive_special_modes": nonempty_lines("archive-special-modes.txt", True),
+                  "file_capabilities": nonempty_lines("file-capabilities.txt"),
+                  "integration_paths": nonempty_lines("integration-paths.tsv"),
+                  "control_risk_hits": nonempty_lines("control-risk-hits.txt")[:200],
+              },
+              "assessment": {
+                  "status": "INVENTORY_COMPLETE_MANUAL_SOURCE_TO_SINK_REVIEW_REQUIRED",
+                  "reason": "Metadata and strings are discovery signals only. No attacker-controlled source, separate authority transition, or protected effect is claimed by this inventory.",
+              },
+          }
+          (evidence / "inventory-summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+          counts = summary["inventory_counts"]
+          lines = [
+              "# Nsight Systems 2026.6.1 Debian privileged inventory",
+              "",
+              "- INSTRUCTION_VERSION: v2.0-KM1",
+              "- Status: INVENTORY_COMPLETE_MANUAL_SOURCE_TO_SINK_REVIEW_REQUIRED",
+              "- Vulnerability claim: none",
+              "- Report folder: none",
+              f"- Package: {summary['product']['package']} {summary['product']['version']} ({summary['product']['architecture']})",
+              f"- Debian SHA-256: {summary['product']['deb_sha256']}",
+              "",
+              "## Signal counts",
+          ]
+          for key, value in counts.items():
+              lines.append(f"- {key}: {value}")
+          lines.extend([
+              "",
+              "## Gate",
+              "No candidate may be promoted from metadata or strings alone. A separate isolated causal test must establish lower-trust attacker control, authentic released execution, a separate security authority, a protected effect, current Intigriti eligibility, and nonduplication.",
+              "",
+          ])
+          (evidence / "RESULT.md").write_text("\n".join(lines), encoding="utf-8")
+          print(json.dumps(summary, indent=2, sort_keys=True))
+          PY
+
+      - name: Upload immutable inventory evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsys-deb-privileged-inventory-km1-${{ github.run_id }}
+          path: research/nsys_deb_privileged_inventory_km1/evidence/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Commit compact inventory to isolated branch
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$EVIDENCE/inventory-summary.json" || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$EVIDENCE"
+          git diff --cached --quiet && exit 0
+          git commit -m "research: record Nsight Systems Debian privilege inventory"
+          git push
+
+      - name: Enforce identity and inventory gates
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$EVIDENCE/inventory-summary.json"
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          data = json.loads((Path(os.environ["EVIDENCE"]) / "inventory-summary.json").read_text(encoding="utf-8"))
+          assert data["product"]["deb_sha256"] == os.environ["EXPECTED_SHA256"]
+          assert data["product"]["version"] == os.environ["EXPECTED_VERSION"]
+          assert data["assessment"]["status"] == "INVENTORY_COMPLETE_MANUAL_SOURCE_TO_SINK_REVIEW_REQUIRED"
+          assert data["vulnerability_claim"] is None
+          print(json.dumps(data["inventory_counts"], indent=2, sort_keys=True))
+          PY
