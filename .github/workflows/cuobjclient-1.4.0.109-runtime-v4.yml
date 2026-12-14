@@ -1,0 +1,154 @@
+name: cuObjClient 1.4.0.109 final range runtime v4
+
+on:
+  push:
+    branches:
+      - research/cuobjclient-1.4.0.109-range-km1-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  runtime-v4:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Install isolated RDMA build fixture
+        shell: bash
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            g++ python3 libibverbs-dev librdmacm-dev libmlx5-1 libnuma1 \
+            ibverbs-providers ibverbs-utils rdma-core iproute2 kmod
+
+      - name: Acquire and verify exact NVIDIA packages
+        shell: bash
+        run: |
+          set -euxo pipefail
+          BASE='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64'
+          mkdir -p out/pkgs out/root out/analysis out/runtime
+          curl --fail --location --retry 5 --retry-all-errors -o out/pkgs/Packages.gz "$BASE/Packages.gz"
+          python3 - <<'PY'
+          import gzip, json, pathlib
+          wanted = {
+            'cuda-driver-dev-13-5': '13.5.76-1',
+            'cuda-cudart-13-5': '13.5.76-1',
+            'cuda-cudart-dev-13-5': '13.5.76-1',
+            'libcuobjclient-13-5': '1.4.0.109-1',
+            'libcuobjclient-dev-13-5': '1.4.0.109-1',
+            'libcufile-13-5': '1.20.1.14-1',
+            'libcufile-dev-13-5': '1.20.1.14-1',
+          }
+          text = gzip.open('out/pkgs/Packages.gz','rt',encoding='utf-8').read()
+          found = []
+          for stanza in text.split('\n\n'):
+            f = {}
+            for line in stanza.splitlines():
+              if ': ' in line:
+                k,v = line.split(': ',1); f[k]=v
+            if wanted.get(f.get('Package')) == f.get('Version'):
+              found.append({k:f[k] for k in ('Package','Version','Filename','Size','SHA256')})
+          assert {x['Package'] for x in found} == set(wanted), found
+          pathlib.Path('out/analysis/package-manifest.json').write_text(json.dumps(found,indent=2)+'\n')
+          pathlib.Path('out/analysis/download-list.txt').write_text('\n'.join(x['Filename'].removeprefix('./') for x in found)+'\n')
+          PY
+          while read -r f; do curl --fail --location --retry 5 --retry-all-errors -o "out/pkgs/$f" "$BASE/$f"; done < out/analysis/download-list.txt
+          python3 - <<'PY'
+          import hashlib, json, pathlib
+          m=json.loads(pathlib.Path('out/analysis/package-manifest.json').read_text())
+          for x in m:
+            p=pathlib.Path('out/pkgs')/pathlib.PurePosixPath(x['Filename']).name
+            b=p.read_bytes()
+            assert len(b)==int(x['Size'])
+            assert hashlib.sha256(b).hexdigest()==x['SHA256']
+          PY
+          sha256sum out/pkgs/*.deb out/pkgs/Packages.gz > out/analysis/SHA256SUMS.txt
+          for p in out/pkgs/*.deb; do dpkg-deb -x "$p" out/root; done
+
+      - name: Configure owned soft-RoCE fixture
+        shell: bash
+        run: |
+          set -uxo pipefail
+          {
+            sudo modprobe rdma_rxe || true
+            NETDEV="$(ip -o link show | awk -F': ' '$2 != "lo" {print $2; exit}')"
+            echo "NETDEV=$NETDEV"
+            test -z "$NETDEV" || sudo rdma link add rxe0 type rxe netdev "$NETDEV" || true
+            rdma link show || true
+            ibv_devices || true
+            ibv_devinfo || true
+          } > out/analysis/rdma-fixture.txt 2>&1
+
+      - name: Build exact released-library harness
+        shell: bash
+        run: |
+          set -euxo pipefail
+          INC="$PWD/out/root/usr/local/cuda-13.5/targets/x86_64-linux/include"
+          LIB="$PWD/out/root/usr/local/cuda-13.5/targets/x86_64-linux/lib"
+          ln -sf libcuda.so "$LIB/stubs/libcuda.so.1"
+          cat > out/runtime/range.cpp <<'CPP'
+          #include <cuobjclient.h>
+          #include <cerrno>
+          #include <cstdio>
+          #include <cstdlib>
+          #include <cstring>
+          #include <limits>
+          #include <string>
+          static ssize_t cb_get(const void*, char*, size_t, loff_t, const cufileRDMAInfo_t*) { return -EIO; }
+          static ssize_t cb_put(const void*, const char*, size_t, loff_t, const cufileRDMAInfo_t*) { return -EIO; }
+          static void out(const char* k, long long v){ std::printf("%s=%lld\n",k,v); std::fflush(stdout); }
+          int main(int argc,char**argv){
+            if(argc!=2)return 64; std::string m=argv[1]; std::printf("CASE=%s\nVERSION=%s\n",m.c_str(),cuObjGetVersionString());
+            CUObjOps_t ops{}; ops.get=cb_get; ops.put=cb_put; cuObjClient c(ops,CUOBJ_PROTO_RDMA_DC_V1);
+            constexpr size_t n=65536; void* p=nullptr; if(posix_memalign(&p,4096,n+4096)||!p)return 65;
+            std::memset(p,0x41,n); std::memset((unsigned char*)p+n,0xA5,4096);
+            cuObjErr_t reg=c.cuMemObjGetDescriptor(p,n); out("REGISTER_RC",reg); char* t=nullptr; cuObjErr_t rc=CU_OBJ_FAIL;
+            if(m=="valid")rc=c.cuMemObjGetRDMAToken(p,4096,0,CUOBJ_GET,&t);
+            else if(m=="offset_end")rc=c.cuMemObjGetRDMAToken(p,1,n,CUOBJ_GET,&t);
+            else if(m=="overrun")rc=c.cuMemObjGetRDMAToken(p,4096,n-1,CUOBJ_GET,&t);
+            else if(m=="offset_wrap")rc=c.cuMemObjGetRDMAToken(p,4096,std::numeric_limits<size_t>::max()-2047,CUOBJ_GET,&t);
+            else if(m=="size_zero")rc=c.cuMemObjGetRDMAToken(p,0,0,CUOBJ_GET,&t);
+            else if(m=="size_over_limit")rc=c.cuMemObjGetRDMAToken(p,CUOBJ_MAX_MEMORY_REG_SIZE+1,0,CUOBJ_GET,&t);
+            else if(m=="invalid_op")rc=c.cuMemObjGetRDMAToken(p,4096,0,CUOBJ_INVALID,&t);
+            else if(m=="unregistered"){if(reg==CU_OBJ_SUCCESS)out("EARLY_DEREGISTER_RC",c.cuMemObjPutDescriptor(p));rc=c.cuMemObjGetRDMAToken(p,4096,0,CUOBJ_GET,&t);}
+            else if(m=="null_output")rc=c.cuMemObjGetRDMAToken(p,4096,0,CUOBJ_GET,nullptr); else return 66;
+            out("TOKEN_RC",rc); std::printf("TOKEN_NONNULL=%d\n",t?1:0); if(t)out("TOKEN_FREE_RC",c.cuMemObjPutRDMAToken(t));
+            bool ok=true; for(size_t i=n;i<n+4096;i++)if(((unsigned char*)p)[i]!=0xA5){ok=false;break;} std::printf("CANARY_OK=%d\n",ok?1:0);
+            if(reg==CU_OBJ_SUCCESS&&m!="unregistered")out("DEREGISTER_RC",c.cuMemObjPutDescriptor(p)); std::free(p); return 0;
+          }
+          CPP
+          g++ -std=c++17 -O2 -g -Wall -Wextra -I"$INC" out/runtime/range.cpp \
+            -L"$LIB" -L"$LIB/stubs" -Wl,-rpath,"$LIB" -Wl,-rpath,"$LIB/stubs" -Wl,-rpath-link,"$LIB/stubs" \
+            -Wl,--no-as-needed -lcuobjclient -lcufile -lcuda -ldl -lpthread -o out/runtime/range
+          sha256sum out/runtime/range out/runtime/range.cpp > out/analysis/harness-sha256.txt
+          ldd out/runtime/range > out/analysis/harness-ldd.txt 2>&1 || true
+
+      - name: Execute matched controls
+        shell: bash
+        run: |
+          set -uxo pipefail
+          LIB="$PWD/out/root/usr/local/cuda-13.5/targets/x86_64-linux/lib"
+          python3 - <<'PY'
+          import json,pathlib
+          for name,devs in [('empty',[]),('rxe',['rxe0'])]:
+            pathlib.Path(f'out/runtime/{name}.json').write_text(json.dumps({'logging':{'level':'ERROR'},'profile':{'cufile_stats':0},'properties':{'rdma_peer_type':'dmabuf','rdma_dev_addr_list':devs,'rdma_load_balancing_policy':'RoundRobin','rdma_transport_type':'DC_V1'}}))
+          PY
+          cases=(valid offset_end overrun offset_wrap size_zero size_over_limit invalid_op unregistered null_output)
+          for cfg in empty rxe; do
+            : > "out/analysis/runtime-${cfg}.txt"
+            for c in "${cases[@]}"; do
+              { echo "===== $c ====="; set +e; env LD_LIBRARY_PATH="$LIB:$LIB/stubs" CUOBJ_ENV_PATH_JSON="$PWD/out/runtime/${cfg}.json" CUOBJ_LOGGING_LEVEL=ERROR timeout --signal=KILL 15s out/runtime/range "$c"; echo "PROCESS_RC=$?"; set -e; } >> "out/analysis/runtime-${cfg}.txt" 2>&1
+            done
+          done
+          cat out/analysis/runtime-empty.txt
+          cat out/analysis/runtime-rxe.txt
+
+      - name: Upload immutable evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cuobjclient-1.4.0.109-final-range-runtime-v4
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
