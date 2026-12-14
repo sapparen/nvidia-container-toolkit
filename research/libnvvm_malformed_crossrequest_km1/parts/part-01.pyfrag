@@ -1,0 +1,130 @@
+        self.lib.nvvmGetProgramLogSize.restype = ctypes.c_int
+        self.lib.nvvmGetProgramLog.argtypes = [program, ctypes.c_char_p]
+        self.lib.nvvmGetProgramLog.restype = ctypes.c_int
+
+    @staticmethod
+    def option_array(options: Iterable[str]) -> tuple[Any, list[bytes]]:
+        encoded = [item.encode("utf-8") for item in options]
+        array_type = ctypes.c_char_p * len(encoded)
+        return array_type(*encoded), encoded
+
+    def get_log(self, prog: ctypes.c_void_p) -> tuple[int, bytes]:
+        size = ctypes.c_size_t()
+        rc = int(self.lib.nvvmGetProgramLogSize(prog, ctypes.byref(size)))
+        if rc != NVVM_SUCCESS or size.value == 0:
+            return rc, b""
+        buffer = ctypes.create_string_buffer(size.value)
+        rc = int(self.lib.nvvmGetProgramLog(prog, buffer))
+        return rc, bytes(buffer.raw[: size.value]).rstrip(b"\x00")
+
+    def get_result(self, prog: ctypes.c_void_p) -> tuple[int, bytes]:
+        size = ctypes.c_size_t()
+        rc = int(self.lib.nvvmGetCompiledResultSize(prog, ctypes.byref(size)))
+        if rc != NVVM_SUCCESS or size.value == 0:
+            return rc, b""
+        buffer = ctypes.create_string_buffer(size.value)
+        rc = int(self.lib.nvvmGetCompiledResult(prog, buffer))
+        return rc, bytes(buffer.raw[: size.value]).rstrip(b"\x00")
+
+    def compile_module(
+        self,
+        module: bytes,
+        module_name: str,
+        arch: str,
+        add_mode: str = "eager",
+    ) -> dict[str, Any]:
+        started = time.monotonic_ns()
+        prog = ctypes.c_void_p()
+        create_rc = int(self.lib.nvvmCreateProgram(ctypes.byref(prog)))
+        if create_rc != NVVM_SUCCESS:
+            return {
+                "stage": "create",
+                "create_rc": create_rc,
+                "create_rc_name": RESULT_NAMES.get(create_rc, "UNKNOWN"),
+                "ok": False,
+            }
+        buffer = ctypes.create_string_buffer(module, max(1, len(module) + 1))
+        options = (f"-arch={arch}",)
+        option_array, option_storage = self.option_array(options)
+        _ = option_storage
+        destroy_rc: int | None = None
+        try:
+            add_function = (
+                self.lib.nvvmLazyAddModuleToProgram
+                if add_mode == "lazy"
+                else self.lib.nvvmAddModuleToProgram
+            )
+            add_rc = int(
+                add_function(
+                    prog,
+                    ctypes.cast(buffer, ctypes.c_char_p),
+                    len(module),
+                    module_name.encode("utf-8", errors="strict"),
+                )
+            )
+            verify_rc: int | None = None
+            compile_rc: int | None = None
+            result_rc: int | None = None
+            result = b""
+            if add_rc == NVVM_SUCCESS:
+                verify_rc = int(self.lib.nvvmVerifyProgram(prog, len(options), option_array))
+                compile_rc = int(self.lib.nvvmCompileProgram(prog, len(options), option_array))
+                if compile_rc == NVVM_SUCCESS:
+                    result_rc, result = self.get_result(prog)
+            log_rc, log = self.get_log(prog)
+            ptx = safe_text(result)
+            normalized = normalize_ptx(ptx)
+            return {
+                "stage": "complete",
+                "add_mode": add_mode,
+                "module_length": len(module),
+                "create_rc": create_rc,
+                "add_rc": add_rc,
+                "add_rc_name": RESULT_NAMES.get(add_rc, "UNKNOWN"),
+                "verify_rc": verify_rc,
+                "verify_rc_name": RESULT_NAMES.get(verify_rc, "UNKNOWN")
+                if verify_rc is not None
+                else None,
+                "compile_rc": compile_rc,
+                "compile_rc_name": RESULT_NAMES.get(compile_rc, "UNKNOWN")
+                if compile_rc is not None
+                else None,
+                "result_rc": result_rc,
+                "result_rc_name": RESULT_NAMES.get(result_rc, "UNKNOWN")
+                if result_rc is not None
+                else None,
+                "log_rc": log_rc,
+                "log_sha256": sha256(log),
+                "log_length": len(log),
+                "log_excerpt": safe_text(log[:1200]),
+                "result_sha256": sha256(result),
+                "semantic_sha256": sha256(normalized.encode("utf-8")),
+                "result_length": len(result),
+                "target": extract_target(ptx),
+                "symbols": sorted(set(re.findall(r"(?:\.entry|\.func)\s+([A-Za-z0-9_.$@-]+)", ptx))),
+                "ptx_excerpt": "\n".join(ptx.splitlines()[:30]),
+                "ok": add_rc == NVVM_SUCCESS
+                and compile_rc == NVVM_SUCCESS
+                and result_rc == NVVM_SUCCESS,
+                "elapsed_ns": time.monotonic_ns() - started,
+            }
+        finally:
+            destroy_rc = int(self.lib.nvvmDestroyProgram(ctypes.byref(prog)))
+            _ = destroy_rc
+            _ = buffer
+
+
+def canary_summary(record: dict[str, Any], kernel: str) -> dict[str, Any]:
+    ptx = record.get("ptx_excerpt", "")
+    symbols = record.get("symbols") or []
+    return {
+        **record,
+        "own_kernel_present": kernel in symbols or kernel in ptx,
+    }
+
+
+def compile_canary(api: NVVM, arch: str) -> dict[str, Any]:
+    kernel = "kernel_CANARY_STABLE"
+    record = api.compile_module(module_text(kernel), "canary-stable.ll", arch, "eager")
+    # The complete PTX is not retained in evidence, so verify the symbol from the excerpt.
+    return canary_summary(record, kernel)
