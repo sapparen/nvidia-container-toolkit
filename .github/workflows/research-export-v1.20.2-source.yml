@@ -1,0 +1,38 @@
+name: Research export v1.20.2 source
+
+on:
+  push:
+    branches:
+      - research/nctk-v1.20.2-source-audit-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Export exact signed release tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_commit='adbd28c39b60f8eb7e03115b5ac61e58703f0ce7'
+          test "$(git rev-list -n1 v1.20.2)" = "$release_commit"
+          git archive --format=tar.gz --prefix=nvidia-container-toolkit-v1.20.2/ \
+            -o nvidia-container-toolkit-v1.20.2.tar.gz v1.20.2
+          sha256sum nvidia-container-toolkit-v1.20.2.tar.gz | tee SHA256SUMS.txt
+          printf 'tag=v1.20.2\ncommit=%s\n' "$release_commit" | tee RELEASE.txt
+      - name: Upload exact source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvidia-container-toolkit-v1.20.2-source
+          path: |
+            nvidia-container-toolkit-v1.20.2.tar.gz
+            SHA256SUMS.txt
+            RELEASE.txt
+          retention-days: 30
