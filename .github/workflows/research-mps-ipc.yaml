@@ -1,0 +1,204 @@
+name: Research MPS IPC authority boundary
+
+on:
+  push:
+    branches:
+      - research/mps-ipc-20261214-2138
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out exact released source
+        uses: actions/checkout@v4
+        with:
+          ref: v1.20.2
+          path: nct
+          fetch-depth: 1
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: nct/go.mod
+          cache-dependency-path: nct/go.sum
+
+      - name: Verify source identity and IPC discovery behavior
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p /tmp/mps-research
+          sha="$(git -C nct rev-parse HEAD)"
+          printf '%s\n' "$sha" | tee /tmp/mps-research/source-sha.txt
+          test "$sha" = "adbd28c39b60f8eb7e03115b5ac61e58703f0ce7"
+          git -C nct show -s --format=fuller HEAD | tee /tmp/mps-research/source-commit.txt
+          nl -ba nct/internal/discover/ipc.go > /tmp/mps-research/ipc.go.txt
+          nl -ba nct/pkg/nvcdi/driver-nvml.go > /tmp/mps-research/driver-nvml.go.txt
+          nl -ba nct/pkg/nvcdi/api.go > /tmp/mps-research/api.go.txt
+          (cd nct && go test -count=1 -run '^TestNewIPCDiscoverer$' -v ./internal/discover) \
+            |& tee /tmp/mps-research/discover-test.log
+
+      - name: Fetch and identify official CUDA MPS control package
+        shell: bash
+        run: |
+          set -euxo pipefail
+          repo='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64'
+          curl -fsSL "$repo/Packages.gz" -o /tmp/Packages.gz
+          python3 - <<'PY' > /tmp/mps-candidates.tsv
+          import gzip
+          import re
+
+          text = gzip.open('/tmp/Packages.gz', 'rt', errors='replace').read()
+          for block in text.split('\n\n'):
+              record = {}
+              for line in block.splitlines():
+                  if not line or line.startswith((' ', '\t')) or ':' not in line:
+                      continue
+                  key, value = line.split(':', 1)
+                  record[key] = value.strip()
+              package = record.get('Package', '')
+              if (package.startswith('cuda-mps-') and
+                      record.get('Architecture') == 'amd64' and
+                      record.get('Filename')):
+                  suffix = tuple(int(x) for x in re.findall(r'\d+', package))
+                  print('.'.join(map(str, suffix)), record.get('Version', ''),
+                        record['Filename'], sep='\t')
+          PY
+          test -s /tmp/mps-candidates.tsv
+          sort -t $'\t' -k1,1V -k2,2V /tmp/mps-candidates.tsv \
+            | tail -n1 | tee /tmp/mps-research/package-selection.tsv
+          IFS=$'\t' read -r package_series package_version package_path \
+            < /tmp/mps-research/package-selection.tsv
+          test -n "$package_path"
+          curl -fsSL "$repo/$package_path" -o /tmp/cuda-mps.deb
+          sha256sum /tmp/cuda-mps.deb | tee /tmp/mps-research/cuda-mps.deb.sha256
+          dpkg-deb -f /tmp/cuda-mps.deb Package Version Architecture \
+            | tee /tmp/mps-research/package-metadata.txt
+          rm -rf /tmp/cuda-mps-root
+          mkdir -p /tmp/cuda-mps-root
+          dpkg-deb -x /tmp/cuda-mps.deb /tmp/cuda-mps-root
+          find /tmp/cuda-mps-root -maxdepth 5 -type f -o -type l \
+            | sort | tee /tmp/mps-research/package-files.txt
+          mpsbin="$(find /tmp/cuda-mps-root -type f -name nvidia-cuda-mps-control -perm -111 | head -n1)"
+          test -n "$mpsbin"
+          printf '%s\n' "$mpsbin" | tee /tmp/mps-research/mps-binary-path.txt
+          file "$mpsbin" | tee /tmp/mps-research/mps-binary-file.txt
+          ldd "$mpsbin" | tee /tmp/mps-research/mps-binary-ldd.txt || true
+
+      - name: Exercise the host-daemon authority boundary
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p /tmp/mps-research
+          mpsbin="$(cat /tmp/mps-research/mps-binary-path.txt)"
+          host_pipe=/tmp/host-mps
+          host_log=/tmp/host-mps-log
+          sudo rm -rf "$host_pipe" "$host_log"
+          sudo mkdir -p "$host_pipe" "$host_log"
+          sudo chmod 0700 "$host_pipe" "$host_log"
+
+          set +e
+          timeout 10s sudo env \
+            CUDA_MPS_PIPE_DIRECTORY="$host_pipe" \
+            CUDA_MPS_LOG_DIRECTORY="$host_log" \
+            "$mpsbin" -d \
+            > /tmp/mps-research/daemon-start.stdout \
+            2> /tmp/mps-research/daemon-start.stderr
+          daemon_start_rc=$?
+          printf '%s\n' "$daemon_start_rc" \
+            | tee /tmp/mps-research/daemon-start.rc
+          sleep 3
+          sudo find "$host_pipe" "$host_log" -maxdepth 3 -printf '%M %u:%g %p -> %l\n' \
+            | sort | tee /tmp/mps-research/daemon-files.txt
+          pgrep -af 'nvidia-cuda-mps' \
+            | tee /tmp/mps-research/daemon-processes-before.txt
+          process_before_rc=${PIPESTATUS[0]}
+          printf '%s\n' "$process_before_rc" \
+            > /tmp/mps-research/daemon-processes-before.rc
+
+          control_present=0
+          if sudo find "$host_pipe" -mindepth 1 -maxdepth 3 \
+              \( -type s -o -type p \) -print -quit | grep -q .; then
+            control_present=1
+          fi
+          printf '%s\n' "$control_present" \
+            | tee /tmp/mps-research/control-endpoint-present.txt
+
+          docker version |& tee /tmp/mps-research/docker-version.txt
+          docker pull ubuntu:24.04 |& tee /tmp/mps-research/docker-pull.txt
+
+          run_control() {
+            local label="$1"
+            local user="$2"
+            local mount_pipe="$3"
+            local command="$4"
+            local args=(run --rm -i --user "$user"
+              -e CUDA_MPS_PIPE_DIRECTORY="$host_pipe"
+              -v "$mpsbin:/usr/local/bin/nvidia-cuda-mps-control:ro")
+            if [ "$mount_pipe" = yes ]; then
+              args+=( -v "$host_pipe:$host_pipe:rw" )
+            fi
+            printf '%s\n' "$command" \
+              | timeout 12s docker "${args[@]}" ubuntu:24.04 \
+                  /usr/local/bin/nvidia-cuda-mps-control \
+              > "/tmp/mps-research/${label}.stdout" \
+              2> "/tmp/mps-research/${label}.stderr"
+            local rc=${PIPESTATUS[1]}
+            printf '%s\n' "$rc" \
+              | tee "/tmp/mps-research/${label}.rc"
+            return 0
+          }
+
+          run_control negative-no-pipe-mount 0:0 no get_server_list
+          run_control negative-nonroot-with-mount 65534:65534 yes get_server_list
+
+          if [ "$control_present" = 1 ] && [ "$process_before_rc" = 0 ]; then
+            run_control positive-root-with-mount 0:0 yes get_server_list
+            run_control positive-root-quit 0:0 yes quit
+            sleep 3
+          else
+            printf '%s\n' 'AUTHENTIC_MPS_RUNTIME_TEST_BLOCKED: daemon/control endpoint unavailable on GPU-less runner' \
+              | tee /tmp/mps-research/runtime-blocker.txt
+          fi
+
+          pgrep -af 'nvidia-cuda-mps' \
+            | tee /tmp/mps-research/daemon-processes-after.txt
+          process_after_rc=${PIPESTATUS[0]}
+          printf '%s\n' "$process_after_rc" \
+            > /tmp/mps-research/daemon-processes-after.rc
+
+          if [ "$process_after_rc" = 0 ]; then
+            printf 'quit\n' \
+              | timeout 8s sudo env \
+                  CUDA_MPS_PIPE_DIRECTORY="$host_pipe" \
+                  CUDA_MPS_LOG_DIRECTORY="$host_log" \
+                  "$mpsbin" \
+              > /tmp/mps-research/cleanup.stdout \
+              2> /tmp/mps-research/cleanup.stderr || true
+            sudo pkill -f nvidia-cuda-mps || true
+          fi
+
+          {
+            echo "source_commit=adbd28c39b60f8eb7e03115b5ac61e58703f0ce7"
+            echo "daemon_start_rc=$daemon_start_rc"
+            echo "control_endpoint_present=$control_present"
+            echo "daemon_process_before_rc=$process_before_rc"
+            echo "daemon_process_after_rc=$process_after_rc"
+            for f in /tmp/mps-research/{negative-no-pipe-mount,negative-nonroot-with-mount,positive-root-with-mount,positive-root-quit}.rc; do
+              [ -f "$f" ] && echo "$(basename "$f" .rc)_rc=$(cat "$f")"
+            done
+          } | tee /tmp/mps-research/result-summary.txt
+          exit 0
+
+      - name: Upload research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nct-v1.20.2-mps-ipc-authority-evidence
+          path: /tmp/mps-research
+          if-no-files-found: warn
+          retention-days: 7
