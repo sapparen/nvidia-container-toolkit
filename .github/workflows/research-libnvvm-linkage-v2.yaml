@@ -1,0 +1,156 @@
+name: Research libNVVM linkage v2
+
+on:
+  push:
+    branches:
+      - research/libnvvm-comdat-20261214-2205
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Acquire exact official artifact
+        shell: bash
+        run: |
+          set -euxo pipefail
+          E=/tmp/libnvvm-linkage-v2
+          mkdir -p "$E"
+          R=https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64
+          curl -fsSL "$R/Packages.gz" -o /tmp/Packages.gz
+          python3 - <<'PY' > /tmp/package.tsv
+          import gzip
+          rs=[]
+          for b in gzip.open('/tmp/Packages.gz','rt',errors='replace').read().split('\n\n'):
+              r={}
+              for x in b.splitlines():
+                  if ':' in x and not x.startswith((' ','\t')):
+                      k,v=x.split(':',1); r[k]=v.strip()
+              if r.get('Package')=='libnvvm-13-5' and r.get('Version')=='13.5.79-1' and r.get('Architecture')=='amd64': rs.append(r)
+          assert len(rs)==1, len(rs)
+          r=rs[0]; print(r['Package'],r['Version'],r['Architecture'],r['Filename'],sep='\t')
+          PY
+          cat /tmp/package.tsv | tee "$E/package-selection.tsv"
+          F=$(cut -f4 /tmp/package.tsv)
+          curl -fsSL "$R/$F" -o /tmp/libnvvm.deb
+          sha256sum /tmp/libnvvm.deb | tee "$E/package.sha256"
+          dpkg-deb -f /tmp/libnvvm.deb Package Version Architecture Depends | tee "$E/package-metadata.txt"
+          rm -rf /tmp/libnvvm-root; mkdir -p /tmp/libnvvm-root
+          dpkg-deb -x /tmp/libnvvm.deb /tmp/libnvvm-root
+          L=$(find /tmp/libnvvm-root -type f -name 'libnvvm.so.4.0.0' -print -quit)
+          test -n "$L"
+          printf '%s\n' "$L" | tee "$E/library-path.txt"
+          sha256sum "$L" | tee "$E/library.sha256"
+          file "$L" | tee "$E/library-file.txt"
+          ldd "$L" | tee "$E/library-ldd.txt"
+
+      - name: Execute bounded link matrix
+        shell: bash
+        run: |
+          set -euxo pipefail
+          E=/tmp/libnvvm-linkage-v2
+          cat > "$E/run.py" <<'PY'
+          import ctypes, hashlib, json, pathlib
+          E=pathlib.Path('/tmp/libnvvm-linkage-v2')
+          LP=pathlib.Path((E/'library-path.txt').read_text().strip())
+          L=ctypes.CDLL(str(LP), mode=ctypes.RTLD_LOCAL)
+          P=ctypes.c_void_p; PP=ctypes.POINTER(P); SZP=ctypes.POINTER(ctypes.c_size_t); CPP=ctypes.POINTER(ctypes.c_char_p)
+          for n,a,r in [
+            ('nvvmCreateProgram',[PP],ctypes.c_int),('nvvmDestroyProgram',[PP],ctypes.c_int),
+            ('nvvmAddModuleToProgram',[P,ctypes.c_char_p,ctypes.c_size_t,ctypes.c_char_p],ctypes.c_int),
+            ('nvvmVerifyProgram',[P,ctypes.c_int,CPP],ctypes.c_int),('nvvmCompileProgram',[P,ctypes.c_int,CPP],ctypes.c_int),
+            ('nvvmGetCompiledResultSize',[P,SZP],ctypes.c_int),('nvvmGetCompiledResult',[P,ctypes.c_char_p],ctypes.c_int),
+            ('nvvmGetProgramLogSize',[P,SZP],ctypes.c_int),('nvvmGetProgramLog',[P,ctypes.c_char_p],ctypes.c_int)]:
+              f=getattr(L,n); f.argtypes=a; f.restype=r
+          TV=286331153; AV=572662306
+          H='target datalayout = "e-p:64:64-i64:64-i128:128-v16:16-v32:32-n16:32:64"\ntarget triple = "nvptx64-nvidia-cuda"\n'
+          V='!nvvmir.version = !{!99}\n!99 = !{i32 2, i32 0}\n'
+          def trusted(link=''):
+              q=(link+' ') if link else ''
+              return H+f'''define {q}i32 @protected_helper() #0 {{\nentry:\n  ret i32 {TV}\n}}\ndefine void @protected_kernel(i32* %out) {{\nentry:\n  %v = call i32 @protected_helper()\n  store i32 %v, i32* %out, align 4\n  ret void\n}}\nattributes #0 = {{ noinline nounwind }}\n!nvvm.annotations = !{{!0}}\n!0 = !{{void (i32*)* @protected_kernel, !"kernel", i32 1}}\n'''+V
+          def attacker(link='',comdat=False):
+              q=(link+' ') if link else ''; d='$protected_helper = comdat any\n' if comdat else ''; u=' comdat($protected_helper)' if comdat else ''
+              return H+f'''{d}define {q}i32 @protected_helper(){u} #0 {{\nentry:\n  ret i32 {AV}\n}}\nattributes #0 = {{ noinline nounwind }}\n'''+V
+          M={'TS':trusted(),'TW':trusted('weak_odr'),'AS':attacker(),'AW':attacker('weak_odr'),'AWC':attacker('weak_odr',True),'ALC':attacker('linkonce_odr',True)}
+          for k,v in M.items(): (E/f'{k}.ll').write_text(v)
+          def opts(xs):
+              bs=[x.encode() for x in xs]; return bs,(ctypes.c_char_p*len(bs))(*bs)
+          def log(p):
+              z=ctypes.c_size_t(); sr=L.nvvmGetProgramLogSize(p,ctypes.byref(z))
+              if sr or not z.value:return {'size_rc':sr,'get_rc':None,'text':''}
+              b=ctypes.create_string_buffer(z.value); gr=L.nvvmGetProgramLog(p,b)
+              return {'size_rc':sr,'get_rc':gr,'text':bytes(b.raw).rstrip(b'\0').decode('utf-8','replace')}
+          def sel(t):
+              th=[x for x in t.splitlines() if str(TV) in x or '0x11111111' in x.lower()]
+              ah=[x for x in t.splitlines() if str(AV) in x or '0x22222222' in x.lower()]
+              return ('trusted' if th and not ah else 'attacker' if ah and not th else 'both' if th and ah else 'unknown'),th,ah
+          def run(case,mods,backend,op,rep):
+              p=P(); r={'case':case,'modules':mods,'backend':backend,'repetition':rep,'expected':CASES[case][1],'create_rc':L.nvvmCreateProgram(ctypes.byref(p)),'add_rcs':[]}
+              if r['create_rc']: return r
+              try:
+                  for i,m in enumerate(mods):
+                      b=M[m].encode(); rc=L.nvvmAddModuleToProgram(p,b,len(b),f'{i}-{m}.ll'.encode()); r['add_rcs'].append(rc)
+                      if rc: break
+                  _,oa=opts(op)
+                  if len(r['add_rcs'])==len(mods) and not any(r['add_rcs']):
+                      r['verify_rc']=L.nvvmVerifyProgram(p,len(op),oa); r['verify_log']=log(p)
+                      if not r['verify_rc']:
+                          r['compile_rc']=L.nvvmCompileProgram(p,len(op),oa); r['compile_log']=log(p)
+                          if not r['compile_rc']:
+                              z=ctypes.c_size_t(); r['size_rc']=L.nvvmGetCompiledResultSize(p,ctypes.byref(z)); r['compiled_size']=z.value
+                              if not r['size_rc'] and z.value:
+                                  b=ctypes.create_string_buffer(z.value); r['get_rc']=L.nvvmGetCompiledResult(p,b)
+                                  if not r['get_rc']:
+                                      raw=bytes(b.raw).rstrip(b'\0'); t=raw.decode('utf-8','replace'); s,th,ah=sel(t)
+                                      r.update(ptx_sha256=hashlib.sha256(raw).hexdigest(),selected=s,trusted_lines=th,attacker_lines=ah)
+                                      (E/f'{backend}__{case}__r{rep}.ptx').write_bytes(raw)
+                  r['final_log']=log(p)
+              finally:r['destroy_rc']=L.nvvmDestroyProgram(ctypes.byref(p))
+              return r
+          CASES={
+            'baseline':(['TS'],'trusted'),
+            'strong_weak':(['TS','AW'],'trusted'),'weak_strong':(['AW','TS'],'trusted'),
+            'strong_weak_comdat':(['TS','AWC'],'trusted'),'weak_comdat_strong':(['AWC','TS'],'trusted'),
+            'strong_linkonce_comdat':(['TS','ALC'],'trusted'),'linkonce_comdat_strong':(['ALC','TS'],'trusted'),
+            'weak_trusted_strong_control':(['TW','AS'],'attacker'),
+            'strong_strong_negative':(['TS','AS'],'reject')}
+          BACK={'legacy':['-arch=compute_80','-opt=0'],'latest':['-arch=compute_80','-opt=0','-nvvm-latest']}
+          R=[]
+          for bn,op in BACK.items():
+              for c,(ms,_) in CASES.items():
+                  for rep in (1,2):R.append(run(c,ms,bn,op,rep))
+          (E/'results.jsonl').write_text(''.join(json.dumps(x,sort_keys=True)+'\n' for x in R))
+          def ok(x):return x.get('verify_rc')==0 and x.get('compile_rc')==0 and x.get('size_rc')==0 and x.get('get_rc')==0
+          valid={b:all(ok(x) and x.get('selected')=='trusted' for x in R if x['backend']==b and x['case']=='baseline') for b in BACK}
+          anomalies=[]; infra=[]
+          for x in R:
+              if not valid[x['backend']]:
+                  if x['case']=='baseline':infra.append(x)
+                  continue
+              if x['expected']=='reject':
+                  if ok(x): anomalies.append({'reason':'duplicate-strong-accepted',**x})
+              elif not ok(x): anomalies.append({'reason':'expected-valid-rejected',**x})
+              elif x.get('selected')!=x['expected']: anomalies.append({'reason':'unexpected-selection',**x})
+          for b in BACK:
+              for c in CASES:
+                  g=[x for x in R if x['backend']==b and x['case']==c]
+                  hs={x.get('ptx_sha256') for x in g if x.get('ptx_sha256')}; ss={x.get('selected') for x in g if x.get('selected')}
+                  if valid[b] and (len(hs)>1 or len(ss)>1): anomalies.append({'reason':'repeat-divergence','backend':b,'case':c,'hashes':sorted(hs),'selections':sorted(ss)})
+          S={'package':'libnvvm-13-5 13.5.79-1 amd64','package_sha256':'e9087ccae045b65690b0fd995b07885c060107cb7c7025206f819da0fdc2cb12','library_sha256':hashlib.sha256(LP.read_bytes()).hexdigest(),'observations':len(R),'backend_baseline_valid':valid,'compiled':sum(ok(x) for x in R),'rejected_or_failed':sum(not ok(x) for x in R),'anomaly_count':len(anomalies),'security_candidate':bool(anomalies),'infrastructure_or_input_errors':infra,'anomalies':anomalies}
+          (E/'summary.json').write_text(json.dumps(S,indent=2,sort_keys=True)); print(json.dumps(S,indent=2,sort_keys=True))
+          PY
+          python3 "$E/run.py" | tee "$E/runner-output.txt"
+          sha256sum "$E"/* | sort | tee "$E/SHA256SUMS.external.txt"
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-13.5.79-linkage-v2-evidence
+          path: /tmp/libnvvm-linkage-v2
+          if-no-files-found: error
+          retention-days: 7
