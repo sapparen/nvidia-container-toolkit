@@ -1,0 +1,85 @@
+name: Nsight Systems 2026.5.2 CPU-perf evaluator source trace
+
+on:
+  push:
+    branches:
+      - research/nsys-2026.5.2-audit-20261214T162100Z
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Fetch and verify official NVIDIA package
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64'
+          DEB='nsight-systems-2026.5.2_2026.5.2.448-1_amd64.deb'
+          mkdir -p root trace/source
+          curl --fail --location --retry 5 --retry-all-errors -o Packages.gz "$BASE/Packages.gz"
+          curl --fail --location --retry 5 --retry-all-errors -o "$DEB" "$BASE/$DEB"
+          python3 - <<'PY'
+          import gzip, hashlib, json, pathlib
+          deb = pathlib.Path('nsight-systems-2026.5.2_2026.5.2.448-1_amd64.deb')
+          matches=[]
+          for stanza in gzip.open('Packages.gz','rt',encoding='utf-8').read().split('\n\n'):
+              f={}
+              for line in stanza.splitlines():
+                  if ': ' in line:
+                      k,v=line.split(': ',1); f[k]=v
+              if f.get('Filename','').endswith('/'+deb.name) or f.get('Filename')==deb.name:
+                  matches.append((f,stanza))
+          if len(matches)!=1: raise SystemExit(f'package stanza count={len(matches)}')
+          f,stanza=matches[0]
+          actual=hashlib.sha256(deb.read_bytes()).hexdigest()
+          expected=f.get('SHA256','').lower()
+          if actual.lower()!=expected: raise SystemExit(f'SHA mismatch {actual} != {expected}')
+          pathlib.Path('trace/PROVENANCE.json').write_text(json.dumps({'filename':deb.name,'version':f.get('Version'),'sha256':actual,'metadata_sha256':expected,'match':True},indent=2)+'\n')
+          pathlib.Path('trace/PACKAGES_STANZA.txt').write_text(stanza+'\n')
+          PY
+          dpkg-deb --extract "$DEB" root
+
+      - name: Preserve exact evaluator source and trace all references
+        shell: bash
+        run: |
+          set -euo pipefail
+          PKG='root/opt/nvidia/nsight-systems/2026.5.2/target-linux-x64/python/packages/nsys_recipe'
+          test -f "$PKG/lib/cpu_perf.py"
+          cp "$PKG/lib/cpu_perf.py" trace/source/cpu_perf.py
+          cp "$PKG/lib/export.py" trace/source/export.py
+          cp "$PKG/lib/recipe.py" trace/source/recipe.py
+          cp "$PKG/lib/table_config.py" trace/source/table_config.py
+          cp "$PKG/data_service.py" trace/source/data_service.py
+          find "$PKG" -type f -name '*.py' -print0 | sort -z | xargs -0 grep -nHE 'cpu_perf|CpuPerf|PerfMetric|formula|expression|metric.*expr|eval\(|compile\(' > trace/ALL_CPU_PERF_REFERENCES.txt || true
+          find "$PKG" -type f -print0 | sort -z | xargs -0 grep -nHE 'TARGET_INFO_PERF|PERF_METRIC|perfMetric|metricFormula|metricExpression' > trace/PERF_SCHEMA_REFERENCES.txt || true
+          python3 - <<'PY'
+          import ast, hashlib, json, pathlib
+          p=pathlib.Path('trace/source/cpu_perf.py')
+          src=p.read_text(encoding='utf-8')
+          tree=ast.parse(src)
+          out={'sha256':hashlib.sha256(src.encode()).hexdigest(),'classes':[],'functions':[],'eval_calls':[],'imports':[]}
+          for n in ast.walk(tree):
+              if isinstance(n,(ast.Import,ast.ImportFrom)):
+                  out['imports'].append(ast.get_source_segment(src,n))
+              elif isinstance(n,ast.ClassDef):
+                  out['classes'].append({'name':n.name,'line':n.lineno,'bases':[ast.unparse(x) for x in n.bases],'methods':[x.name for x in n.body if isinstance(x,(ast.FunctionDef,ast.AsyncFunctionDef))]})
+              elif isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)):
+                  out['functions'].append({'name':n.name,'line':n.lineno,'args':[a.arg for a in n.args.args]})
+              elif isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id in {'eval','compile'}:
+                  out['eval_calls'].append({'name':n.func.id,'line':n.lineno,'source':ast.get_source_segment(src,n)})
+          pathlib.Path('trace/CPU_PERF_AST.json').write_text(json.dumps(out,indent=2)+'\n')
+          PY
+          sha256sum trace/source/*.py > trace/SOURCE_SHA256SUMS.txt
+
+      - name: Upload trace artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsys-2026.5.2-cpuperf-source-trace
+          path: trace/
+          if-no-files-found: error
+          retention-days: 1
