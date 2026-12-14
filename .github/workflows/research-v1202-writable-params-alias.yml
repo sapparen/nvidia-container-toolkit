@@ -1,0 +1,88 @@
+name: Research v1.20.2 writable NVIDIA params alias
+
+on:
+  push:
+    branches:
+      - research/nctk-v1202-writable-params-alias-20261214-km1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out release-derived research branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify exact release lineage and research-only delta
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_commit='adbd28c39b60f8eb7e03115b5ac61e58703f0ce7'
+          git merge-base --is-ancestor "$release_commit" HEAD
+          actual="$(git diff --name-only "$release_commit"...HEAD | LC_ALL=C sort)"
+          expected="$(printf '%s\n' \
+            '.github/workflows/research-v1202-writable-params-alias.yml' \
+            'cmd/nvidia-cdi-hook/disable-device-node-modification/params_writable_alias_research_test.go' | LC_ALL=C sort)"
+          printf 'release_commit=%s\nresearch_commit=%s\nchanged_files:\n%s\n' \
+            "$release_commit" "$(git rev-parse HEAD)" "$actual"
+          test "$actual" = "$expected"
+
+      - name: Set up Go from release go.mod
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build exact release package test binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          go test -c ./cmd/nvidia-cdi-hook/disable-device-node-modification \
+            -o /tmp/nctk-params-research.test
+          sha256sum /tmp/nctk-params-research.test | tee test-binary.sha256
+
+      - name: Run mount primitive and hardening control in isolated namespace
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo unshare --mount --propagation private \
+            /tmp/nctk-params-research.test \
+              -test.run '^TestResearchWritableAliasCanReenableDeviceFileModification$' \
+              -test.count=1 -test.v 2>&1 | tee research-output.txt
+
+      - name: Record immutable validation metadata
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          {
+            echo 'product=NVIDIA Container Toolkit'
+            echo 'release=v1.20.2'
+            echo 'release_commit=adbd28c39b60f8eb7e03115b5ac61e58703f0ce7'
+            echo "research_commit=$(git rev-parse HEAD)"
+            uname -a
+            go version || true
+            echo 'research_delta:'
+            git diff --name-status adbd28c39b60f8eb7e03115b5ac61e58703f0ce7...HEAD
+            echo 'test_sha256:'
+            sha256sum cmd/nvidia-cdi-hook/disable-device-node-modification/params_writable_alias_research_test.go
+          } | tee research-metadata.txt
+
+      - name: Upload textual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nctk-v1202-writable-params-alias-evidence
+          path: |
+            research-output.txt
+            research-metadata.txt
+            test-binary.sha256
+            cmd/nvidia-cdi-hook/disable-device-node-modification/params_writable_alias_research_test.go
+          if-no-files-found: warn
+          retention-days: 30
