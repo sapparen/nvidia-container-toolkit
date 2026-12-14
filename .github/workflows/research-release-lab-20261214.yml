@@ -1,0 +1,64 @@
+name: NVIDIA CTK v1.20.2 immutable release lab
+
+on:
+  push:
+    branches:
+      - research/ctk-v1.20.2-release-lab-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  fetch-and-verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Fetch and verify official release artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE=nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz
+          URL=https://github.com/NVIDIA/nvidia-container-toolkit/releases/download/v1.20.2/${ARCHIVE}
+          EXPECTED=8faf7f3abbd13606d7a8519cec00f49fba407e136328850453ac1f0f94a0652f
+          curl --fail --location --retry 5 --retry-all-errors --output "${ARCHIVE}" "${URL}"
+          echo "${EXPECTED}  ${ARCHIVE}" | sha256sum --check --strict
+
+          mkdir -p release extracted evidence artifact
+          tar -xzf "${ARCHIVE}" -C release
+          find release -type f -print0 | sort -z | xargs -0 sha256sum > evidence/release-files.sha256
+          find release -type f -printf '%P\n' | sort > evidence/release-files.txt
+
+          while IFS= read -r -d '' deb; do
+            printf '\n===== %s =====\n' "$deb" >> evidence/deb-control.txt
+            dpkg-deb --info "$deb" >> evidence/deb-control.txt
+            dpkg-deb --extract "$deb" extracted
+          done < <(find release -type f -name '*.deb' -print0 | sort -z)
+
+          find extracted -type f -printf '%P\n' | sort > evidence/extracted-files.txt
+          find extracted -type f -print0 | sort -z | xargs -0 sha256sum > evidence/extracted-files.sha256
+
+          {
+            echo '===== executable inventory ====='
+            find extracted -type f -perm /111 -printf '%p\n' | sort
+            echo
+            for name in nvidia-ctk nvidia-cdi-hook nvidia-container-runtime nvidia-container-runtime-hook; do
+              bin=$(find extracted -type f -name "$name" -print -quit)
+              if [ -n "$bin" ]; then
+                echo "===== $name: $bin ====="
+                "$bin" --version 2>&1 || true
+                "$bin" --help 2>&1 | head -200 || true
+              fi
+            done
+          } > evidence/binary-smoke.txt
+
+          cp "${ARCHIVE}" artifact/
+          cp -a release extracted evidence artifact/
+          printf '%s\n' "$GITHUB_SHA" > artifact/workflow-source-commit.txt
+
+      - name: Upload verified release lab artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvidia-ctk-v1.20.2-deb-amd64-verified
+          path: artifact
+          if-no-files-found: error
+          retention-days: 1
