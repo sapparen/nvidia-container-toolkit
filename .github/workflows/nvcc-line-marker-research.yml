@@ -105,10 +105,8 @@ jobs:
             rm -rf keep out input.cu
             mkdir -p keep out
 
-            cat > input.cu <<EOF
-#line 1 "$logical"
-extern "C" __global__ void kernel_line_marker_probe() {}
-EOF
+            printf '#line 1 "%s"\nextern "C" __global__ void kernel_line_marker_probe() {}\n' \
+              "$logical" > input.cu
             cp input.cu "$EVIDENCE/sources/${variant}.cu"
             sha256sum input.cu > "$EVIDENCE/sources/${variant}.sha256"
 
