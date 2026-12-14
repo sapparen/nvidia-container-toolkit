@@ -1,0 +1,150 @@
+name: libNVVM 13.5.79 thread-state isolation research
+
+on:
+  push:
+    branches:
+      - research/libnvvm-thread-state-isolation-20261214
+    paths:
+      - '.github/workflows/libnvvm-thread-state-isolation.yml'
+      - 'research/libnvvm-thread-state-isolation/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: libnvvm-thread-state-isolation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Acquire and verify exact NVIDIA release wheel
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/wheel evidence/extracted
+          python3 -m pip download \
+            --no-cache-dir \
+            --no-deps \
+            --only-binary=:all: \
+            --dest evidence/wheel \
+            'nvidia-nvvm==13.5.79' \
+            2>&1 | tee evidence/pip-download.txt
+          wheel=$(find evidence/wheel -maxdepth 1 -type f -name 'nvidia_nvvm-13.5.79-*.whl' | sort | head -n1)
+          test -n "$wheel"
+          printf '%s  %s\n' \
+            '0c4a398bf0b3e91d9c728b5c0ad9cafd038fbf32c31a8a2805645199893fbd5e' \
+            "$wheel" | sha256sum --check | tee evidence/wheel/SHA256.check.txt
+          sha256sum "$wheel" | tee evidence/wheel/SHA256.actual.txt
+          unzip -q "$wheel" -d evidence/extracted
+          find evidence/extracted -maxdepth 8 -type f -printf '%P\t%s bytes\n' | sort > evidence/package-tree.txt
+          lib=$(find "$PWD/evidence/extracted" -type f -name 'libnvvm.so*' | sort | head -n1)
+          test -n "$lib"
+          printf 'LIB_PATH=%s\n' "$lib" >> "$GITHUB_ENV"
+          {
+            uname -a
+            python3 --version
+            python3 -m pip --version
+            file "$wheel" "$lib"
+            sha256sum "$wheel" "$lib"
+            readelf -n "$lib" || true
+            ldd "$lib" || true
+            git rev-parse HEAD
+          } > evidence/runtime-and-artifact.txt 2>&1
+
+      - name: Execute fresh-process sequential and concurrent controls
+        shell: bash
+        run: |
+          set -u
+          : > evidence/process-status.ndjson
+          for repeat in 1 2 3; do
+            set +e
+            timeout --signal=KILL 420s \
+              python3 research/libnvvm-thread-state-isolation/libnvvm_thread_isolation_probe.py \
+                --lib "$LIB_PATH" \
+                --rounds 6 \
+                --workers 8 \
+                --output "evidence/results-${repeat}.json" \
+              > "evidence/console-${repeat}.txt" 2>&1
+            status=$?
+            set -e
+            printf '{"repeat":%s,"exit_code":%s}\n' "$repeat" "$status" \
+              | tee -a evidence/process-status.ndjson
+          done
+
+      - name: Produce mechanical decision summary
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          statuses = []
+          status_path = Path('evidence/process-status.ndjson')
+          if status_path.exists():
+              statuses = [json.loads(line) for line in status_path.read_text().splitlines() if line.strip()]
+
+          results = []
+          for path in sorted(Path('evidence').glob('results-*.json')):
+              try:
+                  results.append({'path': str(path), 'document': json.loads(path.read_text())})
+              except Exception as exc:
+                  results.append({'path': str(path), 'parse_error': f'{type(exc).__name__}: {exc}'})
+
+          decisions = [
+              item['document']['decision']
+              for item in results
+              if 'document' in item and 'decision' in item['document']
+          ]
+          process_failures = [s for s in statuses if s.get('exit_code') != 0]
+          candidate_decisions = [
+              d for d in decisions
+              if d.get('status') not in {'NO_CROSS_PROGRAM_CONTAMINATION_OBSERVED'}
+          ]
+          if process_failures:
+              status = 'CANDIDATE_PROCESS_FAILURE_OR_TIMEOUT'
+          elif not decisions:
+              status = 'INFRA_OR_HARNESS_FAILURE_NO_RESULTS'
+          elif candidate_decisions:
+              status = 'CANDIDATE_REQUIRES_TECHNICAL_REVIEW'
+          else:
+              status = 'NO_CROSS_PROGRAM_CONTAMINATION_OBSERVED_IN_EXECUTED_CONTROLS'
+
+          summary = {
+              'schema': 1,
+              'product': 'NVIDIA CUDA libNVVM 13.5.79',
+              'status': status,
+              'fresh_process_attempts': len(statuses),
+              'process_failures': process_failures,
+              'result_documents': len(decisions),
+              'decisions': decisions,
+              'report_gate_passed': False,
+              'note': (
+                  'A technical anomaly is not a bounty finding without independent proof of '
+                  'released-product reachability, realistic separate authority, security impact, '
+                  'scope, and non-duplicate status.'
+              ),
+          }
+          Path('evidence/decision.json').write_text(json.dumps(summary, indent=2, sort_keys=True) + '\n')
+          print(json.dumps(summary, sort_keys=True))
+          PY
+
+      - name: Retain exact evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-13.5.79-thread-state-isolation-evidence
+          path: |
+            evidence/
+            research/libnvvm-thread-state-isolation/libnvvm_thread_isolation_probe.py
+            .github/workflows/libnvvm-thread-state-isolation.yml
+          retention-days: 30
+          if-no-files-found: error
