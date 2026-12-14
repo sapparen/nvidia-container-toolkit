@@ -1,56 +1,70 @@
-# Copyright 2025 NVIDIA CORPORATION
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
-
-name: CI Pipeline
+name: Exact NVIDIA Container Toolkit source acquisition
 
 on:
   push:
     branches:
-      - "pull-request/[0-9]+"
-      - main
-      - release-*
+      - research/container-toolkit-b034549-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  code-scanning:
-    uses: ./.github/workflows/code_scanning.yaml
-
-  variables:
-    runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.version.outputs.version }}
+  acquire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
-      - name: Generate Commit Short SHA
-        id: version
-        run: echo "version=$(echo $GITHUB_SHA | cut -c1-8)" >> "$GITHUB_OUTPUT"
+      - name: Checkout exact upstream commit without executing repository code
+        uses: actions/checkout@v4
+        with:
+          repository: NVIDIA/nvidia-container-toolkit
+          ref: b03454968902153b8f0a23d8066f1eaf29b65eb8
+          path: upstream
+          fetch-depth: 1
+          persist-credentials: false
 
-  golang:
-    secrets: inherit
-    uses: ./.github/workflows/golang.yaml
+      - name: Verify identity and build source evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXPECTED='b03454968902153b8f0a23d8066f1eaf29b65eb8'
+          ROOT="$RUNNER_TEMP/nvidia-container-toolkit-b034549-source"
+          mkdir -p "$ROOT/metadata"
 
-  third-party-notices:
-    uses: ./.github/workflows/third-party-notices-check.yaml
+          actual="$(git -C upstream rev-parse HEAD)"
+          test "$actual" = "$EXPECTED"
+          test -z "$(git -C upstream status --porcelain=v1)"
 
-  image:
-    uses: ./.github/workflows/image.yaml
-    needs: [variables, golang, code-scanning]
-    secrets: inherit
-    with:
-      version: ${{ needs.variables.outputs.version }}
+          git -C upstream show --no-patch --format=fuller HEAD > "$ROOT/metadata/commit.txt"
+          git -C upstream ls-tree -r --full-tree HEAD > "$ROOT/metadata/tree.txt"
+          git -C upstream ls-files -z \
+            | (cd upstream && xargs -0 sha256sum) \
+            > "$ROOT/metadata/tracked-files.sha256"
+          git -C upstream archive \
+            --format=tar.gz \
+            --prefix="nvidia-container-toolkit-${EXPECTED}/" \
+            --output="$ROOT/nvidia-container-toolkit-${EXPECTED}.tar.gz" \
+            HEAD
 
-  e2e-test:
-    needs: [image, variables]
-    secrets: inherit
-    uses: ./.github/workflows/e2e.yaml
-    with:
-      version: ${{ needs.variables.outputs.version }}
+          sha256sum "$ROOT/nvidia-container-toolkit-${EXPECTED}.tar.gz" \
+            > "$ROOT/metadata/source-archive.sha256"
+          printf 'repository=%s\ncommit=%s\nrunner=%s\npurpose=%s\n' \
+            'NVIDIA/nvidia-container-toolkit' \
+            "$actual" \
+            'GitHub-hosted ubuntu-24.04 in researcher-owned fork branch' \
+            'Exact public source acquisition only; no upstream code executed' \
+            > "$ROOT/metadata/identity.txt"
+          (cd "$ROOT" && find . -type f ! -name MANIFEST.sha256 -print0 \
+            | LC_ALL=C sort -z | xargs -0 sha256sum > MANIFEST.sha256)
+
+          cat "$ROOT/metadata/identity.txt"
+          cat "$ROOT/metadata/source-archive.sha256"
+          wc -l "$ROOT/metadata/tree.txt" "$ROOT/metadata/tracked-files.sha256"
+
+      - name: Upload exact source and metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvidia-container-toolkit-b034549-source
+          path: ${{ runner.temp }}/nvidia-container-toolkit-b034549-source
+          if-no-files-found: error
+          retention-days: 14
