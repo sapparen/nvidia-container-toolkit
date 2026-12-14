@@ -1,0 +1,229 @@
+name: NCT CDI cross-vendor validation
+
+on:
+  push:
+    branches:
+      - research/nct-cdi-cross-vendor-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Execute official v1.20.2 runtime in an isolated synthetic bundle
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          WORK="${RUNNER_TEMP}/nct-cdi-cross-vendor"
+          RELEASE_URL="https://github.com/NVIDIA/nvidia-container-toolkit/releases/download/v1.20.2/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz"
+          RELEASE_SHA256="8faf7f3abbd13606d7a8519cec00f49fba407e136328850453ac1f0f94a0652f"
+
+          rm -rf "$WORK"
+          mkdir -p "$WORK"/{release,rootfs,cdi,out,bundle-positive/rootfs,bundle-negative/rootfs}
+          cd "$WORK"
+
+          curl -fL --retry 3 --retry-delay 2 -o release.tar.gz "$RELEASE_URL"
+          printf '%s  %s\n' "$RELEASE_SHA256" release.tar.gz | sha256sum -c -
+          tar -xzf release.tar.gz -C release
+
+          mapfile -t DEBS < <(find release -type f -name '*_amd64.deb' | sort)
+          if [[ ${#DEBS[@]} -eq 0 ]]; then
+            echo 'No amd64 Debian packages found in the official release archive' >&2
+            find release -maxdepth 4 -type f -print >&2
+            exit 1
+          fi
+          for deb in "${DEBS[@]}"; do
+            dpkg-deb -x "$deb" rootfs
+          done
+
+          RUNTIME="$WORK/rootfs/usr/bin/nvidia-container-runtime"
+          if [[ ! -x "$RUNTIME" ]]; then
+            echo 'nvidia-container-runtime not found after extracting official packages' >&2
+            find rootfs -maxdepth 5 -type f -o -type l >&2
+            exit 1
+          fi
+
+          echo '=== RELEASE IDENTITY ==='
+          echo "RELEASE_SHA256=$RELEASE_SHA256"
+          "$RUNTIME" --version || true
+
+          printf 'synthetic-separate-authority-proof\n' > "$WORK/authority-secret"
+          chmod 0600 "$WORK/authority-secret"
+
+          cat > "$WORK/cdi/cross-vendor.yaml" <<EOF
+          cdiVersion: "0.6.0"
+          kind: example.com/authority
+          devices:
+            - name: secret
+              containerEdits:
+                env:
+                  - CROSS_VENDOR_CDI_PROOF=1
+                mounts:
+                  - hostPath: "$WORK/authority-secret"
+                    containerPath: /proof/authority-secret
+                    options:
+                      - bind
+                      - ro
+          EOF
+
+          cat > "$WORK/fake-runc" <<'EOF'
+          #!/usr/bin/env bash
+          set -Eeuo pipefail
+          for arg in "$@"; do
+            if [[ "$arg" == "--version" ]]; then
+              echo 'runc version 1.1.0-synthetic-capture'
+              exit 0
+            fi
+          done
+          bundle=''
+          args=("$@")
+          for ((i=0; i<${#args[@]}; i++)); do
+            case "${args[$i]}" in
+              --bundle|-b)
+                if (( i + 1 < ${#args[@]} )); then
+                  bundle="${args[$((i+1))]}"
+                fi
+                ;;
+              --bundle=*) bundle="${args[$i]#--bundle=}" ;;
+              -b=*) bundle="${args[$i]#-b=}" ;;
+            esac
+          done
+          if [[ -z "$bundle" ]]; then
+            bundle="$PWD"
+          fi
+          test -n "${FAKE_RUNC_CAPTURE:-}"
+          cp "$bundle/config.json" "$FAKE_RUNC_CAPTURE"
+          printf 'FAKE_RUNC_CAPTURED=%s\n' "$FAKE_RUNC_CAPTURE"
+          printf 'FAKE_RUNC_ARGS='
+          printf '%q ' "$@"
+          printf '\n'
+          EOF
+          chmod 0755 "$WORK/fake-runc"
+
+          cat > "$WORK/config.toml" <<EOF
+          disable-require = true
+          accept-nvidia-visible-devices-envvar-when-unprivileged = true
+
+          [nvidia-container-runtime]
+          debug = "/dev/stderr"
+          log-level = "debug"
+          mode = "auto"
+          runtimes = ["$WORK/fake-runc"]
+
+          [nvidia-container-runtime.modes.cdi]
+          default-kind = "nvidia.com/gpu"
+          spec-dirs = ["$WORK/cdi"]
+          annotation-prefixes = ["cdi.k8s.io/"]
+          EOF
+
+          cat > "$WORK/bundle-positive/config.json" <<'EOF'
+          {
+            "ociVersion": "1.1.0",
+            "process": {
+              "terminal": false,
+              "user": {"uid": 65534, "gid": 65534},
+              "args": ["/bin/true"],
+              "env": [
+                "PATH=/usr/bin:/bin",
+                "NVIDIA_VISIBLE_DEVICES=example.com/authority=secret"
+              ],
+              "cwd": "/",
+              "capabilities": {
+                "bounding": [],
+                "effective": [],
+                "inheritable": [],
+                "permitted": [],
+                "ambient": []
+              },
+              "noNewPrivileges": true
+            },
+            "root": {"path": "rootfs", "readonly": true},
+            "hostname": "nct-cdi-positive",
+            "mounts": [],
+            "linux": {
+              "namespaces": [
+                {"type": "pid"},
+                {"type": "mount"},
+                {"type": "network"},
+                {"type": "ipc"},
+                {"type": "uts"},
+                {"type": "user"}
+              ],
+              "uidMappings": [{"containerID": 0, "hostID": 100000, "size": 65536}],
+              "gidMappings": [{"containerID": 0, "hostID": 100000, "size": 65536}]
+            }
+          }
+          EOF
+
+          cp "$WORK/bundle-positive/config.json" "$WORK/bundle-negative/config.json"
+          python3 - <<'PY'
+          import json
+          import os
+          p = os.path.join(os.environ['RUNNER_TEMP'], 'nct-cdi-cross-vendor', 'bundle-negative', 'config.json')
+          with open(p, encoding='utf-8') as f:
+              spec = json.load(f)
+          spec['process']['env'] = [
+              'PATH=/usr/bin:/bin',
+              'NVIDIA_VISIBLE_DEVICES=nvidia.com/gpu=secret',
+          ]
+          spec['hostname'] = 'nct-cdi-negative'
+          with open(p, 'w', encoding='utf-8') as f:
+              json.dump(spec, f)
+          PY
+
+          export NVIDIA_CTK_CONFIG_FILE_PATH="$WORK/config.toml"
+
+          echo '=== POSITIVE CONTROL: CROSS-VENDOR QUALIFIED NAME ==='
+          export FAKE_RUNC_CAPTURE="$WORK/out/positive-final-config.json"
+          "$RUNTIME" create --bundle "$WORK/bundle-positive" proof-positive
+
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          work = os.path.join(os.environ['RUNNER_TEMP'], 'nct-cdi-cross-vendor')
+          with open(os.path.join(work, 'out', 'positive-final-config.json'), encoding='utf-8') as f:
+              spec = json.load(f)
+          env = spec.get('process', {}).get('env', [])
+          mounts = spec.get('mounts', [])
+          proof_env = 'CROSS_VENDOR_CDI_PROOF=1' in env
+          proof_mount = any(
+              m.get('source') == os.path.join(work, 'authority-secret')
+              and m.get('destination') == '/proof/authority-secret'
+              and 'ro' in m.get('options', [])
+              for m in mounts
+          )
+          print('REQUEST=example.com/authority=secret')
+          print('PROCESS_UID=' + str(spec['process']['user']['uid']))
+          print('NO_NEW_PRIVILEGES=' + str(spec['process'].get('noNewPrivileges')))
+          print('PROOF_ENV=' + str(proof_env))
+          print('PROOF_MOUNT=' + str(proof_mount))
+          print('INJECTED_MOUNTS=' + json.dumps(mounts, sort_keys=True))
+          if not (proof_env and proof_mount):
+              sys.exit('positive validation failed')
+          PY
+
+          echo '=== NEGATIVE CONTROL: NON-MATCHING NVIDIA KIND ==='
+          export FAKE_RUNC_CAPTURE="$WORK/out/negative-final-config.json"
+          rm -f "$FAKE_RUNC_CAPTURE"
+          set +e
+          "$RUNTIME" create --bundle "$WORK/bundle-negative" proof-negative >"$WORK/out/negative.stdout" 2>"$WORK/out/negative.stderr"
+          NEGATIVE_RC=$?
+          set -e
+          echo "NEGATIVE_RC=$NEGATIVE_RC"
+          sed -n '1,120p' "$WORK/out/negative.stdout"
+          sed -n '1,160p' "$WORK/out/negative.stderr"
+          if [[ $NEGATIVE_RC -eq 0 ]]; then
+            echo 'Negative control unexpectedly succeeded' >&2
+            exit 1
+          fi
+          if [[ -e "$FAKE_RUNC_CAPTURE" ]]; then
+            echo 'Negative control reached the low-level runtime unexpectedly' >&2
+            exit 1
+          fi
+
+          echo 'VALIDATION_RESULT=PASS'
