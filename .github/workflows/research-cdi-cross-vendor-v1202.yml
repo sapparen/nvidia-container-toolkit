@@ -1,0 +1,169 @@
+name: Research CDI cross-vendor validation
+
+on:
+  push:
+    branches:
+      - research/cdi-cross-vendor-v1202-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out isolated research branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up repository Go version
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Verify v1.20.2 parent and toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$(git rev-list -n 1 v1.20.2)"
+          go version
+          git rev-parse HEAD
+          git rev-parse HEAD^
+
+      - name: Add isolated validation test
+        shell: bash
+        run: |
+          cat > internal/modifier/cdi_cross_vendor_research_test.go <<'GOEOF'
+          package modifier
+
+          import (
+              "fmt"
+              "os"
+              "path/filepath"
+              "testing"
+
+              "github.com/opencontainers/runtime-spec/specs-go"
+              "github.com/stretchr/testify/require"
+
+              "github.com/NVIDIA/nvidia-container-toolkit/internal/config/image"
+              cdimodifier "github.com/NVIDIA/nvidia-container-toolkit/internal/modifier/cdi"
+          )
+
+          func TestResearchCrossVendorCDIInjection(t *testing.T) {
+              const (
+                  qualifiedDevice = "example.com/class=device"
+                  injectedEnv     = "CROSS_VENDOR_CDI_INJECTED=1"
+                  containerPath   = "/proof/cross-vendor-marker"
+              )
+
+              specDir := t.TempDir()
+              hostMarker := filepath.Join(specDir, "host-marker")
+              require.NoError(t, os.WriteFile(hostMarker, []byte("cross-vendor-cdi-research-marker\n"), 0o600))
+
+              rawCDISpec := fmt.Sprintf(`{
+                "cdiVersion": "0.8.0",
+                "kind": "example.com/class",
+                "devices": [
+                  {
+                    "name": "device",
+                    "containerEdits": {
+                      "env": ["%s"],
+                      "mounts": [
+                        {
+                          "hostPath": %q,
+                          "containerPath": "%s",
+                          "options": ["ro", "bind"]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }`, injectedEnv, hostMarker, containerPath)
+              require.NoError(t, os.WriteFile(filepath.Join(specDir, "cross-vendor.json"), []byte(rawCDISpec), 0o600))
+
+              unprivilegedSpec := func() *specs.Spec {
+                  return &specs.Spec{
+                      Version: specs.Version,
+                      Process: &specs.Process{
+                          User: specs.User{UID: 65534, GID: 65534},
+                          Env: []string{
+                              "PATH=/usr/bin:/bin",
+                              "NVIDIA_VISIBLE_DEVICES=" + qualifiedDevice,
+                          },
+                      },
+                  }
+              }
+
+              positive := unprivilegedSpec()
+              positiveImage, err := image.NewCUDAImageFromSpec(
+                  positive,
+                  image.WithAcceptEnvvarUnprivileged(true),
+              )
+              require.NoError(t, err)
+              require.False(t, positiveImage.IsPrivileged(), "fixture must remain unprivileged")
+
+              requestor := cdiDeviceRequestor{
+                  defaultKind: "nvidia.com/gpu",
+                  image:       &positiveImage,
+              }
+              requested := requestor.DeviceRequests()
+              require.Equal(t, []string{qualifiedDevice}, requested,
+                  "a fully-qualified non-NVIDIA CDI name must remain unchanged")
+
+              modifier, err := cdimodifier.New(
+                  cdimodifier.WithSpecDirs(specDir),
+                  cdimodifier.WithDevices(requested...),
+              )
+              require.NoError(t, err)
+              require.NotNil(t, modifier)
+              require.NoError(t, modifier.Modify(positive))
+              require.Contains(t, positive.Process.Env, injectedEnv)
+
+              var injectedMount *specs.Mount
+              for i := range positive.Mounts {
+                  mount := &positive.Mounts[i]
+                  if mount.Source == hostMarker && mount.Destination == containerPath {
+                      injectedMount = mount
+                      break
+                  }
+              }
+              require.NotNil(t, injectedMount,
+                  "the arbitrary vendor CDI entry must inject its host mount into the OCI spec")
+
+              t.Logf("positive requested=%v", requested)
+              t.Logf("positive env=%v", positive.Process.Env)
+              t.Logf("positive mount source=%q destination=%q options=%v",
+                  injectedMount.Source, injectedMount.Destination, injectedMount.Options)
+
+              disabled := unprivilegedSpec()
+              disabledImage, err := image.NewCUDAImageFromSpec(
+                  disabled,
+                  image.WithAcceptEnvvarUnprivileged(false),
+              )
+              require.NoError(t, err)
+              require.False(t, disabledImage.IsPrivileged())
+
+              disabledRequestor := cdiDeviceRequestor{
+                  defaultKind: "nvidia.com/gpu",
+                  image:       &disabledImage,
+              }
+              disabledRequested := disabledRequestor.DeviceRequests()
+              require.Empty(t, disabledRequested,
+                  "disabling unprivileged env requests must block the cross-vendor request")
+              require.NotContains(t, disabled.Process.Env, injectedEnv)
+              require.Empty(t, disabled.Mounts)
+              t.Logf("negative accept-envvar=false requested=%v mounts=%v", disabledRequested, disabled.Mounts)
+          }
+          GOEOF
+          gofmt -w internal/modifier/cdi_cross_vendor_research_test.go
+          sha256sum internal/modifier/cdi_cross_vendor_research_test.go
+          sed -n '1,260p' internal/modifier/cdi_cross_vendor_research_test.go
+
+      - name: Run focused validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          go test -v -count=1 ./internal/modifier -run '^TestResearchCrossVendorCDIInjection$'
