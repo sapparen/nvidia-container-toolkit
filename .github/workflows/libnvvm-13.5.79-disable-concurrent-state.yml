@@ -1,0 +1,159 @@
+name: libnvvm-13.5.79-disable-concurrent-state
+
+on:
+  push:
+    branches:
+      - research/libnvvm-13.5.79-export-survey-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exact-artifact-state:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Verify state transitions in isolated processes
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/libnvvm-disable-concurrent-state"
+          OUT="$ROOT/out"
+          URL="https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64/libnvvm-13-5_13.5.79-1_amd64.deb"
+          EXPECTED_DEB_SHA="908895f2ca10314633a607099077e9bdc43dd50a6eff351f642b756f6f31c638"
+          EXPECTED_LIB_SHA="2ed123395ddb65aa20403f84dce922d5a0951bbe40d5b57fd42a9cb842665bde"
+          mkdir -p "$OUT" "$ROOT/extracted"
+          curl --proto '=https' --tlsv1.2 -fsSL "$URL" -o "$ROOT/libnvvm.deb"
+          printf '%s  %s\n' "$EXPECTED_DEB_SHA" "$ROOT/libnvvm.deb" | sha256sum -c -
+          dpkg-deb -x "$ROOT/libnvvm.deb" "$ROOT/extracted"
+          LIB="$(find "$ROOT/extracted" -type f -name 'libnvvm.so.4.0.0' -print -quit)"
+          [[ -n "$LIB" ]]
+          printf '%s  %s\n' "$EXPECTED_LIB_SHA" "$LIB" | sha256sum -c -
+
+          cat > "$ROOT/probe.c" <<'C'
+          #define _GNU_SOURCE
+          #include <dlfcn.h>
+          #include <inttypes.h>
+          #include <stdint.h>
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <string.h>
+
+          typedef int (*disable_fn)(void);
+
+          int main(int argc, char **argv) {
+              if (argc != 3) {
+                  fprintf(stderr, "usage: %s LIB MODE\n", argv[0]);
+                  return 64;
+              }
+              void *h = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+              if (!h) {
+                  fprintf(stderr, "dlopen: %s\n", dlerror());
+                  return 65;
+              }
+              dlerror();
+              void *raw = dlsym(h, "nvvmDisableConcurrentAPI");
+              const char *err = dlerror();
+              if (err || !raw) {
+                  fprintf(stderr, "dlsym: %s\n", err ? err : "null");
+                  return 66;
+              }
+              Dl_info info;
+              if (!dladdr(raw, &info) || !info.dli_fbase) {
+                  fprintf(stderr, "dladdr failed\n");
+                  return 67;
+              }
+              uintptr_t base = (uintptr_t)info.dli_fbase;
+              volatile uint32_t *state = (volatile uint32_t *)(base + UINT64_C(0x445d008));
+              uint32_t before = *state;
+              int rc1 = -777;
+              int rc2 = -777;
+              if (strcmp(argv[2], "call-once") == 0) {
+                  rc1 = ((disable_fn)raw)();
+              } else if (strcmp(argv[2], "call-twice") == 0) {
+                  rc1 = ((disable_fn)raw)();
+                  rc2 = ((disable_fn)raw)();
+              } else if (strcmp(argv[2], "observe") != 0) {
+                  fprintf(stderr, "unknown mode\n");
+                  return 68;
+              }
+              uint32_t after = *state;
+              printf("base=0x%" PRIxPTR " state_addr=0x%" PRIxPTR " before=%" PRIu32 " rc1=%d rc2=%d after=%" PRIu32 "\n",
+                     base, (uintptr_t)state, before, rc1, rc2, after);
+              dlclose(h);
+              return 0;
+          }
+          C
+
+          cc -std=c11 -O2 -Wall -Wextra -Werror "$ROOT/probe.c" -ldl -o "$ROOT/probe"
+          sha256sum "$ROOT/probe" > "$OUT/probe.sha256"
+
+          {
+            echo 'CASE baseline_observe'
+            env -u LIBNVVM_DISABLE_CONCURRENT_API "$ROOT/probe" "$LIB" observe
+            echo 'CASE baseline_call_once'
+            env -u LIBNVVM_DISABLE_CONCURRENT_API "$ROOT/probe" "$LIB" call-once
+            echo 'CASE baseline_call_twice'
+            env -u LIBNVVM_DISABLE_CONCURRENT_API "$ROOT/probe" "$LIB" call-twice
+            echo 'CASE env_one_observe'
+            env LIBNVVM_DISABLE_CONCURRENT_API=1 "$ROOT/probe" "$LIB" observe
+            echo 'CASE env_empty_observe'
+            env LIBNVVM_DISABLE_CONCURRENT_API= "$ROOT/probe" "$LIB" observe
+            echo 'CASE env_one_call_once'
+            env LIBNVVM_DISABLE_CONCURRENT_API=1 "$ROOT/probe" "$LIB" call-once
+          } | tee "$OUT/state-transitions.txt"
+
+          OUT="$OUT" python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          out = Path(os.environ['OUT'])
+          text = (out / 'state-transitions.txt').read_text()
+          cases = {}
+          current = None
+          for line in text.splitlines():
+              if line.startswith('CASE '):
+                  current = line.split(' ', 1)[1]
+                  continue
+              if current and line.startswith('base='):
+                  m = re.search(r'before=(\d+) rc1=(-?\d+) rc2=(-?\d+) after=(\d+)', line)
+                  if not m:
+                      raise SystemExit(f'unparsed line: {line}')
+                  cases[current] = {
+                      'before': int(m.group(1)), 'rc1': int(m.group(2)),
+                      'rc2': int(m.group(3)), 'after': int(m.group(4)),
+                  }
+          expected = {
+              'baseline_observe': {'before': 1, 'after': 1},
+              'baseline_call_once': {'before': 1, 'rc1': 0, 'after': 0},
+              'baseline_call_twice': {'before': 1, 'rc1': 0, 'rc2': 0, 'after': 0},
+              'env_one_observe': {'before': 0, 'after': 0},
+              'env_empty_observe': {'before': 0, 'after': 0},
+              'env_one_call_once': {'before': 0, 'rc1': 0, 'after': 0},
+          }
+          failures = []
+          for name, wants in expected.items():
+              got = cases.get(name)
+              if got is None:
+                  failures.append(f'missing {name}')
+                  continue
+              for key, value in wants.items():
+                  if got.get(key) != value:
+                      failures.append(f'{name}.{key}: {got.get(key)} != {value}')
+          report = {'cases': cases, 'expected': expected, 'failures': failures, 'status': 'PASS' if not failures else 'FAIL'}
+          (out / 'state-validation.json').write_text(json.dumps(report, indent=2, sort_keys=True) + '\n')
+          print(json.dumps(report, indent=2, sort_keys=True))
+          if failures:
+              raise SystemExit(1)
+          PY
+
+          cat "$OUT/state-validation.json" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload state evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-13.5.79-disable-concurrent-state
+          path: ${{ runner.temp }}/libnvvm-disable-concurrent-state/out
+          if-no-files-found: error
+          retention-days: 14
