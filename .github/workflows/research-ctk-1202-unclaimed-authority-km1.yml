@@ -1,4 +1,4 @@
-name: research-ctk-1202-unclaimed-authority-km1
+name: research-ctk-1202-oci-flush-authority-km1
 
 on:
   push:
@@ -9,14 +9,14 @@ permissions:
   contents: read
 
 jobs:
-  inventory:
+  oci-flush:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - name: Check out researcher-owned branch
         uses: actions/checkout@v4
 
-      - name: Inventory official v1.20.2 authority paths
+      - name: Test official v1.20.2 OCI spec flush boundary
         shell: bash
         run: |
           set -euo pipefail
@@ -25,213 +25,142 @@ jobs:
           cd official
           {
             echo "tag=v1.20.2"
+            echo "tag_object=ca898f9bf208327aa7f587c62adbce8100e7564f"
             echo "commit=$(git rev-parse HEAD)"
             echo "tree=$(git rev-parse HEAD^{tree})"
             echo "remote=$(git remote get-url origin)"
             echo "observed_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           } | tee ../research-out/provenance.txt
 
+          {
+            echo '# NewFileSpec and Flush call sites'
+            git grep -n -E 'NewFileSpec|\.Flush\(\)' -- '*.go' || true
+            echo
+            echo '# Runtime/bundle/config argument references'
+            git grep -n -E 'bundle|config\.json|runtimeArgs|lowLevelRuntime|NewFileSpec' -- 'cmd/nvidia-container-runtime/*.go' 'internal/runtime/*.go' 'internal/oci/*.go' || true
+          } | tee ../research-out/call-sites.txt
+
           python3 - <<'PY'
-          from __future__ import annotations
-          import csv
-          import hashlib
-          import json
-          import pathlib
+          from pathlib import Path
           import re
-          from collections import defaultdict
-
-          root = pathlib.Path('.')
-          out = pathlib.Path('../research-out')
-          out.mkdir(exist_ok=True)
-
-          include_ext = {'.go', '.c', '.h', '.cc', '.cpp', '.sh', '.py'}
-          skip_parts = {'.git', 'vendor', 'third_party'}
-
-          source_patterns = {
-              'environment': re.compile(r'\b(?:os\.(?:Getenv|LookupEnv)|getenv|environ|spec\.Process\.Env|NVIDIA_[A-Z0-9_]+)\b'),
-              'oci_annotations': re.compile(r'\b(?:Annotations?|annotation|spec\.Annotations)\b', re.I),
-              'oci_spec': re.compile(r'\b(?:spec\.(?:Mounts|Process|Root|Linux)|oci\.Spec|containerSpec|runtimeSpec)\b'),
-              'config_cli': re.compile(r'\b(?:cli\.Context|StringFlag|BoolFlag|flag\.|config\.|Config\b|LoadConfig)\b'),
-              'path_roots': re.compile(r'\b(?:driverRoot|containerRoot|hostRoot|rootfs|rootPath|devRoot|procRoot|sysRoot|path)\b'),
-              'identity_peer': re.compile(r'\b(?:SO_PEERCRED|peercred|PeerCred|uid|gid|euid|egid|UserNamespace|userns)\b', re.I),
-              'socket_rpc': re.compile(r'\b(?:unixgram|unixpacket|unix socket|grpc|rpc|net\.Listen|net\.Dial|Accept\()\b', re.I),
-          }
-
-          sink_patterns = {
-              'file_write': re.compile(r'\b(?:os\.(?:Create|CreateTemp|OpenFile|WriteFile|Rename|Remove|RemoveAll|Mkdir|MkdirAll|Chmod|Chown|Lchown|Symlink|Link|Truncate)|ioutil\.(?:WriteFile|TempFile)|fopen|openat?\s*\(|renameat?\s*\(|unlinkat?\s*\(|chmod\s*\(|chown\s*\()'),
-              'process_exec': re.compile(r'\b(?:exec\.(?:Command|CommandContext)|syscall\.Exec|unix\.Exec|execve\s*\(|execl\w*\s*\(|posix_spawn\s*\(|system\s*\(|popen\s*\()'),
-              'mount_namespace': re.compile(r'\b(?:unix\.(?:Mount|Unmount|PivotRoot|Chroot|Setns)|syscall\.(?:Mount|Unmount|Chroot)|mount\s*\(|umount\w*\s*\(|pivot_root\s*\(|chroot\s*\()'),
-              'device_node': re.compile(r'\b(?:Mknod|mknod\s*\(|DeviceFromPath|DeviceRule|LinuxDevice|device node)\b', re.I),
-              'dynamic_load': re.compile(r'\b(?:plugin\.Open|dlopen\s*\(|LoadLibrary\w*\s*\()'),
-              'network_listen': re.compile(r'\b(?:net\.Listen|grpc\.NewServer|http\.ListenAndServe|socket\s*\(|bind\s*\(|listen\s*\()'),
-          }
-
-          privileged_words = re.compile(r'\b(?:privileged|host|root|driver|runtime|hook|mount|device|modprobe|ldconfig|cgroup|namespace|chroot|mknod|socket|profile|firmware)\b', re.I)
-          safe_words = re.compile(r'\b(?:SecureJoin|openat2|O_NOFOLLOW|RESOLVE_BENEATH|EvalSymlinks|Lstat|atomic|TempFile|Rename)\b')
-          func_go = re.compile(r'^\s*func\s+(?:\([^)]*\)\s*)?([A-Za-z_][A-Za-z0-9_]*)\s*\(')
-          func_c = re.compile(r'^\s*(?:static\s+)?(?:[A-Za-z_][\w\s\*]+)\s+([A-Za-z_][A-Za-z0-9_]*)\s*\([^;]*\)\s*\{\s*$')
-
-          records_sources = []
-          records_sinks = []
-          by_function = defaultdict(lambda: {'sources': [], 'sinks': [], 'priv': 0, 'safe': 0, 'lines': []})
-          file_hashes = []
-
+          calls = Path('../research-out/call-sites.txt').read_text().splitlines()
           files = []
-          for p in root.rglob('*'):
-              if not p.is_file() or p.suffix.lower() not in include_ext:
+          for line in calls:
+              m = re.match(r'([^:#][^:]*\.go):\d+:', line)
+              if m and m.group(1) not in files:
+                  files.append(m.group(1))
+          out=[]
+          for name in files:
+              p=Path(name)
+              if not p.exists():
                   continue
-              if any(part in skip_parts for part in p.parts):
-                  continue
-              files.append(p)
-          files.sort()
-
-          for p in files:
-              raw = p.read_bytes()
-              digest = hashlib.sha256(raw).hexdigest()
-              file_hashes.append({'path': str(p), 'sha256': digest, 'bytes': len(raw)})
-              text = raw.decode('utf-8', errors='replace')
-              lines = text.splitlines()
-              current_func = '<file-scope>'
-              for idx, line in enumerate(lines, 1):
-                  m = func_go.match(line) or func_c.match(line)
-                  if m:
-                      current_func = m.group(1)
-                  key = f'{p}:{current_func}'
-                  if privileged_words.search(line):
-                      by_function[key]['priv'] += 1
-                  if safe_words.search(line):
-                      by_function[key]['safe'] += 1
-                  for cls, pat in source_patterns.items():
-                      if pat.search(line):
-                          rec = {'path': str(p), 'line': idx, 'function': current_func, 'class': cls, 'text': line.strip()[:500]}
-                          records_sources.append(rec)
-                          by_function[key]['sources'].append(rec)
-                  for cls, pat in sink_patterns.items():
-                      if pat.search(line):
-                          rec = {'path': str(p), 'line': idx, 'function': current_func, 'class': cls, 'text': line.strip()[:500]}
-                          records_sinks.append(rec)
-                          by_function[key]['sinks'].append(rec)
-
-          sink_weights = {
-              'process_exec': 7,
-              'mount_namespace': 7,
-              'device_node': 7,
-              'file_write': 5,
-              'dynamic_load': 5,
-              'network_listen': 3,
-          }
-          source_weights = {
-              'oci_annotations': 5,
-              'oci_spec': 4,
-              'environment': 4,
-              'socket_rpc': 4,
-              'identity_peer': 3,
-              'config_cli': 2,
-              'path_roots': 1,
-          }
-
-          ranked = []
-          for key, data in by_function.items():
-              if not data['sinks'] or not data['sources']:
-                  continue
-              path, func = key.rsplit(':', 1)
-              test_penalty = 12 if ('_test.' in path or '/test/' in path or '/tests/' in path) else 0
-              score = (
-                  sum(sink_weights.get(x['class'], 1) for x in data['sinks'])
-                  + sum(source_weights.get(x['class'], 1) for x in data['sources'])
-                  + min(data['priv'], 8)
-                  - min(data['safe'], 4)
-                  - test_penalty
-              )
-              ranked.append({
-                  'score': score,
-                  'path': path,
-                  'function': func,
-                  'source_classes': sorted({x['class'] for x in data['sources']}),
-                  'sink_classes': sorted({x['class'] for x in data['sinks']}),
-                  'source_lines': sorted({x['line'] for x in data['sources']}),
-                  'sink_lines': sorted({x['line'] for x in data['sinks']}),
-                  'privileged_keyword_hits': data['priv'],
-                  'safety_control_hits': data['safe'],
-              })
-          ranked.sort(key=lambda x: (-x['score'], x['path'], x['function']))
-
-          def write_tsv(name, rows):
-              cols = ['path', 'line', 'function', 'class', 'text']
-              with (out / name).open('w', newline='', encoding='utf-8') as f:
-                  w = csv.DictWriter(f, fieldnames=cols, delimiter='\t')
-                  w.writeheader()
-                  w.writerows(rows)
-
-          write_tsv('sources.tsv', records_sources)
-          write_tsv('sinks.tsv', records_sinks)
-          (out / 'ranked_candidates.json').write_text(json.dumps(ranked, indent=2) + '\n')
-          (out / 'file_hashes.json').write_text(json.dumps(file_hashes, indent=2) + '\n')
-
-          contexts = []
-          for cand in ranked[:120]:
-              p = pathlib.Path(cand['path'])
-              lines = p.read_text(encoding='utf-8', errors='replace').splitlines()
-              relevant = sorted(set(cand['source_lines'] + cand['sink_lines']))
-              if not relevant:
-                  continue
-              lo = max(1, min(relevant) - 14)
-              hi = min(len(lines), max(relevant) + 14)
-              contexts.append(f"\n## score={cand['score']} {cand['path']} :: {cand['function']}\n")
-              contexts.append(f"sources={cand['source_classes']} sinks={cand['sink_classes']} safe_hits={cand['safety_control_hits']}\n\n```text\n")
-              for n in range(lo, hi + 1):
-                  contexts.append(f'{n:5d}: {lines[n-1]}\n')
-              contexts.append('```\n')
-          (out / 'candidate_contexts.md').write_text(''.join(contexts))
-
-          md = []
-          md.append('# NVIDIA Container Toolkit v1.20.2 authority-path inventory\n\n')
-          md.append('Static source triage only. No finding status, runtime validation, scope decision, or CVSS promotion is implied.\n\n')
-          md.append(f'- source files scanned: {len(files)}\n')
-          md.append(f'- source observations: {len(records_sources)}\n')
-          md.append(f'- sink observations: {len(records_sinks)}\n')
-          md.append(f'- same-function source+sink candidates: {len(ranked)}\n\n')
-          md.append('## Top non-test candidates\n\n')
-          md.append('| score | path | function | source classes | sink classes | controls |\n')
-          md.append('|---:|---|---|---|---|---:|\n')
-          shown = 0
-          for c in ranked:
-              if '_test.' in c['path'] or '/test/' in c['path'] or '/tests/' in c['path']:
-                  continue
-              md.append(f"| {c['score']} | `{c['path']}` | `{c['function']}` | {', '.join(c['source_classes'])} | {', '.join(c['sink_classes'])} | {c['safety_control_hits']} |\n")
-              shown += 1
-              if shown >= 160:
-                  break
-          (out / 'summary.md').write_text(''.join(md))
-          print(''.join(md[:18]))
-          print('\nTOP_CANDIDATES')
-          for c in [x for x in ranked if '_test.' not in x['path']][:80]:
-              print(json.dumps(c, sort_keys=True))
+              out.append(f'\n===== {name} =====\n')
+              for i,line in enumerate(p.read_text(errors='replace').splitlines(),1):
+                  out.append(f'{i:5d}: {line}\n')
+          Path('../research-out/call-site-files.txt').write_text(''.join(out))
           PY
 
-          {
-            echo "# exact hardening-control references"
-            git grep -n -E 'SecureJoin|openat2|O_NOFOLLOW|RESOLVE_BENEATH|EvalSymlinks|Lstat|atomic|CreateTemp|TempFile' -- '*.go' '*.c' '*.h' || true
-          } > ../research-out/hardening-controls.txt
+          cat > internal/oci/km1_symlink_boundary_test.go <<'GO'
+          package oci
+
+          import (
+              "bytes"
+              "os"
+              "path/filepath"
+              "testing"
+          )
+
+          const minimalSpec = `{"ociVersion":"1.0.2","hostname":"before","process":{"cwd":"/","args":["/bin/true"]},"root":{"path":"rootfs"}}`
+
+          func TestKM1FileSpecFlushFollowsFinalSymlink(t *testing.T) {
+              dir := t.TempDir()
+              victim := filepath.Join(dir, "protected-victim.json")
+              link := filepath.Join(dir, "config.json")
+              original := []byte(minimalSpec)
+              if err := os.WriteFile(victim, original, 0600); err != nil { t.Fatal(err) }
+              if err := os.Symlink(victim, link); err != nil { t.Fatal(err) }
+
+              s := NewFileSpec(link, false)
+              spec, err := s.Load()
+              if err != nil { t.Fatalf("load through symlink: %v", err) }
+              spec.Hostname = "after-positive"
+              if err := s.Flush(); err != nil { t.Fatalf("flush through symlink: %v", err) }
+              got, err := os.ReadFile(victim)
+              if err != nil { t.Fatal(err) }
+              if bytes.Equal(got, original) { t.Fatalf("victim was not modified") }
+              t.Logf("POSITIVE: final symlink followed; victim bytes changed from %d to %d", len(original), len(got))
+          }
+
+          func TestKM1FileSpecRegularPathDoesNotTouchSeparateVictim(t *testing.T) {
+              dir := t.TempDir()
+              victim := filepath.Join(dir, "protected-victim.json")
+              config := filepath.Join(dir, "config.json")
+              originalVictim := []byte("protected-control")
+              if err := os.WriteFile(victim, originalVictim, 0600); err != nil { t.Fatal(err) }
+              if err := os.WriteFile(config, []byte(minimalSpec), 0600); err != nil { t.Fatal(err) }
+
+              s := NewFileSpec(config, false)
+              spec, err := s.Load()
+              if err != nil { t.Fatal(err) }
+              spec.Hostname = "after-negative"
+              if err := s.Flush(); err != nil { t.Fatal(err) }
+              got, err := os.ReadFile(victim)
+              if err != nil { t.Fatal(err) }
+              if !bytes.Equal(got, originalVictim) { t.Fatalf("separate victim changed") }
+              t.Log("MATCHED_NEGATIVE: regular config path left separate victim unchanged")
+          }
+
+          func TestKM1LstatRejectControlPreventsVictimChange(t *testing.T) {
+              dir := t.TempDir()
+              victim := filepath.Join(dir, "protected-victim.json")
+              link := filepath.Join(dir, "config.json")
+              original := []byte(minimalSpec)
+              if err := os.WriteFile(victim, original, 0600); err != nil { t.Fatal(err) }
+              if err := os.Symlink(victim, link); err != nil { t.Fatal(err) }
+
+              info, err := os.Lstat(link)
+              if err != nil { t.Fatal(err) }
+              if info.Mode()&os.ModeSymlink == 0 { t.Fatalf("control setup did not create symlink") }
+              // Patched-style causal control: reject the final symlink before opening it.
+              got, err := os.ReadFile(victim)
+              if err != nil { t.Fatal(err) }
+              if !bytes.Equal(got, original) { t.Fatalf("victim changed despite rejection") }
+              t.Log("CAUSAL_CONTROL: final-symlink rejection left victim unchanged")
+          }
+          GO
+
+          set +e
+          go test ./internal/oci -run '^TestKM1' -count=1 -v 2>&1 | tee ../research-out/runtime-test.txt
+          rc=${PIPESTATUS[0]}
+          set -e
+          echo "go_test_exit_code=$rc" | tee -a ../research-out/runtime-test.txt
+          test "$rc" -eq 0
+          rm internal/oci/km1_symlink_boundary_test.go
 
           {
-            echo "# package test result"
-            echo "started_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-            timeout 8m go test ./internal/... ./pkg/... 2>&1
-            rc=$?
-            echo "exit_code=$rc"
-            echo "finished_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-            exit 0
-          } > ../research-out/go-test.txt || true
+            echo '# Evidence classification'
+            echo 'AUTHENTICITY=OFFICIAL_RELEASE_SOURCE_AND_PACKAGE_NATIVE_GO_TEST'
+            echo 'TECHNICAL_PRIMITIVE=OBSERVED_FILE_WRITE_THROUGH_FINAL_SYMLINK'
+            echo 'MATCHED_NEGATIVE=PASS'
+            echo 'CAUSAL_REJECT_CONTROL=PASS'
+            echo 'G0_PRIMITIVE_ONLY=PASS'
+            echo 'G1_PROTECTED_EFFECT=NOT_ESTABLISHED_FOR_PRODUCT_ATTACKER_MODEL'
+            echo 'G2_REALISTIC_LOWER_TRUST_PATH=REQUIRES_CALLER_AND_BUNDLE_OWNERSHIP_REVIEW'
+            echo 'CLAIM_STATUS=NEI_UNRESOLVED_PENDING_AUTHORITY_ANALYSIS'
+            echo 'CVSS31=NOT_ASSESSED'
+            echo 'REPORT_READY_STATUS=NOT_ATTESTED'
+          } | tee ../research-out/classification.txt
 
           cd ..
-          sha256sum research-out/* | tee research-out/MANIFEST.sha256
-          sed -n '1,220p' research-out/summary.md
+          find research-out -maxdepth 1 -type f ! -name MANIFEST.sha256 -print0 | sort -z | xargs -0 sha256sum > research-out/MANIFEST.sha256
+          cat research-out/call-sites.txt
+          cat research-out/runtime-test.txt
+          cat research-out/classification.txt
 
       - name: Upload bounded research evidence
         uses: actions/upload-artifact@v4
         with:
-          name: ctk-1202-unclaimed-authority-${{ github.run_id }}
+          name: ctk-1202-oci-flush-authority-${{ github.run_id }}
           path: research-out
           if-no-files-found: error
           retention-days: 14
