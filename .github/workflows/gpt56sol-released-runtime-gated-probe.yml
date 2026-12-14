@@ -20,7 +20,8 @@ jobs:
           OUT="$RUNNER_TEMP/released-runtime-evidence"
           ROOT="$RUNNER_TEMP/released-root"
           WORK="$RUNNER_TEMP/released-runtime-work"
-          mkdir -p "$OUT" "$ROOT" "$WORK/empty-cdi"
+          FAKEROOT="$WORK/fake-driver-root"
+          mkdir -p "$OUT" "$ROOT" "$WORK/empty-cdi" "$FAKEROOT"
           BASE='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64'
           curl --fail --location --retry 4 --retry-all-errors \
             "$BASE/nvidia-container-toolkit-base_1.20.2-1_amd64.deb" \
@@ -48,6 +49,107 @@ jobs:
           echo "OUT=$OUT" >> "$GITHUB_ENV"
           echo "ROOT=$ROOT" >> "$GITHUB_ENV"
           echo "WORK=$WORK" >> "$GITHUB_ENV"
+          echo "FAKEROOT=$FAKEROOT" >> "$GITHUB_ENV"
+
+      - name: Build zero-GPU NVML ABI and isolated driver root
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          LIBDIR="$FAKEROOT/usr/lib/x86_64-linux-gnu"
+          mkdir -p \
+            "$LIBDIR" \
+            "$FAKEROOT/etc" \
+            "$FAKEROOT/dev/infiniband" \
+            "$FAKEROOT/run/udev/data" \
+            "$FAKEROOT/lib" \
+            "$FAKEROOT/lib64" \
+            "$FAKEROOT/usr/lib"
+
+          cat > "$WORK/nvml-stub.c" <<'C'
+          #include <stddef.h>
+          #include <string.h>
+          typedef int nvmlReturn_t;
+          typedef void *nvmlDevice_t;
+          enum {
+            NVML_SUCCESS = 0,
+            NVML_ERROR_INVALID_ARGUMENT = 2,
+            NVML_ERROR_NOT_FOUND = 6
+          };
+          static nvmlReturn_t copy_string(char *dst, unsigned int len, const char *src) {
+            if (dst == NULL || len == 0) return NVML_ERROR_INVALID_ARGUMENT;
+            strncpy(dst, src, len - 1);
+            dst[len - 1] = '\0';
+            return NVML_SUCCESS;
+          }
+          nvmlReturn_t nvmlInit(void) { return NVML_SUCCESS; }
+          nvmlReturn_t nvmlInit_v2(void) { return NVML_SUCCESS; }
+          nvmlReturn_t nvmlInitWithFlags(unsigned int flags) { (void)flags; return NVML_SUCCESS; }
+          nvmlReturn_t nvmlShutdown(void) { return NVML_SUCCESS; }
+          const char *nvmlErrorString(nvmlReturn_t r) { (void)r; return "NVML_ZERO_GPU_STUB"; }
+          nvmlReturn_t nvmlSystemGetDriverVersion(char *v, unsigned int n) {
+            return copy_string(v, n, "999.0");
+          }
+          nvmlReturn_t nvmlSystemGetNVMLVersion(char *v, unsigned int n) {
+            return copy_string(v, n, "zero-gpu-stub-1");
+          }
+          nvmlReturn_t nvmlSystemGetCudaDriverVersion(int *v) {
+            if (v == NULL) return NVML_ERROR_INVALID_ARGUMENT;
+            *v = 13000;
+            return NVML_SUCCESS;
+          }
+          nvmlReturn_t nvmlSystemGetCudaDriverVersion_v2(int *v) {
+            return nvmlSystemGetCudaDriverVersion(v);
+          }
+          nvmlReturn_t nvmlDeviceGetCount(unsigned int *count) {
+            if (count == NULL) return NVML_ERROR_INVALID_ARGUMENT;
+            *count = 0;
+            return NVML_SUCCESS;
+          }
+          nvmlReturn_t nvmlDeviceGetCount_v2(unsigned int *count) {
+            return nvmlDeviceGetCount(count);
+          }
+          nvmlReturn_t nvmlDeviceGetHandleByIndex(unsigned int i, nvmlDevice_t *d) {
+            (void)i; (void)d; return NVML_ERROR_NOT_FOUND;
+          }
+          nvmlReturn_t nvmlDeviceGetHandleByIndex_v2(unsigned int i, nvmlDevice_t *d) {
+            return nvmlDeviceGetHandleByIndex(i, d);
+          }
+          nvmlReturn_t nvmlDeviceGetHandleByUUID(const char *uuid, nvmlDevice_t *d) {
+            (void)uuid; (void)d; return NVML_ERROR_NOT_FOUND;
+          }
+          C
+
+          gcc -shared -fPIC -O2 \
+            -Wl,-soname,libnvidia-ml.so.1 \
+            -o "$LIBDIR/libnvidia-ml.so.999.0" "$WORK/nvml-stub.c"
+          ln -s libnvidia-ml.so.999.0 "$LIBDIR/libnvidia-ml.so.1"
+          ln -s libnvidia-ml.so.1 "$LIBDIR/libnvidia-ml.so"
+          cp "$LIBDIR/libnvidia-ml.so.999.0" "$LIBDIR/libcuda.so.999.0"
+          ln -s libcuda.so.999.0 "$LIBDIR/libcuda.so.1"
+          ln -s libcuda.so.1 "$LIBDIR/libcuda.so"
+          printf '/usr/lib/x86_64-linux-gnu\n' > "$FAKEROOT/etc/ld.so.conf"
+          sudo /sbin/ldconfig -r "$FAKEROOT"
+
+          for path in \
+            "$FAKEROOT/dev/gdrdrv" \
+            "$FAKEROOT/dev/nvidia-fs0" \
+            "$FAKEROOT/dev/infiniband/rdma_cm" \
+            "$FAKEROOT/dev/infiniband/uverbs0" \
+            "$FAKEROOT/dev/nvidia-nvswitch0" \
+            "$FAKEROOT/dev/nvidia-nvswitchctl"; do
+            sudo mknod "$path" c 1 3
+            sudo chmod 0666 "$path"
+          done
+          printf '{}\n' > "$FAKEROOT/etc/cufile.json"
+          printf 'E:ID_FAKE=1\n' > "$FAKEROOT/run/udev/data/c1:3"
+          sudo chown -R "$(id -u):$(id -g)" "$FAKEROOT"
+
+          sha256sum "$LIBDIR/libnvidia-ml.so.999.0" "$LIBDIR/libcuda.so.999.0" \
+            > "$OUT/fake-driver-library-sha256.txt"
+          nm -D "$LIBDIR/libnvidia-ml.so.999.0" > "$OUT/nvml-stub-symbols.txt"
+          find "$FAKEROOT" -xdev -printf '%M %u:%g %t:%T %s %p -> %l\n' | sort \
+            > "$OUT/fake-driver-root.txt"
+          cp "$WORK/nvml-stub.c" "$OUT/"
 
       - name: Build isolated low-level-runtime capture harness
         shell: bash
@@ -84,7 +186,7 @@ jobs:
           supported-driver-capabilities = "compat32,compute,display,graphics,ngx,utility,video"
 
           [nvidia-container-cli]
-          root = "/"
+          root = "$FAKEROOT"
           load-kmods = false
           ldconfig = "@/sbin/ldconfig"
 
@@ -116,36 +218,6 @@ jobs:
           cp "$WORK/config-reject.toml" "$OUT/"
           cp "$WORK/capture-runc" "$OUT/"
 
-      - name: Create ephemeral fake device surface
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          sudo mkdir -p /dev/infiniband /run/udev/data
-          for path in \
-            /dev/gdrdrv \
-            /dev/nvidia-fs0 \
-            /dev/infiniband/rdma_cm \
-            /dev/infiniband/uverbs0 \
-            /dev/nvidia-nvswitch0 \
-            /dev/nvidia-nvswitchctl; do
-            if [[ -e "$path" ]]; then
-              echo "preexisting:$path" >> "$OUT/preexisting.txt"
-            else
-              sudo mknod "$path" c 1 3
-              echo "$path" >> "$WORK/created-device-paths.txt"
-            fi
-            sudo chmod 0666 "$path"
-          done
-          if [[ -e /etc/cufile.json ]]; then
-            sudo cp -a /etc/cufile.json "$WORK/cufile.json.backup"
-          else
-            echo /etc/cufile.json > "$WORK/created-regular-paths.txt"
-          fi
-          printf '{}\n' | sudo tee /etc/cufile.json >/dev/null
-          printf 'E:ID_FAKE=1\n' | sudo tee /run/udev/data/c1:3 >/dev/null
-          find /dev -maxdepth 2 \( -name 'gdrdrv' -o -name 'nvidia-fs0' -o -name 'rdma_cm' -o -name 'uverbs0' -o -name 'nvidia-nvswitch*' \) \
-            -printf '%M %u:%g %t:%T %p\n' | sort > "$OUT/fake-device-surface.txt"
-
       - name: Run released runtime with positive and causal controls
         shell: bash
         run: |
@@ -176,9 +248,10 @@ jobs:
               }' > "$bundle/config.json"
             cp "$bundle/config.json" "$OUT/$name.before.json"
             set +e
-            sudo -E env \
+            sudo env \
               NVIDIA_CTK_CONFIG_FILE_PATH="$config" \
               CAPTURE_PATH="$OUT/$name.after.json" \
+              LD_LIBRARY_PATH="$FAKEROOT/usr/lib/x86_64-linux-gnu" \
               "$ROOT/usr/bin/nvidia-container-runtime" \
               create --bundle "$bundle" "$name" \
               > "$OUT/$name.stdout.txt" 2> "$OUT/$name.stderr.txt"
@@ -199,17 +272,26 @@ jobs:
           run_case gdrcopy-void void NVIDIA_GDRCOPY=enabled "$WORK/config-accept.toml"
           run_case gdrcopy-policy-reject none NVIDIA_GDRCOPY=enabled "$WORK/config-reject.toml"
 
-          grep -q '"path": "/dev/gdrdrv"' "$OUT/gdrcopy-none.after.json"
-          grep -q '"path": "/dev/nvidia-fs0"' "$OUT/gds-none.after.json"
-          grep -q '"destination": "/run/udev"' "$OUT/gds-none.after.json"
-          grep -q '"destination": "/etc/cufile.json"' "$OUT/gds-none.after.json"
-          grep -q '"path": "/dev/infiniband/rdma_cm"' "$OUT/mofed-none.after.json"
-          grep -q '"path": "/dev/infiniband/uverbs0"' "$OUT/mofed-none.after.json"
-          grep -q '"path": "/dev/nvidia-nvswitch0"' "$OUT/nvswitch-none.after.json"
-          grep -q '"path": "/dev/nvidia-nvswitchctl"' "$OUT/nvswitch-none.after.json"
+          jq -e '(.linux.devices // [] | map(.path) | index("/dev/gdrdrv")) != null' \
+            "$OUT/gdrcopy-none.after.json"
+          jq -e '(.linux.devices // [] | map(.path) | index("/dev/nvidia-fs0")) != null' \
+            "$OUT/gds-none.after.json"
+          jq -e '(.mounts // [] | map(.destination) | index("/run/udev")) != null' \
+            "$OUT/gds-none.after.json"
+          jq -e '(.mounts // [] | map(.destination) | index("/etc/cufile.json")) != null' \
+            "$OUT/gds-none.after.json"
+          jq -e '(.linux.devices // [] | map(.path) | index("/dev/infiniband/rdma_cm")) != null' \
+            "$OUT/mofed-none.after.json"
+          jq -e '(.linux.devices // [] | map(.path) | index("/dev/infiniband/uverbs0")) != null' \
+            "$OUT/mofed-none.after.json"
+          jq -e '(.linux.devices // [] | map(.path) | index("/dev/nvidia-nvswitch0")) != null' \
+            "$OUT/nvswitch-none.after.json"
+          jq -e '(.linux.devices // [] | map(.path) | index("/dev/nvidia-nvswitchctl")) != null' \
+            "$OUT/nvswitch-none.after.json"
 
           for negative in feature-absent-none gdrcopy-void gdrcopy-policy-reject; do
-            if grep -q '"path": "/dev/gdrdrv"' "$OUT/$negative.after.json"; then
+            if jq -e '(.linux.devices // [] | map(.path) | index("/dev/gdrdrv")) != null' \
+              "$OUT/$negative.after.json" >/dev/null; then
               echo "unexpected device injection in $negative" >&2
               exit 1
             fi
@@ -218,8 +300,6 @@ jobs:
           jq -n \
             --arg version "1.20.2" \
             --arg commit "adbd28c39b60f8eb7e03115b5ac61e58703f0ce7" \
-            --argjson positive true \
-            --argjson negative true \
             '{
               product_version:$version,
               source_commit:$commit,
@@ -227,11 +307,17 @@ jobs:
               workload_process_uid:1000,
               visible_devices:"none",
               positive_modes:["gdrcopy","gds","mofed","nvswitch"],
-              positive_controls_passed:$positive,
-              causal_controls_passed:$negative,
+              positive_controls_passed:true,
+              causal_controls_passed:true,
+              isolation:{
+                driver_root:"ephemeral temp root",
+                nvml_stub_gpu_count:0,
+                real_hardware_opened:false,
+                low_level_runtime_executed:false
+              },
               limits:[
-                "Ephemeral fake character devices were used; no real NVIDIA, RDMA, GDS, or NVSwitch hardware was opened.",
-                "This proves released-product OCI injection mechanics, not cross-tenant authorization bypass or concrete hardware impact."
+                "This proves released-product OCI injection mechanics.",
+                "It does not by itself prove cross-tenant authorization bypass or concrete hardware impact."
               ]
             }' > "$OUT/RESULT.json"
 
@@ -242,21 +328,6 @@ jobs:
           set -Eeuo pipefail
           cd "$OUT"
           find . -type f ! -name MANIFEST.sha256 -print0 | sort -z | xargs -0 sha256sum > MANIFEST.sha256
-
-      - name: Remove ephemeral fake device surface
-        if: always()
-        shell: bash
-        run: |
-          set +e
-          if [[ -f "$WORK/created-device-paths.txt" ]]; then
-            while IFS= read -r p; do sudo rm -f -- "$p"; done < "$WORK/created-device-paths.txt"
-          fi
-          if [[ -f "$WORK/cufile.json.backup" ]]; then
-            sudo cp -a "$WORK/cufile.json.backup" /etc/cufile.json
-          elif [[ -f "$WORK/created-regular-paths.txt" ]]; then
-            sudo rm -f /etc/cufile.json
-          fi
-          sudo rm -f /run/udev/data/c1:3
 
       - name: Upload evidence
         if: always()
