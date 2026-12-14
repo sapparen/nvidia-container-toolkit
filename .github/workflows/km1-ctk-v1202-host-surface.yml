@@ -1,0 +1,216 @@
+name: KM1 CTK v1.20.2 host-surface research
+
+on:
+  push:
+    branches:
+      - research/ctk-v1202-host-surface-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out exact research branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Bind release identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p km1-results
+          BASE=adbd28c39b60f8eb7e03115b5ac61e58703f0ce7
+          git cat-file -e "${BASE}^{commit}"
+          {
+            echo "INSTRUCTION_VERSION=v2.0-KM1"
+            echo "BASE_RELEASE_COMMIT=${BASE}"
+            echo "WORKFLOW_COMMIT=$(git rev-parse HEAD)"
+            echo "BASE_SUBJECT=$(git show -s --format=%s ${BASE})"
+            echo "FILES_CHANGED_FROM_BASE:"
+            git diff --name-only "${BASE}..HEAD"
+          } | tee km1-results/identity.txt
+          test "$(git diff --name-only "${BASE}..HEAD" | grep -v '^.github/workflows/km1-ctk-v1202-host-surface.yml$' | wc -l)" -eq 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Inventory privileged sinks and attacker-adjacent sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, re
+
+          excluded_prefixes = (
+              'vendor/', 'tests/', 'internal/test/', 'test/', '.git/',
+          )
+          sink_patterns = {
+              'file_write': r'\bos\.(?:WriteFile|Create|CreateTemp|OpenFile)\s*\(',
+              'path_mutation': r'\bos\.(?:Rename|Remove|RemoveAll|Mkdir|MkdirAll|Chmod|Chown|Lchown|Symlink|Link)\s*\(',
+              'process_exec': r'\bexec\.(?:Command|CommandContext)\s*\(',
+              'mount_or_node': r'\b(?:unix|syscall)\.(?:Mount|Unmount|Mknod|Mknodat)\s*\(',
+              'raw_path_open': r'\b(?:pathrs|securejoin)\.',
+          }
+          source_patterns = {
+              'host_environment': r'\bos\.(?:Getenv|LookupEnv|Environ)\s*\(',
+              'oci_environment': r'\b(?:Process\.Env|LookupEnv\(|NVIDIA_VISIBLE_DEVICES|NVIDIA_DRIVER_CAPABILITIES|NVIDIA_REQUIRE_)',
+              'cli_input': r'\b(?:StringFlag|StringSliceFlag|PathFlag|flag\.(?:String|StringVar))\b',
+              'stdin_or_json': r'\b(?:json\.NewDecoder|json\.Unmarshal|io\.ReadAll|bufio\.NewScanner)\b',
+          }
+          world_writable = re.compile(r'/(?:tmp|var/tmp|dev/shm)(?:/|\"|`|$)')
+
+          records = []
+          file_classes = {}
+          for path in sorted(Path('.').rglob('*.go')):
+              rel = path.as_posix().lstrip('./')
+              if rel.endswith('_test.go') or any(rel.startswith(p) for p in excluded_prefixes):
+                  continue
+              try:
+                  text = path.read_text(encoding='utf-8')
+              except UnicodeDecodeError:
+                  continue
+              lines = text.splitlines()
+              classes = {'sinks': set(), 'sources': set(), 'world_writable': False}
+              for i, line in enumerate(lines, 1):
+                  for name, pat in sink_patterns.items():
+                      if re.search(pat, line):
+                          classes['sinks'].add(name)
+                          records.append({'file': rel, 'line': i, 'class': name, 'kind': 'sink', 'text': line.strip()})
+                  for name, pat in source_patterns.items():
+                      if re.search(pat, line):
+                          classes['sources'].add(name)
+                          records.append({'file': rel, 'line': i, 'class': name, 'kind': 'source', 'text': line.strip()})
+                  if world_writable.search(line):
+                      classes['world_writable'] = True
+                      records.append({'file': rel, 'line': i, 'class': 'world_writable_literal', 'kind': 'path', 'text': line.strip()})
+              if classes['sinks'] or classes['sources'] or classes['world_writable']:
+                  file_classes[rel] = {
+                      'sinks': sorted(classes['sinks']),
+                      'sources': sorted(classes['sources']),
+                      'world_writable': classes['world_writable'],
+                  }
+
+          candidates = []
+          for rel, classes in file_classes.items():
+              score = 0
+              score += 3 * len(classes['sinks'])
+              score += 2 * len(classes['sources'])
+              score += 4 if classes['world_writable'] else 0
+              if classes['sinks'] and classes['sources']:
+                  score += 6
+              if score >= 6:
+                  candidates.append({'file': rel, 'score': score, **classes})
+          candidates.sort(key=lambda x: (-x['score'], x['file']))
+
+          result = {
+              'base_release_commit': 'adbd28c39b60f8eb7e03115b5ac61e58703f0ce7',
+              'production_go_files_with_matches': len(file_classes),
+              'records': records,
+              'ranked_files': candidates,
+          }
+          Path('km1-results/surface-scan.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
+          with Path('km1-results/surface-scan.md').open('w', encoding='utf-8') as f:
+              f.write('# CTK v1.20.2 host-surface scan\n\n')
+              f.write('Static ranking only; every entry requires manual authority, reach, release, and impact validation.\n\n')
+              for c in candidates:
+                  f.write(f"- `{c['file']}` score={c['score']} sinks={','.join(c['sinks']) or '-'} sources={','.join(c['sources']) or '-'} world_writable={c['world_writable']}\n")
+          print(Path('km1-results/surface-scan.md').read_text())
+          PY
+
+      - name: Run source-faithful graphics search-path controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > internal/discover/km1_xdg_research_test.go <<'EOF'
+          package discover
+
+          import (
+              "fmt"
+              "os"
+              "path/filepath"
+              "strings"
+              "testing"
+
+              "github.com/NVIDIA/nvidia-container-toolkit/internal/logger"
+              rootlookup "github.com/NVIDIA/nvidia-container-toolkit/internal/lookup/root"
+          )
+
+          func TestKM1XDGGraphicsConfigSearchPathControl(t *testing.T) {
+              const required = "glvnd/egl_vendor.d/10_nvidia.json"
+
+              driverRoot := t.TempDir()
+              controlledRoot := "attacker-share"
+              crafted := filepath.Join(driverRoot, controlledRoot, required)
+              if err := os.MkdirAll(filepath.Dir(crafted), 0o755); err != nil {
+                  t.Fatal(err)
+              }
+              if err := os.WriteFile(crafted, []byte("{\"file_format_version\":\"1.0.0\"}\n"), 0o644); err != nil {
+                  t.Fatal(err)
+              }
+
+              t.Setenv("XDG_DATA_DIRS", "/"+controlledRoot)
+              driver := rootlookup.New(rootlookup.WithDriverRoot(driverRoot))
+              positive := &mountsToContainerPath{
+                  logger: logger.New(),
+                  locator: driver.Configs(),
+                  required: []string{required},
+                  containerRoot: "/usr/share",
+              }
+              mounts, err := positive.Mounts()
+              if err != nil {
+                  t.Fatal(err)
+              }
+              if len(mounts) != 1 {
+                  t.Fatalf("positive: expected 1 mount, got %d: %+v", len(mounts), mounts)
+              }
+              rendered := fmt.Sprintf("%+v", mounts[0])
+              if !strings.Contains(rendered, crafted) {
+                  t.Fatalf("positive: mount does not reference crafted file %q: %s", crafted, rendered)
+              }
+              t.Logf("POSITIVE_XDG_CONTROL mount=%s", rendered)
+
+              cleanRoot := t.TempDir()
+              t.Setenv("XDG_DATA_DIRS", "")
+              cleanDriver := rootlookup.New(rootlookup.WithDriverRoot(cleanRoot))
+              negative := &mountsToContainerPath{
+                  logger: logger.New(),
+                  locator: cleanDriver.Configs(),
+                  required: []string{required},
+                  containerRoot: "/usr/share",
+              }
+              cleanMounts, err := negative.Mounts()
+              if err != nil {
+                  t.Fatal(err)
+              }
+              if len(cleanMounts) != 0 {
+                  t.Fatalf("negative: expected 0 mounts, got %d: %+v", len(cleanMounts), cleanMounts)
+              }
+              t.Log("NEGATIVE_DEFAULT_CONTROL mounts=0")
+          }
+          EOF
+          go test ./internal/discover -run '^TestKM1XDGGraphicsConfigSearchPathControl$' -count=1 -v 2>&1 | tee km1-results/xdg-control-test.log
+          rm -f internal/discover/km1_xdg_research_test.go
+          test -z "$(git status --porcelain --untracked-files=no)"
+
+      - name: Hash evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd km1-results && sha256sum * | sort) | tee km1-results/MANIFEST.sha256
+
+      - name: Upload evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: km1-ctk-v1202-host-surface-evidence
+          path: km1-results/
+          if-no-files-found: error
+          retention-days: 14
