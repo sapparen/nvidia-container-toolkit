@@ -1,0 +1,200 @@
+name: libNVVM lazy module buffer boundary research
+
+"on":
+  push:
+    branches:
+      - research/libnvvm-lazy-buffer-km1-20261214
+    paths:
+      - research/libnvvm_lazy_buffer_km1.py
+      - .github/workflows/libnvvm-lazy-buffer-km1.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out isolated research branch
+        uses: actions/checkout@v4
+
+      - name: Install analysis tools
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends binutils curl file
+
+      - name: Download and verify exact NVIDIA package
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence/extracted
+          package=libnvvm-13-5_13.5.79-1_amd64.deb
+          repos=(
+            https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64
+            https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64
+            https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64
+          )
+          chosen=""
+          for repo in "${repos[@]}"; do
+            if curl --fail --location --retry 3 --connect-timeout 20 \
+              --output "evidence/${package}.tmp" "${repo}/${package}"; then
+              mv "evidence/${package}.tmp" "evidence/${package}"
+              chosen="$repo"
+              break
+            fi
+          done
+          test -n "$chosen"
+          printf '%s\n' "$chosen" > evidence/repository-base.txt
+          printf '%s/%s\n' "$chosen" "$package" > evidence/package-url.txt
+          curl --fail --location --retry 3 --connect-timeout 20 \
+            --output evidence/Packages.gz "${chosen}/Packages.gz"
+          gzip -dc evidence/Packages.gz > evidence/Packages
+          python3 - <<'PY'
+          import hashlib, pathlib
+          package = "libnvvm-13-5"
+          version = "13.5.79-1"
+          paragraphs = pathlib.Path("evidence/Packages").read_text(errors="strict").split("\n\n")
+          matches = []
+          for paragraph in paragraphs:
+              fields = {}
+              for line in paragraph.splitlines():
+                  if ": " in line:
+                      key, value = line.split(": ", 1)
+                      fields[key] = value
+              if fields.get("Package") == package and fields.get("Version") == version:
+                  matches.append(fields)
+          if len(matches) != 1:
+              raise SystemExit(f"expected one metadata entry, got {len(matches)}")
+          fields = matches[0]
+          blob = pathlib.Path("evidence/libnvvm-13-5_13.5.79-1_amd64.deb").read_bytes()
+          actual = hashlib.sha256(blob).hexdigest()
+          expected = fields.get("SHA256", "")
+          pathlib.Path("evidence/package-sha256.txt").write_text(
+              f"expected={expected}\nactual={actual}\nfilename={fields.get('Filename', '')}\n")
+          if not expected or actual != expected:
+              raise SystemExit("package hash mismatch")
+          PY
+          dpkg-deb --field "evidence/${package}" Package Version Architecture \
+            | tee evidence/package-fields.txt
+          test "$(dpkg-deb --field "evidence/${package}" Package)" = "libnvvm-13-5"
+          test "$(dpkg-deb --field "evidence/${package}" Version)" = "13.5.79-1"
+          test "$(dpkg-deb --field "evidence/${package}" Architecture)" = "amd64"
+          dpkg-deb --contents "evidence/${package}" > evidence/package-contents.txt
+          dpkg-deb --extract "evidence/${package}" evidence/extracted
+
+      - name: Identify exact library and valid libdevice bitcode
+        run: |
+          set -euxo pipefail
+          mapfile -t libraries < <(find evidence/extracted -type f -name 'libnvvm.so*' -print | sort)
+          mapfile -t devices < <(find evidence/extracted -type f -name 'libdevice*.bc' -print | sort)
+          printf '%s\n' "${libraries[@]}" | tee evidence/libnvvm-candidates.txt
+          printf '%s\n' "${devices[@]}" | tee evidence/libdevice-candidates.txt
+          test "${#libraries[@]}" -ge 1
+          test "${#devices[@]}" -eq 1
+          library="$(realpath "${libraries[0]}")"
+          device="$(realpath "${devices[0]}")"
+          library_path="$(find evidence/extracted -type f -name '*.so*' -printf '%h\n' | sort -u | paste -sd: -)"
+          printf 'LIBNVVM_PATH=%s\n' "$library" >> "$GITHUB_ENV"
+          printf 'LIBDEVICE_PATH=%s\n' "$device" >> "$GITHUB_ENV"
+          printf 'NVVM_LIBRARY_PATH=%s\n' "$library_path" >> "$GITHUB_ENV"
+          sha256sum "$library" "$device" | tee evidence/product-file-sha256.txt
+          file "$library" "$device" | tee evidence/product-file-types.txt
+          readelf -nW "$library" > evidence/libnvvm-notes.txt
+          LD_LIBRARY_PATH="$library_path" ldd "$library" > evidence/libnvvm-ldd.txt
+          nm -D --defined-only "$library" | grep -E 'nvvm(AddModuleToProgram|LazyAddModuleToProgram|CompileProgram|CreateProgram|DestroyProgram)' \
+            | tee evidence/libnvvm-api-symbols.txt
+          strings "$device" | grep -m 20 -E '__nv_sin(f)?$|__nv_sin' \
+            | tee evidence/libdevice-sin-symbols.txt || true
+
+      - name: Record harness and environment provenance
+        run: |
+          set -euxo pipefail
+          python3 -m py_compile research/libnvvm_lazy_buffer_km1.py
+          sha256sum research/libnvvm_lazy_buffer_km1.py | tee evidence/harness-sha256.txt
+          git rev-parse HEAD | tee evidence/commit.txt
+          uname -a > evidence/uname.txt
+          cat /etc/os-release > evidence/os-release.txt
+          python3 --version > evidence/python-version.txt 2>&1
+
+      - name: Execute isolated native controls
+        env:
+          PYTHONFAULTHANDLER: "1"
+        run: |
+          set +e
+          ulimit -c 0
+          timeout --signal=KILL 900s env LD_LIBRARY_PATH="$NVVM_LIBRARY_PATH" \
+            python3 research/libnvvm_lazy_buffer_km1.py \
+              --lib "$LIBNVVM_PATH" \
+              --bitcode "$LIBDEVICE_PATH" \
+              --driver --repeats 3 \
+              --output evidence/results.json \
+              > evidence/driver-console.txt 2> evidence/driver-stderr.txt
+          rc=$?
+          printf '%s\n' "$rc" > evidence/driver.exitcode
+          cat evidence/driver-console.txt
+          cat evidence/driver-stderr.txt >&2
+          exit 0
+
+      - name: Produce mechanical decision summary
+        if: always()
+        run: |
+          python3 - <<'PY' | tee evidence/decision-console.txt
+          import json, pathlib
+          p = pathlib.Path("evidence/results.json")
+          if not p.exists():
+              decision = {"status":"INFRA_OR_HARNESS_FAILURE", "reason":"results.json missing", "report_gate_passed":False}
+          else:
+              data = json.loads(p.read_text())
+              records = data["records"]
+              def group(case): return [r for r in records if r["case"] == case]
+              def lines(r):
+                  out=[]
+                  for line in (r.get("stdout") or "").splitlines():
+                      try: out.append(json.loads(line))
+                      except json.JSONDecodeError: pass
+                  return out
+              def completed(r):
+                  return next((x for x in lines(r) if x.get("stage")=="completed"), None)
+              def baseline_ok(case):
+                  return [r for r in group(case) if r.get("returncode")==0 and completed(r) and completed(r).get("compile_rc")==0 and completed(r).get("result_size",0)>0]
+              eager_ok=baseline_ok("eager_normal")
+              lazy_ok=baseline_ok("lazy_normal")
+              guard_crashes={c:[r for r in group(c) if isinstance(r.get("returncode"),int) and r["returncode"]<0] for c in ("eager_guard_exact","lazy_guard_exact")}
+              protected_crashes={c:[r for r in group(c) if isinstance(r.get("returncode"),int) and r["returncode"]<0] for c in ("eager_protected_after_add","lazy_protected_after_add")}
+              truncated_crashes=[r for r in group("lazy_truncated_minus1") if isinstance(r.get("returncode"),int) and r["returncode"]<0]
+              if eager_ok and guard_crashes["eager_guard_exact"]:
+                  status="CANDIDATE_EAGER_EXACT_SIZE_BOUNDARY_MEMORY_SAFETY"
+              elif lazy_ok and guard_crashes["lazy_guard_exact"]:
+                  status="CANDIDATE_LAZY_EXACT_SIZE_BOUNDARY_MEMORY_SAFETY"
+              elif lazy_ok and truncated_crashes:
+                  status="CANDIDATE_LAZY_TRUNCATED_BITCODE_MEMORY_SAFETY"
+              elif lazy_ok and protected_crashes["lazy_protected_after_add"] and not protected_crashes["eager_protected_after_add"]:
+                  status="DEFERRED_CALLER_BUFFER_USE_CONFIRMED_CONTRACT_AND_REALISM_REVIEW_REQUIRED"
+              elif eager_ok and lazy_ok:
+                  status="HYPOTHESIS_NOT_REPRODUCED_IN_EXECUTED_CONTROLS"
+              else:
+                  status="HARNESS_OR_BASELINE_NOT_ACCEPTED"
+              decision={"status":status,"eager_baseline_successes":len(eager_ok),"lazy_baseline_successes":len(lazy_ok),"guard_crash_counts":{k:len(v) for k,v in guard_crashes.items()},"protected_crash_counts":{k:len(v) for k,v in protected_crashes.items()},"truncated_crash_count":len(truncated_crashes),"returncodes":{c:sorted({str(r.get('returncode')) for r in group(c)}) for c in sorted({r['case'] for r in records})},"total_records":len(records),"report_gate_passed":False,"note":"Runtime behavior alone does not establish realistic attacker control, in-scope impact, novelty, or CVSS."}
+          pathlib.Path("evidence/decision.json").write_text(json.dumps(decision,indent=2,sort_keys=True)+"\n")
+          print(json.dumps(decision,sort_keys=True))
+          PY
+
+      - name: Remove package payload from retained evidence
+        if: always()
+        run: |
+          rm -rf evidence/extracted evidence/Packages evidence/Packages.gz \
+            evidence/libnvvm-13-5_13.5.79-1_amd64.deb evidence/*.tmp
+
+      - name: Upload exact research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-13.5.79-lazy-buffer-boundary-km1
+          path: |
+            evidence/
+            research/libnvvm_lazy_buffer_km1.py
+            .github/workflows/libnvvm-lazy-buffer-km1.yml
+          if-no-files-found: error
+          retention-days: 30
