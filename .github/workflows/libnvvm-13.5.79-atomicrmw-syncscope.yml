@@ -1,0 +1,68 @@
+name: libnvvm-13.5.79-atomicrmw-syncscope
+
+on:
+  push:
+    branches:
+      - research/libnvvm-13.5.79-atomicrmw-syncscope-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exact-release-ordering-scope-matrix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Materialize hash-locked neutral probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/libnvvm-atomicrmw-syncscope"
+          mkdir -p "$ROOT"
+          printf '%s' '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' > "$ROOT/probe.py.gz.b64"
+          python3 - "$ROOT/probe.py.gz.b64" "$ROOT/probe.py" <<'PY'
+          import base64, gzip, hashlib, sys
+          from pathlib import Path
+          src, dst = map(Path, sys.argv[1:])
+          raw = gzip.decompress(base64.b64decode(src.read_text().strip()))
+          expected = "9b705784ae414dc3ee9300b41f9bc9c2cff3486180515b18557545eef2d062dc"
+          observed = hashlib.sha256(raw).hexdigest()
+          if observed != expected:
+              raise SystemExit(f"probe hash mismatch: {observed} != {expected}")
+          dst.write_bytes(raw)
+          print(f"probe_sha256={observed}")
+          PY
+          python3 -m py_compile "$ROOT/probe.py"
+
+      - name: Run exact released libNVVM neutral matrix
+        id: probe
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          ROOT="$RUNNER_TEMP/libnvvm-atomicrmw-syncscope"
+          ROOT="$ROOT" python3 "$ROOT/probe.py" 2>&1 | tee "$ROOT/console.log"
+
+      - name: Compact and hash evidence
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          ROOT="$RUNNER_TEMP/libnvvm-atomicrmw-syncscope"
+          if [ -d "$ROOT" ]; then
+            rm -rf "$ROOT/pkg" "$ROOT/Packages.gz" "$ROOT"/*.deb "$ROOT/payloads" "$ROOT/probe.py.gz.b64"
+            find "$ROOT" -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > "$ROOT/SHA256SUMS.txt" || true
+            cat "$ROOT/SUMMARY.json" 2>/dev/null || true
+          fi
+
+      - name: Upload neutral evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-13.5.79-atomicrmw-syncscope
+          path: ${{ runner.temp }}/libnvvm-atomicrmw-syncscope
+          if-no-files-found: error
+          retention-days: 14
