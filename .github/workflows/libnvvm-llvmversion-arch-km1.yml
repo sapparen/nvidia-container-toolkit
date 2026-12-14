@@ -1,0 +1,185 @@
+name: libNVVM LLVMVersion architecture parser research
+
+"on":
+  push:
+    branches:
+      - research/libnvvm-llvmversion-arch-km1-20261214
+    paths:
+      - research/libnvvm_llvmversion_probe.c
+      - .github/workflows/libnvvm-llvmversion-arch-km1.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out isolated research branch
+        uses: actions/checkout@v4
+
+      - name: Install analysis tools
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential binutils curl file valgrind
+
+      - name: Download and verify exact NVIDIA package
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence/extracted
+          package=libnvvm-13-5_13.5.79-1_amd64.deb
+          repos=(
+            https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64
+            https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64
+            https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64
+          )
+          chosen=""
+          for repo in "${repos[@]}"; do
+            if curl --fail --location --retry 3 --connect-timeout 20 \
+              --output "evidence/${package}.tmp" "${repo}/${package}"; then
+              mv "evidence/${package}.tmp" "evidence/${package}"
+              chosen="$repo"
+              break
+            fi
+          done
+          test -n "$chosen"
+          printf '%s\n' "$chosen" > evidence/repository-base.txt
+          printf '%s/%s\n' "$chosen" "$package" > evidence/package-url.txt
+
+          curl --fail --location --retry 3 --connect-timeout 20 \
+            --output evidence/Packages.gz "${chosen}/Packages.gz"
+          gzip -dc evidence/Packages.gz > evidence/Packages
+          python3 - <<'PY'
+          import hashlib
+          import pathlib
+
+          package = "libnvvm-13-5"
+          version = "13.5.79-1"
+          paragraphs = pathlib.Path("evidence/Packages").read_text(errors="strict").split("\n\n")
+          matches = []
+          for paragraph in paragraphs:
+              fields = {}
+              for line in paragraph.splitlines():
+                  if ": " in line:
+                      key, value = line.split(": ", 1)
+                      fields[key] = value
+              if fields.get("Package") == package and fields.get("Version") == version:
+                  matches.append(fields)
+          if len(matches) != 1:
+              raise SystemExit(f"expected exactly one {package} {version} entry, got {len(matches)}")
+          fields = matches[0]
+          blob = pathlib.Path("evidence/libnvvm-13-5_13.5.79-1_amd64.deb").read_bytes()
+          actual = hashlib.sha256(blob).hexdigest()
+          expected = fields.get("SHA256", "")
+          pathlib.Path("evidence/package-sha256.txt").write_text(
+              f"expected={expected}\nactual={actual}\nfilename={fields.get('Filename', '')}\n"
+          )
+          if not expected or actual != expected:
+              raise SystemExit("package SHA-256 does not match NVIDIA repository metadata")
+          PY
+
+          dpkg-deb --field "evidence/${package}" Package Version Architecture \
+            | tee evidence/package-fields.txt
+          test "$(dpkg-deb --field "evidence/${package}" Package)" = "libnvvm-13-5"
+          test "$(dpkg-deb --field "evidence/${package}" Version)" = "13.5.79-1"
+          test "$(dpkg-deb --field "evidence/${package}" Architecture)" = "amd64"
+          dpkg-deb --info "evidence/${package}" > evidence/package-info.txt
+          dpkg-deb --contents "evidence/${package}" > evidence/package-contents.txt
+          dpkg-deb --extract "evidence/${package}" evidence/extracted
+
+      - name: Identify the tested library
+        run: |
+          set -euxo pipefail
+          mapfile -t libraries < <(find evidence/extracted -type f -name 'libnvvm.so*' -print | sort)
+          printf '%s\n' "${libraries[@]}" | tee evidence/libnvvm-candidates.txt
+          test "${#libraries[@]}" -ge 1
+          library="${libraries[0]}"
+          library="$(realpath "$library")"
+          library_path="$(find evidence/extracted -type f -name '*.so*' -printf '%h\n' | sort -u | paste -sd: -)"
+          printf 'LIBNVVM_PATH=%s\n' "$library" >> "$GITHUB_ENV"
+          printf 'NVVM_LIBRARY_PATH=%s\n' "$library_path" >> "$GITHUB_ENV"
+          sha256sum "$library" | tee evidence/libnvvm-sha256.txt
+          file "$library" | tee evidence/libnvvm-file.txt
+          readelf -hW "$library" > evidence/libnvvm-elf-header.txt
+          readelf -dW "$library" > evidence/libnvvm-dynamic.txt
+          LD_LIBRARY_PATH="$library_path" ldd "$library" > evidence/libnvvm-ldd.txt
+          nm -D --defined-only "$library" | grep -E 'nvvm(LLVMVersion|Version|GetErrorString)' \
+            | tee evidence/libnvvm-query-symbols.txt
+
+      - name: Build the bounded API harness
+        run: |
+          set -euxo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -O2 -g -pthread \
+            research/libnvvm_llvmversion_probe.c -ldl -o evidence/libnvvm_llvmversion_probe
+          sha256sum research/libnvvm_llvmversion_probe.c evidence/libnvvm_llvmversion_probe \
+            | tee evidence/harness-sha256.txt
+
+      - name: Run native boundary and concurrency suite
+        run: |
+          set +e
+          timeout --signal=KILL 180s env LD_LIBRARY_PATH="$NVVM_LIBRARY_PATH" \
+            evidence/libnvvm_llvmversion_probe "$LIBNVVM_PATH" \
+            > evidence/native.jsonl 2> evidence/native.stderr
+          rc=$?
+          printf '%s\n' "$rc" > evidence/native.exitcode
+          cat evidence/native.jsonl
+          cat evidence/native.stderr >&2
+          exit 0
+
+      - name: Run memory-safety suite under Valgrind
+        run: |
+          set +e
+          timeout --signal=KILL 360s env LD_LIBRARY_PATH="$NVVM_LIBRARY_PATH" \
+            valgrind --tool=memcheck --track-origins=yes --leak-check=full \
+              --show-leak-kinds=definite,indirect \
+              --errors-for-leak-kinds=definite,indirect --error-exitcode=86 \
+              --log-file=evidence/valgrind.log \
+              evidence/libnvvm_llvmversion_probe "$LIBNVVM_PATH" \
+              > evidence/valgrind.jsonl 2> evidence/valgrind.stderr
+          rc=$?
+          printf '%s\n' "$rc" > evidence/valgrind.exitcode
+          cat evidence/valgrind.jsonl
+          cat evidence/valgrind.stderr >&2
+          cat evidence/valgrind.log >&2
+          exit 0
+
+      - name: Record environment and evaluation summary
+        if: always()
+        run: |
+          set -ux
+          uname -a > evidence/uname.txt
+          cat /etc/os-release > evidence/os-release.txt
+          cc --version > evidence/compiler-version.txt
+          valgrind --version > evidence/valgrind-version.txt
+          git rev-parse HEAD > evidence/commit.txt
+          {
+            echo "native_exit=$(cat evidence/native.exitcode 2>/dev/null || echo missing)"
+            echo "valgrind_exit=$(cat evidence/valgrind.exitcode 2>/dev/null || echo missing)"
+            grep '"summary"' evidence/native.jsonl 2>/dev/null || true
+            grep '"concurrency"' evidence/native.jsonl 2>/dev/null || true
+            grep -E 'ERROR SUMMARY|definitely lost|indirectly lost' evidence/valgrind.log 2>/dev/null || true
+          } | tee evidence/evaluation-summary.txt
+
+      - name: Upload research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-13.5.79-llvmversion-arch-evidence
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Enforce validation gates
+        if: always()
+        run: |
+          set -euxo pipefail
+          test -f evidence/native.exitcode
+          test -f evidence/valgrind.exitcode
+          test "$(cat evidence/native.exitcode)" = "0"
+          test "$(cat evidence/valgrind.exitcode)" = "0"
+          grep -q '"semantic_failures":0' evidence/native.jsonl
+          grep -q '"mismatches":0' evidence/native.jsonl
+          grep -q 'ERROR SUMMARY: 0 errors' evidence/valgrind.log
