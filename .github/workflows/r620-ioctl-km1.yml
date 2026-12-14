@@ -1,0 +1,53 @@
+name: R620 ioctl KM1 triage
+
+on:
+  push:
+    branches:
+      - research/nvidia-r620-ioctl-km1-20261214
+    paths:
+      - .github/workflows/r620-ioctl-km1.yml
+      - research/r620_ioctl_triage.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout harness carrier
+        uses: actions/checkout@v4
+
+      - name: Checkout exact NVIDIA source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none --no-checkout https://github.com/NVIDIA/open-gpu-kernel-modules.git upstream
+          git -C upstream fetch --depth=1 origin tag 620.85.02
+          git -C upstream checkout --detach FETCH_HEAD
+          echo "commit=$(git -C upstream rev-parse HEAD)"
+          echo "tree=$(git -C upstream rev-parse 'HEAD^{tree}')"
+          test "$(git -C upstream rev-parse 'HEAD^{tree}')" = "f6913565e860631c94879f463d0f3e0a7e7da9e2"
+
+      - name: Run deterministic source triage
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/r620_ioctl_triage.py upstream > r620-triage.txt
+          grep -E '^(R620_IOCTL_TRIAGE|COMMIT=|TREE=|DESCRIBE=|TREE_MATCH=|=====|TRIAGE_COMPLETE)' r620-triage.txt | tee r620-summary.txt
+          grep -q '^TREE_MATCH=True$' r620-triage.txt
+          grep -q '^TRIAGE_COMPLETE$' r620-triage.txt
+          sha256sum r620-triage.txt r620-summary.txt | tee SHA256SUMS
+
+      - name: Upload evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: r620-ioctl-km1-evidence
+          path: |
+            r620-triage.txt
+            r620-summary.txt
+            SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
