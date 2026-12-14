@@ -1,0 +1,65 @@
+name: R620 to R621 security delta KM1
+
+on:
+  push:
+    branches:
+      - research/nvidia-r620-ioctl-km1-20261214
+    paths:
+      - .github/workflows/r620-r621-security-delta-km1.yml
+      - research/r620_r621_security_delta.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  delta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout harness carrier
+        uses: actions/checkout@v4
+
+      - name: Fetch exact NVIDIA release tags
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none --no-checkout https://github.com/NVIDIA/open-gpu-kernel-modules.git upstream
+          git -C upstream fetch --depth=1 origin \
+            refs/tags/620.85.02:refs/tags/620.85.02 \
+            refs/tags/621.73.04:refs/tags/621.73.04
+          base_commit="$(git -C upstream rev-list -n 1 620.85.02)"
+          base_tree="$(git -C upstream rev-parse '620.85.02^{tree}')"
+          head_commit="$(git -C upstream rev-list -n 1 621.73.04)"
+          head_tree="$(git -C upstream rev-parse '621.73.04^{tree}')"
+          printf 'base_commit=%s\nbase_tree=%s\nhead_commit=%s\nhead_tree=%s\n' \
+            "$base_commit" "$base_tree" "$head_commit" "$head_tree" | tee release-identities.txt
+          test "$base_commit" = "f6913565e860631c94879f463d0f3e0a7e7da9e2"
+          test "$base_tree" = "41bde4f89e3a91b4c6a177fccd262e871cce4f09"
+
+      - name: Run deterministic security delta triage
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/r620_r621_security_delta.py \
+            upstream 620.85.02 621.73.04 --limit 260 > r620-r621-security-delta.txt
+          grep -E '^(R620_R621_SECURITY_DELTA|BASE_|HEAD_|NAME_STATUS_SHA256|STAT_SHA256|DIFF_SHA256|=====|DELTA_TRIAGE_COMPLETE)' \
+            r620-r621-security-delta.txt | tee r620-r621-summary.txt
+          grep -q '^BASE_COMMIT_MATCH=True$' r620-r621-security-delta.txt
+          grep -q '^DELTA_TRIAGE_COMPLETE$' r620-r621-security-delta.txt
+          sha256sum \
+            release-identities.txt \
+            r620-r621-security-delta.txt \
+            r620-r621-summary.txt | tee SHA256SUMS
+
+      - name: Upload delta evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: r620-r621-security-delta-km1-evidence
+          path: |
+            release-identities.txt
+            r620-r621-security-delta.txt
+            r620-r621-summary.txt
+            SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
