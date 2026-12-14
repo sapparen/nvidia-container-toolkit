@@ -1,0 +1,106 @@
+name: nvJitLink 13.5.79 artifact acquisition KM1
+
+on:
+  push:
+    branches:
+      - research/nvjitlink-artifact-acquire-km1-20261214
+    paths:
+      - '.github/workflows/nvjitlink-13.5.79-artifact-acquire-km1.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  acquire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install exact official CUDA components
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$GITHUB_WORKSPACE/evidence/nvjitlink-13.5.79"
+          mkdir -p "$OUT"/{packages,runtime,source,objects}
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ca-certificates curl gnupg build-essential binutils
+          curl -fsSLo /tmp/cuda-keyring.deb https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb
+          sha256sum /tmp/cuda-keyring.deb | tee "$OUT/packages/cuda-keyring.sha256"
+          sudo dpkg -i /tmp/cuda-keyring.deb
+          sudo apt-get update
+          (
+            cd "$OUT/packages"
+            apt-get download \
+              libnvjitlink-13-5=13.5.79-1 \
+              libnvjitlink-dev-13-5=13.5.79-1 \
+              cuda-nvcc-13-5=13.5.79-1
+          )
+          sudo apt-get install -y --no-install-recommends \
+            libnvjitlink-13-5=13.5.79-1 \
+            libnvjitlink-dev-13-5=13.5.79-1 \
+            cuda-nvcc-13-5=13.5.79-1
+          dpkg-query -W -f='${Package}\t${Version}\t${Architecture}\n' \
+            libnvjitlink-13-5 libnvjitlink-dev-13-5 cuda-nvcc-13-5 \
+            | tee "$OUT/packages/package-versions.tsv"
+          sha256sum "$OUT"/packages/*.deb | tee "$OUT/packages/package-sha256.txt"
+
+          NVCC="$(find /usr/local -type f -path '*/bin/nvcc' | grep '/cuda-13.5/' | head -n1)"
+          HEADER="$(find /usr/local -type f -name nvJitLink.h | grep '/cuda-13.5/' | head -n1)"
+          LINKER_SO="$(find /usr/local -type f -name 'libnvJitLink.so.13.5.79' | head -n1)"
+          test -x "$NVCC"
+          test -f "$HEADER"
+          test -f "$LINKER_SO"
+          cp --preserve=mode,timestamps "$HEADER" "$OUT/runtime/nvJitLink.h"
+          cp --preserve=mode,timestamps "$LINKER_SO" "$OUT/runtime/libnvJitLink.so.13.5.79"
+          {
+            printf 'NVCC=%s\nHEADER=%s\nLINKER_SO=%s\n' "$NVCC" "$HEADER" "$LINKER_SO"
+            "$NVCC" --version
+            file "$NVCC" "$HEADER" "$LINKER_SO"
+            sha256sum "$NVCC" "$HEADER" "$LINKER_SO"
+            readelf -n "$LINKER_SO" || true
+            ldd "$LINKER_SO" || true
+            uname -a
+            cat /etc/os-release
+          } > "$OUT/runtime/runtime-manifest.txt" 2>&1
+
+          cat > "$OUT/source/public_member.cu" <<'CUDA'
+          extern "C" __device__ __constant__ char nvjl_marker[] = "PUBLIC_NVJITLINK_MEMBER_1234567890";
+          extern "C" __device__ __noinline__ int secret_func(int index) {
+            return static_cast<unsigned char>(nvjl_marker[index % (sizeof(nvjl_marker) - 1)]);
+          }
+          CUDA
+          cat > "$OUT/source/protected_member.cu" <<'CUDA'
+          extern "C" __device__ __constant__ char nvjl_marker[] = "SECRET_NVJITLINK_MEMBER_1234567890";
+          extern "C" __device__ __noinline__ int secret_func(int index) {
+            return static_cast<unsigned char>(nvjl_marker[index % (sizeof(nvjl_marker) - 1)]);
+          }
+          CUDA
+          cat > "$OUT/source/caller.cu" <<'CUDA'
+          extern "C" __device__ int secret_func(int index);
+          extern "C" __global__ void linked_entry(int* output) {
+            output[threadIdx.x] = secret_func(static_cast<int>(threadIdx.x));
+          }
+          CUDA
+
+          "$NVCC" -dc -rdc=true -arch=sm_80 -Xcompiler -fno-ident \
+            "$OUT/source/public_member.cu" -o "$OUT/objects/public_member.o"
+          "$NVCC" -dc -rdc=true -arch=sm_80 -Xcompiler -fno-ident \
+            "$OUT/source/protected_member.cu" -o "$OUT/objects/protected_member.o"
+          "$NVCC" -dc -rdc=true -arch=sm_80 -Xcompiler -fno-ident \
+            "$OUT/source/caller.cu" -o "$OUT/objects/caller.o"
+          sha256sum "$OUT"/objects/*.o | tee "$OUT/objects/object-sha256.txt"
+          stat -c '%n\t%U:%G\t%a\t%s\t%y' "$OUT"/objects/*.o \
+            | tee "$OUT/objects/object-stat.txt"
+          git rev-parse HEAD > "$OUT/tested-commit.txt"
+
+      - name: Upload exact runtime fixtures
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvjitlink-13.5.79-runtime-fixtures-km1
+          path: evidence/nvjitlink-13.5.79/
+          retention-days: 7
+          if-no-files-found: error
