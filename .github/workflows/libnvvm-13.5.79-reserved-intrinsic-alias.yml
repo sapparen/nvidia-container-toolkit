@@ -1,0 +1,56 @@
+name: libnvvm-13.5.79-reserved-intrinsic-alias
+
+on:
+  push:
+    branches:
+      - research/libnvvm-13.5.79-reserved-intrinsic-alias-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exact-release-reserved-intrinsic-matrix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Materialize hash-locked probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/libnvvm-reserved-intrinsic-alias"
+          mkdir -p "$ROOT"
+          printf '%s' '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' | base64 -d | gzip -d > "$ROOT/probe.py"
+          printf '%s  %s\n' 'ea480713dd6e7dfba5254fc95ba5df62703d57d46aed7fce817d1969336bb823' "$ROOT/probe.py" | sha256sum -c -
+
+      - name: Run exact released libNVVM reserved-name matrix
+        id: probe
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          ROOT="$RUNNER_TEMP/libnvvm-reserved-intrinsic-alias"
+          ROOT="$ROOT" python3 "$ROOT/probe.py" 2>&1 | tee "$ROOT/console.log"
+
+      - name: Compact and hash evidence
+        if: always()
+        shell: bash
+        run: |
+          ROOT="$RUNNER_TEMP/libnvvm-reserved-intrinsic-alias"
+          if [ -d "$ROOT" ]; then
+            rm -rf "$ROOT/pkg" "$ROOT/Packages.gz" "$ROOT"/*.deb
+            find "$ROOT" -type f -print0 | sort -z | xargs -0 sha256sum > "$ROOT/SHA256SUMS.txt" || true
+            cat "$ROOT/verdict.json" 2>/dev/null || true
+            cat "$ROOT/summary.json" 2>/dev/null || true
+          fi
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-13.5.79-reserved-intrinsic-alias
+          path: ${{ runner.temp }}/libnvvm-reserved-intrinsic-alias
+          if-no-files-found: error
+          retention-days: 14
