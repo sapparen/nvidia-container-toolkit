@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Bounded libNVVM malformed-input cross-request state isolation research harness.
+
+The harness runs only against a researcher-owned process. Each malformed module is
+submitted through documented libNVVM APIs with an in-bounds caller-owned buffer.
+A fresh valid canary program is then compiled in the same process and compared
+with a pre-attack canary. Native crashes are isolated in child processes and are
+recorded separately from surviving cross-request effects.
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import ctypes
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+from typing import Any, Iterable
+
+NVVM_SUCCESS = 0
+EXPECTED_PACKAGE_VERSION = "13.5.79"
+EXPECTED_LIBRARY_SHA256 = "2ed123395ddb65aa20403f84dce922d5a0951bbe40d5b57fd42a9cb842665bde"
+EXPECTED_BUILD_ID = "e2cc09f0519aeb9e6a41767b1a98c4fe1161810f"
+RESULT_NAMES = {
+    0: "NVVM_SUCCESS",
+    1: "NVVM_ERROR_OUT_OF_MEMORY",
+    2: "NVVM_ERROR_PROGRAM_CREATION_FAILURE",
+    3: "NVVM_ERROR_IR_VERSION_MISMATCH",
+    4: "NVVM_ERROR_INVALID_INPUT",
+    5: "NVVM_ERROR_INVALID_PROGRAM",
+    6: "NVVM_ERROR_INVALID_IR",
+    7: "NVVM_ERROR_INVALID_OPTION",
+    8: "NVVM_ERROR_NO_MODULE_IN_PROGRAM",
+    9: "NVVM_ERROR_COMPILATION",
+}
+NVVM_64_DATA_LAYOUT = (
+    "e-p:64:64:64-i1:8:8-i8:8:8-i16:16:16-i32:32:32-"
+    "i64:64:64-i128:128:128-f32:32:32-f64:64:64-v16:16:16-"
+    "v32:32:32-v64:64-v128:128-n16:32:64"
+)
+
+
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def safe_text(data: bytes) -> str:
+    return data.decode("utf-8", errors="replace")
+
+
+def normalize_ptx(text: str) -> str:
+    normalized: list[str] = []
+    for raw_line in text.replace("\r\n", "\n").split("\n"):
+        line = raw_line.split("//", 1)[0].strip()
+        if not line or line.startswith(".file"):
+            continue
+        normalized.append(re.sub(r"\s+", " ", line))
+    return "\n".join(normalized)
+
+
+def extract_target(text: str) -> str | None:
+    for line in text.splitlines():
+        match = re.match(r"\s*\.target\s+([^\s,]+)", line)
+        if match:
+            return match.group(1)
+    return None
+
+
+def atomic_write_json(path: Path, value: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    temporary.replace(path)
+
+
+def module_text(kernel: str) -> bytes:
+    text = f'''target datalayout = "{NVVM_64_DATA_LAYOUT}"
+target triple = "nvptx64-nvidia-cuda"
+
+define void @{kernel}() {{
+entry:
+  ret void
+}}
+
+!nvvm.annotations = !{{!0}}
+!nvvmir.version = !{{!1}}
+!0 = !{{ptr @{kernel}, !"kernel", i32 1}}
+!1 = !{{i32 2, i32 0, i32 3, i32 2}}
+'''
+    return text.encode("utf-8")
+
+
+class NVVM:
+    def __init__(self, library_path: str) -> None:
+        mode = getattr(os, "RTLD_LOCAL", 0) | getattr(os, "RTLD_NOW", 0)
+        self.lib = ctypes.CDLL(library_path, mode=mode)
+        program = ctypes.c_void_p
+        self.lib.nvvmCreateProgram.argtypes = [ctypes.POINTER(program)]
+        self.lib.nvvmCreateProgram.restype = ctypes.c_int
+        self.lib.nvvmDestroyProgram.argtypes = [ctypes.POINTER(program)]
+        self.lib.nvvmDestroyProgram.restype = ctypes.c_int
+        for name in ("nvvmAddModuleToProgram", "nvvmLazyAddModuleToProgram"):
+            function = getattr(self.lib, name)
+            function.argtypes = [program, ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p]
+            function.restype = ctypes.c_int
+        self.lib.nvvmVerifyProgram.argtypes = [
+            program,
+            ctypes.c_int,
+            ctypes.POINTER(ctypes.c_char_p),
+        ]
+        self.lib.nvvmVerifyProgram.restype = ctypes.c_int
+        self.lib.nvvmCompileProgram.argtypes = [
+            program,
+            ctypes.c_int,
+            ctypes.POINTER(ctypes.c_char_p),
+        ]
+        self.lib.nvvmCompileProgram.restype = ctypes.c_int
+        self.lib.nvvmGetCompiledResultSize.argtypes = [program, ctypes.POINTER(ctypes.c_size_t)]
+        self.lib.nvvmGetCompiledResultSize.restype = ctypes.c_int
+        self.lib.nvvmGetCompiledResult.argtypes = [program, ctypes.c_char_p]
+        self.lib.nvvmGetCompiledResult.restype = ctypes.c_int
+        self.lib.nvvmGetProgramLogSize.argtypes = [program, ctypes.POINTER(ctypes.c_size_t)]
