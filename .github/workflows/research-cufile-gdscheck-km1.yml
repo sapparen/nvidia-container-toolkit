@@ -18,10 +18,20 @@ jobs:
       - name: Run bounded official-package analysis
         shell: bash
         run: bash research/cufile-1201-gdscheck-km1.sh
+      - name: Compare exact 1.20.0 and 1.20.1 GDS tools packages
+        shell: bash
+        run: bash research/cufile-1200-1201-diff-km1.sh
       - name: Upload bounded research evidence
         uses: actions/upload-artifact@v4
         with:
           name: cufile-1201-gdscheck-km1-${{ github.run_id }}
           path: research-out
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload exact version-diff evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: cufile-1200-1201-diff-km1-${{ github.run_id }}
+          path: version-diff-out
           if-no-files-found: error
           retention-days: 14
