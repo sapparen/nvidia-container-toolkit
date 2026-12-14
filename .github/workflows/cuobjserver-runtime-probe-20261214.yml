@@ -1,0 +1,229 @@
+name: cuobjserver-runtime-probe-20261214
+
+on:
+  push:
+    branches:
+      - research/cuobjserver-2.1.0.101-acquire-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Install public runtime dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential binutils curl libibverbs1 librdmacm1 libmlx5-1 libnuma1
+
+      - name: Acquire exact NVIDIA release
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p probe/packages probe/runtime probe/dev probe/results
+          base='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64'
+          curl --fail --location --retry 5 --retry-all-errors \
+            "$base/libcuobjserver_2.1.0.101-1_amd64.deb" \
+            -o probe/packages/libcuobjserver_2.1.0.101-1_amd64.deb
+          curl --fail --location --retry 5 --retry-all-errors \
+            "$base/libcuobjserver-dev_2.1.0.101-1_amd64.deb" \
+            -o probe/packages/libcuobjserver-dev_2.1.0.101-1_amd64.deb
+          dpkg-deb --extract probe/packages/libcuobjserver_2.1.0.101-1_amd64.deb probe/runtime
+          dpkg-deb --extract probe/packages/libcuobjserver-dev_2.1.0.101-1_amd64.deb probe/dev
+          sha256sum probe/packages/*.deb | tee probe/results/package-sha256.txt
+          lib="$(find probe/runtime -type f -name 'libcuobjserver.so.2.1.0' | head -n1)"
+          sha256sum "$lib" | tee probe/results/elf-sha256.txt
+          readelf -nW "$lib" | tee probe/results/elf-notes.txt
+          nm -D "$lib" | grep -E 'getRDMABufferFromSgList|putRDMABufferFromSgList' \
+            | tee probe/results/exported-symbols.txt
+
+      - name: Build exact released-function discriminator
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > probe/sgview_probe.cpp <<'CPP'
+          #include <cuobjserver.h>
+          #include <dlfcn.h>
+          #include <cstddef>
+          #include <cstdint>
+          #include <cstdio>
+          #include <cstdlib>
+          #include <limits>
+          #include <string>
+          #include <vector>
+
+          struct fake_device_layout {
+              unsigned char prefix[0x28];
+              std::uint32_t lkey;
+          };
+
+          struct fake_rdma_entry_layout {
+              void* address;
+              std::size_t size;
+              void* device;
+              std::uint32_t lkey;
+              std::uint32_t padding;
+              void* mr;
+          };
+
+          struct rdma_buffer {
+              std::int32_t entry_count;
+              std::int32_t padding0;
+              std::size_t total_size;
+              fake_rdma_entry_layout* entries;
+              void* common_mr;
+              std::int32_t type;
+              std::int32_t padding1;
+          };
+
+          static_assert(sizeof(fake_rdma_entry_layout) == 40);
+          static_assert(offsetof(rdma_buffer, total_size) == 8);
+          static_assert(offsetof(rdma_buffer, entries) == 16);
+          static_assert(offsetof(rdma_buffer, common_mr) == 24);
+          static_assert(offsetof(rdma_buffer, type) == 32);
+          static_assert(sizeof(rdma_buffer) == 40);
+
+          using sg_vector = std::vector<cuObjScatterGatherEntryWithOffset_t>;
+          using get_fn = rdma_buffer* (*)(void*, rdma_buffer*, sg_vector);
+          using put_fn = void (*)(void*, rdma_buffer*);
+
+          struct test_case {
+              const char* name;
+              sg_vector entries;
+              bool expect_accept;
+          };
+
+          int main(int argc, char** argv) {
+              if (argc != 2) {
+                  std::fprintf(stderr, "usage: %s /path/to/libcuobjserver.so.2.1.0\n", argv[0]);
+                  return 2;
+              }
+              void* library = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+              if (!library) {
+                  std::fprintf(stderr, "dlopen failed: %s\n", dlerror());
+                  return 3;
+              }
+              auto get = reinterpret_cast<get_fn>(dlsym(
+                  library,
+                  "_ZN11cuObjServer23getRDMABufferFromSgListEP11rdma_bufferSt6vectorI33cuObjScatterGatherEntryWithOffsetSaIS3_EE"));
+              auto put = reinterpret_cast<put_fn>(dlsym(
+                  library,
+                  "_ZN11cuObjServer23putRDMABufferFromSgListEP11rdma_buffer"));
+              if (!get || !put) {
+                  std::fprintf(stderr, "required exported methods unavailable\n");
+                  return 4;
+              }
+
+              alignas(4096) static unsigned char backing[4096]{};
+              fake_device_layout device{};
+              device.lkey = 0x12345678u;
+              fake_rdma_entry_layout base_entry{
+                  backing, sizeof(backing), &device, device.lkey, 0u, nullptr
+              };
+              rdma_buffer base{1, 0, sizeof(backing), &base_entry, nullptr, 0, 0};
+
+              const loff_t huge = std::numeric_limits<loff_t>::max();
+              std::vector<test_case> cases{
+                  {"valid_start", {{0, 64}}, true},
+                  {"valid_end", {{static_cast<loff_t>(sizeof(backing) - 64), 64}}, true},
+                  {"aggregate_too_large", {{0, sizeof(backing) + 1}}, false},
+                  {"positive_oob_offset", {{static_cast<loff_t>(sizeof(backing) * 2), 64}}, true},
+                  {"negative_oob_offset", {{-64, 64}}, true},
+                  {"huge_positive_offset", {{huge, 1}}, true},
+                  {"mixed_total_equal_base", {{0, sizeof(backing) / 2}, {static_cast<loff_t>(sizeof(backing) * 2), sizeof(backing) / 2}}, true},
+              };
+
+              int failures = 0;
+              for (const auto& tc : cases) {
+                  rdma_buffer* view = get(nullptr, &base, tc.entries);
+                  const bool accepted = view != nullptr;
+                  std::printf("CASE=%s ACCEPTED=%d EXPECTED=%d", tc.name, accepted ? 1 : 0,
+                              tc.expect_accept ? 1 : 0);
+                  if (view) {
+                      std::printf(" COUNT=%d TOTAL=%zu TYPE=%d", view->entry_count,
+                                  view->total_size, view->type);
+                      for (int i = 0; i < view->entry_count; ++i) {
+                          const auto delta = static_cast<long long>(
+                              static_cast<unsigned char*>(view->entries[i].address) - backing);
+                          std::printf(" E%d_DELTA=%lld E%d_SIZE=%zu", i, delta, i,
+                                      view->entries[i].size);
+                      }
+                  }
+                  std::printf("\n");
+                  if (accepted != tc.expect_accept) ++failures;
+                  if (view) put(nullptr, view);
+              }
+
+              rdma_buffer wrong_type = base;
+              wrong_type.type = 2;
+              rdma_buffer* wrong = get(nullptr, &wrong_type, {{0, 64}});
+              std::printf("CASE=wrong_base_type ACCEPTED=%d EXPECTED=0\n", wrong ? 1 : 0);
+              if (wrong) { ++failures; put(nullptr, wrong); }
+
+              rdma_buffer multi_base = base;
+              multi_base.entry_count = 2;
+              rdma_buffer* multi = get(nullptr, &multi_base, {{0, 64}});
+              std::printf("CASE=multi_entry_base ACCEPTED=%d EXPECTED=0\n", multi ? 1 : 0);
+              if (multi) { ++failures; put(nullptr, multi); }
+
+              std::printf("OVERALL=%s FAILURES=%d\n", failures ? "FAIL" : "PASS", failures);
+              dlclose(library);
+              return failures ? 1 : 0;
+          }
+          CPP
+          inc="$(find probe/dev -type d -path '*/include' | head -n1)"
+          c++ -std=c++17 -O0 -g -Wall -Wextra -Werror -I"$inc" \
+            probe/sgview_probe.cpp -ldl -o probe/sgview_probe
+          sha256sum probe/sgview_probe | tee probe/results/probe-sha256.txt
+
+      - name: Execute matched matrix against exact ELF
+        shell: bash
+        run: |
+          set -euo pipefail
+          lib="$(find probe/runtime -type f -name 'libcuobjserver.so.2.1.0' | head -n1)"
+          libdir="$(dirname "$lib")"
+          for run in 1 2 3; do
+            LD_LIBRARY_PATH="$libdir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+              timeout 15s ./probe/sgview_probe "$lib" \
+              | tee "probe/results/runtime-matrix-run-${run}.txt"
+          done
+          diff -u probe/results/runtime-matrix-run-1.txt probe/results/runtime-matrix-run-2.txt
+          diff -u probe/results/runtime-matrix-run-1.txt probe/results/runtime-matrix-run-3.txt
+          grep -q '^CASE=aggregate_too_large ACCEPTED=0 EXPECTED=0' probe/results/runtime-matrix-run-1.txt
+          grep -q '^CASE=positive_oob_offset ACCEPTED=1 EXPECTED=1.*E0_DELTA=8192' probe/results/runtime-matrix-run-1.txt
+          grep -q '^CASE=negative_oob_offset ACCEPTED=1 EXPECTED=1.*E0_DELTA=-64' probe/results/runtime-matrix-run-1.txt
+          grep -q '^CASE=mixed_total_equal_base ACCEPTED=1 EXPECTED=1.*E1_DELTA=8192' probe/results/runtime-matrix-run-1.txt
+          grep -q '^OVERALL=PASS FAILURES=0' probe/results/runtime-matrix-run-1.txt
+
+      - name: Record environment and immutable evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            uname -a
+            id
+            ls -l /dev/infiniband 2>/dev/null || true
+            command -v rdma >/dev/null && rdma link show || true
+            command -v ibv_devices >/dev/null && ibv_devices || true
+          } > probe/results/environment.txt 2>&1
+          find probe -type f ! -name SHA256SUMS.all -print0 | sort -z | xargs -0 sha256sum > probe/SHA256SUMS.all
+          tar --sort=name --mtime='UTC 2026-12-14' --owner=0 --group=0 --numeric-owner \
+            -czf cuobjserver-2.1.0.101-runtime-probe.tar.gz probe
+          sha256sum cuobjserver-2.1.0.101-runtime-probe.tar.gz \
+            > cuobjserver-2.1.0.101-runtime-probe.tar.gz.sha256
+
+      - name: Upload exact runtime evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: cuobjserver-2.1.0.101-runtime-probe
+          path: |
+            cuobjserver-2.1.0.101-runtime-probe.tar.gz
+            cuobjserver-2.1.0.101-runtime-probe.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 7
