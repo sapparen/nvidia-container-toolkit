@@ -1,0 +1,194 @@
+name: Nsight Systems vclock surface KM1 v2
+
+on:
+  push:
+    branches:
+      - research-nsys-2026.6.1-vclock-surface-km1-v2-20261214
+    paths-ignore:
+      - research/nsys_vclock_surface_km1_v2/evidence/**
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nsys-vclock-surface-km1-v2-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      NSYS_DEB_URL: https://developer.nvidia.com/downloads/assets/tools/secure/nsight-systems/2026_6/nsightsystems-linux-cli-public-2026.6.1.251-39333969.deb
+      NSYS_DEB_PATH: /tmp/nsightsystems-linux-cli-public-2026.6.1.251-39333969.deb
+      NSYS_EXTRACT_DIR: /tmp/nsys-vclock-v2
+      EXPECTED_DEB_SHA256: 3455b6832266542fcf3b5a4c60a3abcdd1340444c7307c9ad20731efbeb0686a
+      EVIDENCE_DIR: research/nsys_vclock_surface_km1_v2/evidence
+      RESULT_PATH: research/nsys_vclock_surface_km1_v2/evidence/RESULT.json
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Prepare isolated runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(id -u)" -ne 0
+          sudo -n true
+          command -v strace >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y strace; }
+          mkdir -p "$EVIDENCE_DIR/logs" "$EVIDENCE_DIR/strace"
+          sudo rm -rf /tmp/nvidia/vclock /tmp/nsys-vclock-v2-* || true
+          { id; sudo -n id; uname -a; } > "$EVIDENCE_DIR/runner-identity.txt"
+
+      - name: Download, verify, and identify exact release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 4 --retry-all-errors \
+            --connect-timeout 30 --max-time 1200 \
+            --user-agent 'Mozilla/5.0 (compatible; authorized-security-research/1.0)' \
+            --output "$NSYS_DEB_PATH" "$NSYS_DEB_URL"
+          test "$(sha256sum "$NSYS_DEB_PATH" | awk '{print $1}')" = "$EXPECTED_DEB_SHA256"
+          test "$(dpkg-deb -f "$NSYS_DEB_PATH" Architecture)" = amd64
+          case "$(dpkg-deb -f "$NSYS_DEB_PATH" Version)" in 2026.6.1.251*) ;; *) exit 1;; esac
+          rm -rf "$NSYS_EXTRACT_DIR" && mkdir -p "$NSYS_EXTRACT_DIR"
+          dpkg-deb --extract "$NSYS_DEB_PATH" "$NSYS_EXTRACT_DIR"
+          mapfile -t nsys < <(find "$NSYS_EXTRACT_DIR" -type f -name nsys -perm /111 -print | sort)
+          mapfile -t plugin < <(find "$NSYS_EXTRACT_DIR" -type f -path '*/plugins/vclock/vclock_plugin' -perm /111 -print | sort)
+          mapfile -t yaml < <(find "$NSYS_EXTRACT_DIR" -type f -path '*/plugins/vclock/nsys-plugin.yaml' -print | sort)
+          test "${#nsys[@]}" -eq 1 && test "${#plugin[@]}" -eq 1 && test "${#yaml[@]}" -eq 1
+          NSYS_BIN="${nsys[0]}"; VCLOCK_BIN="${plugin[0]}"; VCLOCK_YAML="${yaml[0]}"
+          "$NSYS_BIN" --version > "$EVIDENCE_DIR/nsys-version.txt" 2>&1
+          grep -F '2026.6.1' "$EVIDENCE_DIR/nsys-version.txt"
+          cp "$VCLOCK_YAML" "$EVIDENCE_DIR/vclock-nsys-plugin.yaml"
+          sha256sum "$NSYS_DEB_PATH" "$NSYS_BIN" "$VCLOCK_BIN" "$VCLOCK_YAML" > "$EVIDENCE_DIR/product-sha256.txt"
+          strings -a -n 4 "$VCLOCK_BIN" > "$EVIDENCE_DIR/vclock-strings.txt"
+          grep -aEi 'vclock|socket|tmpdir|runtime.dir|listen|connect|bind|lock|domain|peer|path' \
+            "$EVIDENCE_DIR/vclock-strings.txt" > "$EVIDENCE_DIR/vclock-selected-strings.txt" || true
+          export NSYS_BIN VCLOCK_BIN VCLOCK_YAML
+          python3 - <<'PY'
+          import json,os,pathlib,subprocess,time
+          d=pathlib.Path(os.environ['NSYS_DEB_PATH']); n=pathlib.Path(os.environ['NSYS_BIN']); p=pathlib.Path(os.environ['VCLOCK_BIN']); y=pathlib.Path(os.environ['VCLOCK_YAML'])
+          sha=lambda x:subprocess.check_output(['sha256sum',str(x)],text=True).split()[0]
+          o={'schema':'nsys-vclock-product-identity/v2','captured_utc':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),'source_url':os.environ['NSYS_DEB_URL'],'package':{'name':subprocess.check_output(['dpkg-deb','-f',str(d),'Package'],text=True).strip(),'version':subprocess.check_output(['dpkg-deb','-f',str(d),'Version'],text=True).strip(),'architecture':subprocess.check_output(['dpkg-deb','-f',str(d),'Architecture'],text=True).strip(),'size':d.stat().st_size,'sha256':sha(d)},'nsys':{'path':str(n),'sha256':sha(n)},'vclock_plugin':{'path':str(p),'size':p.stat().st_size,'sha256':sha(p)},'plugin_yaml':{'path':str(y),'sha256':sha(y)}}
+          pathlib.Path(os.environ['EVIDENCE_DIR'],'PRODUCT_IDENTITY.json').write_text(json.dumps(o,indent=2,sort_keys=True)+'\n')
+          PY
+          echo "NSYS_BIN=$NSYS_BIN" >> "$GITHUB_ENV"
+          echo "VCLOCK_BIN=$VCLOCK_BIN" >> "$GITHUB_ENV"
+
+      - name: Capture registration and CLI controls
+        shell: bash
+        run: |
+          set -u -o pipefail
+          capture() {
+            local name="$1"; shift
+            local rc=0
+            timeout 12s "$@" > "$EVIDENCE_DIR/logs/${name}.stdout" 2> "$EVIDENCE_DIR/logs/${name}.stderr" || rc=$?
+            printf '%s\n' "$rc" > "$EVIDENCE_DIR/logs/${name}.rc"
+            return 0
+          }
+          capture plugins-list "$NSYS_BIN" plugins list
+          capture vclock-help "$VCLOCK_BIN" --help
+          capture vclock-noargs-user env -u XDG_RUNTIME_DIR -u NSYS_TMPDIR "$VCLOCK_BIN"
+          capture vclock-noargs-root sudo -n env -u XDG_RUNTIME_DIR -u NSYS_TMPDIR "$VCLOCK_BIN"
+
+      - name: Trace authentic user and root provider-consumer paths
+        shell: bash
+        run: |
+          set -u -o pipefail
+          trace_user() {
+            local name="$1"; shift; local rc=0
+            timeout 15s env -u XDG_RUNTIME_DIR -u NSYS_TMPDIR strace -ff -s 2048 -yy \
+              -e trace=file,network,process -o "$EVIDENCE_DIR/strace/${name}" "$@" \
+              > "$EVIDENCE_DIR/logs/${name}.stdout" 2> "$EVIDENCE_DIR/logs/${name}.stderr" || rc=$?
+            printf '%s\n' "$rc" > "$EVIDENCE_DIR/logs/${name}.rc"
+          }
+          trace_root() {
+            local name="$1"; shift; local rc=0
+            timeout 15s sudo -n env -u XDG_RUNTIME_DIR -u NSYS_TMPDIR strace -ff -s 2048 -yy \
+              -e trace=file,network,process -o "$EVIDENCE_DIR/strace/${name}" "$@" \
+              > "$EVIDENCE_DIR/logs/${name}.stdout" 2> "$EVIDENCE_DIR/logs/${name}.stderr" || rc=$?
+            printf '%s\n' "$rc" > "$EVIDENCE_DIR/logs/${name}.rc"
+          }
+          state() { { echo "$1"; find /tmp/nvidia -maxdepth 5 -printf '%M %u %g %i %p -> %l\n' 2>&1 || true; } > "$EVIDENCE_DIR/path-state-$1.txt"; }
+          state before
+          trace_user vclock-provider-user "$VCLOCK_BIN" --peers 127.0.0.1:54906 --listen 127.0.0.1 --port 54905 -v
+          state after-user-provider
+          sudo rm -rf /tmp/nvidia/vclock || true
+          trace_root vclock-provider-root "$VCLOCK_BIN" --peers 127.0.0.1:54905 --listen 127.0.0.1 --port 54906 -v
+          state after-root-provider
+          sudo rm -rf /tmp/nvidia/vclock || true
+          trace_user nsys-consumer-user "$NSYS_BIN" profile --force-overwrite=true \
+            --output=/tmp/nsys-vclock-v2-user --trace=none --sample=none --cpuctxsw=none \
+            --duration=2 --enable=vclock /bin/sleep 1
+          state after-user-consumer
+          sudo rm -rf /tmp/nvidia/vclock || true
+          trace_root nsys-consumer-root "$NSYS_BIN" profile --force-overwrite=true \
+            --output=/tmp/nsys-vclock-v2-root --trace=none --sample=none --cpuctxsw=none \
+            --duration=2 --enable=vclock /bin/sleep 1
+          state after-root-consumer
+          grep -aEh '/tmp/nvidia|vclock|AF_UNIX|\.sock|\.lock' "$EVIDENCE_DIR"/strace/* > "$EVIDENCE_DIR/vclock-trace-lines.txt" || true
+
+      - name: Derive conservative result
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,pathlib,re,time
+          r=pathlib.Path(os.environ['EVIDENCE_DIR'])
+          def text(p):
+            try:return p.read_text(encoding='utf-8',errors='replace')
+            except:return ''
+          def rc(n):
+            try:return int(text(r/'logs'/f'{n}.rc').strip())
+            except:return None
+          names=['vclock-provider-user','vclock-provider-root','nsys-consumer-user','nsys-consumer-root']
+          traces={}
+          for n in names:
+            body=''.join(text(p) for p in sorted((r/'strace').glob(n+'*')))
+            lines=[x for x in body.splitlines() if re.search(r'/tmp/nvidia|vclock|\.sock|\.lock',x,re.I)]
+            paths=sorted(set(re.findall(r'"([^"\n]*(?:vclock|/tmp/nvidia)[^"\n]*)"',body,re.I)))
+            traces[n]={'rc':rc(n),'files':[p.name for p in sorted((r/'strace').glob(n+'*'))],'selected_lines':lines[-1200:],'paths':paths,'tmp_default':any('/tmp/nvidia/vclock' in x for x in lines),'bind':any('bind(' in x for x in lines),'connect':any('connect(' in x for x in lines),'rename':any(('rename(' in x or 'renameat' in x) for x in lines),'unlink':any(('unlink(' in x or 'unlinkat' in x) for x in lines)}
+          user_paths=set(traces['vclock-provider-user']['paths']+traces['nsys-consumer-user']['paths'])
+          root_paths=set(traces['vclock-provider-root']['paths']+traces['nsys-consumer-root']['paths'])
+          shared=sorted(user_paths & root_paths)
+          plugin_list=text(r/'logs'/'plugins-list.stdout')+text(r/'logs'/'plugins-list.stderr')
+          o={'schema':'nsys-vclock-surface-km1-v2','instruction_version':'v2.0-KM1','generated_utc':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),'research_question':'Does authentic Nsight Systems 2026.6.1 vclock use a default cross-user /tmp socket namespace that is naturally reached by a distinct root execution?','product_identity':json.loads(text(r/'PRODUCT_IDENTITY.json')) if (r/'PRODUCT_IDENTITY.json').exists() else None,'plugin_listed':'vclock' in plugin_list.lower(),'traces':traces,'user_path_reached':traces['vclock-provider-user']['tmp_default'] or traces['nsys-consumer-user']['tmp_default'],'root_path_reached':traces['vclock-provider-root']['tmp_default'] or traces['nsys-consumer-root']['tmp_default'],'exact_shared_paths':shared,'attacker_precreation_tested':False,'separate_authority_signal':False,'protected_effect_demonstrated':False,'scope_changed_demonstrated':False,'cvss':None,'bounty_qualification':'NOT_QUALIFIED','promotion_status':'NOT_PROMOTED','limitations':['Surface mapping only; no path precreation or peer impersonation was attempted.','Root execution is harness-selected; the product YAML states no special operating-system privileges are required.','The feature is explicitly experimental and requires provider setup plus opt-in --enable=vclock.','Shared parent/path strings alone do not prove cross-user connection or protected impact.']}
+          pathlib.Path(os.environ['RESULT_PATH']).parent.mkdir(parents=True,exist_ok=True)
+          pathlib.Path(os.environ['RESULT_PATH']).write_text(json.dumps(o,indent=2,sort_keys=True)+'\n')
+          print(json.dumps({k:o[k] for k in ('plugin_listed','user_path_reached','root_path_reached','exact_shared_paths','protected_effect_demonstrated','bounty_qualification','promotion_status')},indent=2,sort_keys=True))
+          PY
+
+      - name: Hash evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          find "$EVIDENCE_DIR" -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > "$EVIDENCE_DIR/SHA256SUMS"
+
+      - name: Upload immutable v2 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsys-vclock-surface-km1-v2-${{ github.run_id }}
+          path: research/nsys_vclock_surface_km1_v2/evidence/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Commit compact v2 result
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$RESULT_PATH" || exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "$RESULT_PATH" "$EVIDENCE_DIR/PRODUCT_IDENTITY.json" "$EVIDENCE_DIR/SHA256SUMS"
+          git diff --cached --quiet && exit 0
+          git commit -m 'research: record corrected Nsight Systems vclock surface result'
+          git push
