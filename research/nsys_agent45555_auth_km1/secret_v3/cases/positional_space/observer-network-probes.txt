@@ -1,0 +1,7 @@
+connect_only ConnectionRefusedError [Errno 111] Connection refused
+wrong_raw ConnectionRefusedError [Errno 111] Connection refused
+wrong_line ConnectionRefusedError [Errno 111] Connection refused
+good_raw ConnectionRefusedError [Errno 111] Connection refused
+good_line ConnectionRefusedError [Errno 111] Connection refused
+good_le32 ConnectionRefusedError [Errno 111] Connection refused
+good_be32 ConnectionRefusedError [Errno 111] Connection refused

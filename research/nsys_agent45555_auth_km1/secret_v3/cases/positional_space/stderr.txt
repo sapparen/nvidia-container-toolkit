@@ -1,0 +1,1 @@
+strace: Can't fopen '/home/runner/work/nvidia-container-toolkit/nvidia-container-toolkit/research/nsys_agent45555_auth_km1/secret_v3/cases/positional_space/strace.3393': Permission denied

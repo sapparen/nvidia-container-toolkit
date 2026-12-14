@@ -1,0 +1,6 @@
+case	listener_45555	agent_alive	observer_cmdline_contains_secret	observer_connect_ok
+localhost_before_secret	no	yes	no	no
+localhost_first	no	yes	no	no
+positional_equals	no	yes	no	no
+positional_space	no	yes	no	no
+secret_before_localhost	no	yes	no	no
