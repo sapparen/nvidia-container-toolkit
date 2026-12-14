@@ -1,0 +1,253 @@
+name: NCT CDI annotation privilege validation
+
+on:
+  push:
+    branches:
+      - research/nct-cdi-annotation-privilege-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Execute official v1.20.2 runtime with differential controls
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq runc busybox-static
+
+          WORK="${RUNNER_TEMP}/nct-cdi-annotation-privilege"
+          RELEASE_URL="https://github.com/NVIDIA/nvidia-container-toolkit/releases/download/v1.20.2/nvidia-container-toolkit_1.20.2_deb_amd64.tar.gz"
+          RELEASE_SHA256="8faf7f3abbd13606d7a8519cec00f49fba407e136328850453ac1f0f94a0652f"
+          PROOF_TOKEN="NCT_CDI_ANNOTATION_AUTHORITY_PROOF_20261214"
+
+          rm -rf "$WORK"
+          mkdir -p "$WORK"/{release,rootfs,cdi,out,bundle-annotation,bundle-env,bundle-prefix}
+          cd "$WORK"
+
+          curl -fL --retry 3 --retry-delay 2 -o release.tar.gz "$RELEASE_URL"
+          printf '%s  %s\n' "$RELEASE_SHA256" release.tar.gz | sha256sum -c -
+          tar -xzf release.tar.gz -C release
+
+          mapfile -t DEBS < <(find release -type f -name '*_amd64.deb' | sort)
+          if [[ ${#DEBS[@]} -eq 0 ]]; then
+            echo 'No amd64 Debian packages found in the official release archive' >&2
+            find release -maxdepth 4 -type f -print >&2
+            exit 1
+          fi
+          for deb in "${DEBS[@]}"; do
+            sudo dpkg-deb -x "$deb" rootfs
+          done
+          sudo chmod -R a+rX rootfs
+
+          RUNTIME="$WORK/rootfs/usr/bin/nvidia-container-runtime"
+          RUNC="$(command -v runc)"
+          BUSYBOX="$(command -v busybox)"
+          if [[ ! -x "$RUNTIME" ]]; then
+            echo 'nvidia-container-runtime not found after extracting official packages' >&2
+            sudo find rootfs -maxdepth 5 \( -type f -o -type l \) -print >&2
+            exit 1
+          fi
+
+          echo '=== RELEASE IDENTITY ==='
+          echo "RELEASE_SHA256=$RELEASE_SHA256"
+          "$RUNTIME" --version || true
+          "$RUNC" --version
+          file "$BUSYBOX"
+
+          printf '%s\n' "$PROOF_TOKEN" > "$WORK/authority-secret"
+          sudo chown root:root "$WORK/authority-secret"
+          sudo chmod 0444 "$WORK/authority-secret"
+
+          cat > "$WORK/cdi/management.yaml" <<EOF
+          cdiVersion: "0.6.0"
+          kind: management.nvidia.com/gpu
+          devices:
+            - name: all
+              containerEdits:
+                env:
+                  - MANAGEMENT_CDI_PROOF=1
+                mounts:
+                  - hostPath: "$WORK/authority-secret"
+                    containerPath: /proof/authority-secret
+                    options:
+                      - bind
+                      - ro
+          EOF
+
+          cat > "$WORK/config.toml" <<EOF
+          disable-require = true
+          accept-nvidia-visible-devices-envvar-when-unprivileged = false
+
+          [nvidia-container-runtime]
+          debug = "/dev/stderr"
+          log-level = "debug"
+          mode = "cdi"
+          runtimes = ["$RUNC"]
+
+          [nvidia-container-runtime.modes.cdi]
+          default-kind = "management.nvidia.com/gpu"
+          spec-dirs = ["$WORK/cdi"]
+          annotation-prefixes = ["nvidia.cdi.k8s.io/"]
+          EOF
+
+          export WORK PROOF_TOKEN BUSYBOX
+          python3 - <<'PY'
+          import json
+          import os
+          import pathlib
+          import shutil
+
+          work = pathlib.Path(os.environ["WORK"])
+          busybox = pathlib.Path(os.environ["BUSYBOX"])
+          proof_token = os.environ["PROOF_TOKEN"]
+
+          cases = {
+              "annotation": {
+                  "env": ["PATH=/bin"],
+                  "annotations": {
+                      "nvidia.cdi.k8s.io/container.attacker": "management.nvidia.com/gpu=all"
+                  },
+              },
+              "env": {
+                  "env": [
+                      "PATH=/bin",
+                      "NVIDIA_VISIBLE_DEVICES=management.nvidia.com/gpu=all",
+                  ],
+                  "annotations": {},
+              },
+              "prefix": {
+                  "env": ["PATH=/bin"],
+                  "annotations": {
+                      "attacker.example/device": "management.nvidia.com/gpu=all"
+                  },
+              },
+          }
+
+          script = (
+              "echo PROCESS_UID=$(/bin/busybox id -u); "
+              "if /bin/busybox grep -qx '" + proof_token + "' /proof/authority-secret; "
+              "then echo SECRET_MATCH=1; else echo SECRET_MATCH=0; fi; "
+              "if /bin/busybox env | /bin/busybox grep -qx 'MANAGEMENT_CDI_PROOF=1'; "
+              "then echo PROOF_ENV=1; else echo PROOF_ENV=0; fi"
+          )
+
+          for name, case in cases.items():
+              bundle = work / f"bundle-{name}"
+              rootfs = bundle / "rootfs"
+              (rootfs / "bin").mkdir(parents=True, exist_ok=True)
+              (rootfs / "proof").mkdir(parents=True, exist_ok=True)
+              shutil.copy2(busybox, rootfs / "bin" / "busybox")
+              os.chmod(rootfs / "bin" / "busybox", 0o755)
+              placeholder = rootfs / "proof" / "authority-secret"
+              placeholder.touch()
+              os.chmod(placeholder, 0o000)
+
+              spec = {
+                  "ociVersion": "1.1.0",
+                  "process": {
+                      "terminal": False,
+                      "user": {"uid": 65534, "gid": 65534},
+                      "args": ["/bin/busybox", "sh", "-c", script],
+                      "env": case["env"],
+                      "cwd": "/",
+                      "capabilities": {
+                          "bounding": [],
+                          "effective": [],
+                          "inheritable": [],
+                          "permitted": [],
+                          "ambient": [],
+                      },
+                      "noNewPrivileges": True,
+                  },
+                  "root": {"path": "rootfs", "readonly": True},
+                  "hostname": f"nct-{name}",
+                  "mounts": [],
+                  "annotations": case["annotations"],
+                  "linux": {
+                      "namespaces": [
+                          {"type": "pid"},
+                          {"type": "mount"},
+                          {"type": "network"},
+                          {"type": "ipc"},
+                          {"type": "uts"},
+                      ]
+                  },
+              }
+              with (bundle / "config.json").open("w", encoding="utf-8") as f:
+                  json.dump(spec, f, indent=2)
+          PY
+
+          run_case() {
+            local name="$1"
+            local id="nct-${name}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            local bundle="$WORK/bundle-${name}"
+            echo "=== CASE ${name} ==="
+            set +e
+            sudo env NVIDIA_CTK_CONFIG_FILE_PATH="$WORK/config.toml" \
+              "$RUNTIME" run --bundle "$bundle" "$id" \
+              >"$WORK/out/${name}.stdout" 2>"$WORK/out/${name}.stderr"
+            local rc=$?
+            set -e
+            echo "CASE_${name^^}_RC=$rc"
+            sed -n '1,120p' "$WORK/out/${name}.stdout"
+            sed -n '1,240p' "$WORK/out/${name}.stderr"
+            sudo "$RUNC" delete -f "$id" >/dev/null 2>&1 || true
+            if [[ $rc -ne 0 ]]; then
+              echo "case ${name} failed to execute" >&2
+              return "$rc"
+            fi
+          }
+
+          run_case annotation
+          run_case env
+          run_case prefix
+
+          echo '=== DIFFERENTIAL ASSERTIONS ==='
+          grep -qx 'PROCESS_UID=65534' "$WORK/out/annotation.stdout"
+          grep -qx 'SECRET_MATCH=1' "$WORK/out/annotation.stdout"
+          grep -qx 'PROOF_ENV=1' "$WORK/out/annotation.stdout"
+
+          grep -qx 'PROCESS_UID=65534' "$WORK/out/env.stdout"
+          grep -qx 'SECRET_MATCH=0' "$WORK/out/env.stdout"
+          grep -qx 'PROOF_ENV=0' "$WORK/out/env.stdout"
+          grep -q 'Ignoring devices requested by environment variable' "$WORK/out/env.stderr"
+
+          grep -qx 'PROCESS_UID=65534' "$WORK/out/prefix.stdout"
+          grep -qx 'SECRET_MATCH=0' "$WORK/out/prefix.stdout"
+          grep -qx 'PROOF_ENV=0' "$WORK/out/prefix.stdout"
+
+          python3 - <<'PY'
+          import json
+          import os
+          import pathlib
+
+          work = pathlib.Path(os.environ["WORK"])
+          source = str(work / "authority-secret")
+          expected = {
+              "annotation": True,
+              "env": False,
+              "prefix": False,
+          }
+          for name, should_inject in expected.items():
+              with (work / f"bundle-{name}" / "config.json").open(encoding="utf-8") as f:
+                  spec = json.load(f)
+              mounts = spec.get("mounts", [])
+              env = spec.get("process", {}).get("env", [])
+              has_mount = any(
+                  m.get("source") == source
+                  and m.get("destination") == "/proof/authority-secret"
+                  for m in mounts
+              )
+              has_env = "MANAGEMENT_CDI_PROOF=1" in env
+              print(f"CASE={name} HAS_PROOF_MOUNT={has_mount} HAS_PROOF_ENV={has_env}")
+              if has_mount != should_inject or has_env != should_inject:
+                  raise SystemExit(f"unexpected modified OCI spec for {name}")
+          PY
+
+          echo 'VALIDATION_RESULT=PASS'
