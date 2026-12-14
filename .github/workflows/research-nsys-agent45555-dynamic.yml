@@ -1,0 +1,304 @@
+name: Research Nsight Systems 45555 dynamic boundary
+
+on:
+  push:
+    branches:
+      - research-nsys-2026.6.1-agent45555-auth-km1-20261214
+    paths:
+      - .github/workflows/research-nsys-agent45555-dynamic.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  dynamic-boundary:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      DEB_URL: https://developer.nvidia.com/downloads/assets/tools/secure/nsight-systems/2026_6/nsightsystems-linux-cli-public-2026.6.1.251-39333969.deb
+      DEB_SHA256: 3455b6832266542fcf3b5a4c60a3abcdd1340444c7307c9ad20731efbeb0686a
+      DEB_SIZE: '232894230'
+      OUT_REL: research/nsys_agent45555_auth_km1/dynamic
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research-nsys-2026.6.1-agent45555-auth-km1-20261214
+
+      - name: Install isolated inspection dependencies
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            binutils file ripgrep strace lsof iproute2 netcat-openbsd socat \
+            jq python3 python3-protobuf procps psmisc util-linux libcap2-bin
+
+      - name: Download, verify, and extract exact public release
+        run: |
+          set -euxo pipefail
+          rm -rf /tmp/nsys-cli-root /tmp/nsys-cli.deb
+          mkdir -p /tmp/nsys-cli-root "$OUT_REL"
+          curl --fail --location --retry 4 --retry-delay 3 \
+            -A 'Mozilla/5.0' "$DEB_URL" -o /tmp/nsys-cli.deb
+          actual_sha="$(sha256sum /tmp/nsys-cli.deb | awk '{print $1}')"
+          actual_size="$(stat -c %s /tmp/nsys-cli.deb)"
+          test "$actual_sha" = "$DEB_SHA256"
+          test "$actual_size" = "$DEB_SIZE"
+          dpkg-deb -x /tmp/nsys-cli.deb /tmp/nsys-cli-root
+          {
+            printf 'url=%s\n' "$DEB_URL"
+            printf 'sha256=%s\n' "$actual_sha"
+            printf 'size=%s\n' "$actual_size"
+            printf 'package=%s\n' "$(dpkg-deb -f /tmp/nsys-cli.deb Package)"
+            printf 'version=%s\n' "$(dpkg-deb -f /tmp/nsys-cli.deb Version)"
+            printf 'architecture=%s\n' "$(dpkg-deb -f /tmp/nsys-cli.deb Architecture)"
+          } > "$OUT_REL/provenance.txt"
+
+      - name: Map hidden daemon, protocol, and authentication surfaces
+        run: |
+          set -euxo pipefail
+          base=/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1
+          target="$base/target-linux-x64"
+          host="$base/host-linux-x64"
+          out="$OUT_REL"
+
+          file "$target/nsys" "$target/nsys-launcher" \
+            "$host/libAgentAPI.so" "$host/libProtobufComm.so" \
+            "$host/libProtobufCommClient.so" "$host/libProtobufCommProto.so" \
+            > "$out/candidate-identities.txt"
+          sha256sum "$target/nsys" "$target/nsys-launcher" \
+            "$host/libAgentAPI.so" "$host/libProtobufComm.so" \
+            "$host/libProtobufCommClient.so" "$host/libProtobufCommProto.so" \
+            > "$out/candidate-sha256.txt"
+
+          : > "$out/binaries-with-daemon-marker.txt"
+          : > "$out/binaries-with-45555-marker.txt"
+          while IFS= read -r -d '' f; do
+            if strings -a -n 4 "$f" 2>/dev/null | grep -Fq -- '--daemon'; then
+              printf '%s\n' "$f" >> "$out/binaries-with-daemon-marker.txt"
+            fi
+            if strings -a -n 4 "$f" 2>/dev/null | grep -Fq '45555'; then
+              printf '%s\n' "$f" >> "$out/binaries-with-45555-marker.txt"
+            fi
+          done < <(find "$base" -type f -perm /111 -print0)
+          sort -u -o "$out/binaries-with-daemon-marker.txt" "$out/binaries-with-daemon-marker.txt"
+          sort -u -o "$out/binaries-with-45555-marker.txt" "$out/binaries-with-45555-marker.txt"
+
+          : > "$out/marker-context.txt"
+          while IFS= read -r f; do
+            [ -f "$f" ] || continue
+            printf '\n===== %s =====\n' "$f" >> "$out/marker-context.txt"
+            strings -a -n 4 "$f" | nl -ba \
+              | grep -Ein -C 18 -- '--daemon|--lock_file|45555|authentication|authorize|token|nonce|challenge|handshake|certificate|tls|ssl|listen|bind|accept|connect|protobuf|agent' \
+              | head -n 2400 >> "$out/marker-context.txt" || true
+          done < <(cat "$out/binaries-with-daemon-marker.txt" "$out/binaries-with-45555-marker.txt"; \
+                    printf '%s\n' "$host/libAgentAPI.so" "$host/libProtobufComm.so" \
+                      "$host/libProtobufCommClient.so" "$host/libProtobufCommProto.so")
+
+          : > "$out/network-crypto-imports.txt"
+          for f in "$target/nsys" "$host/libAgentAPI.so" "$host/libProtobufComm.so" \
+                   "$host/libProtobufCommClient.so" "$host/libProtobufCommProto.so"; do
+            printf '\n===== %s =====\n' "$f" >> "$out/network-crypto-imports.txt"
+            objdump -T "$f" 2>/dev/null \
+              | grep -Ei ' (socket|bind|listen|accept|accept4|connect|send|recv|sendmsg|recvmsg|poll|epoll_wait|getaddrinfo|SSL_|TLS_|EVP_|HMAC|SHA[0-9]|RAND_|X509_)' \
+              >> "$out/network-crypto-imports.txt" || true
+          done
+
+          {
+            printf '===== nsys --help service =====\n'
+            timeout 10s "$target/nsys" --help service 2>&1 || true
+            printf '\n===== nsys service --help =====\n'
+            timeout 10s "$target/nsys" service --help 2>&1 || true
+            printf '\n===== nsys --daemon --help =====\n'
+            timeout 10s "$target/nsys" --daemon --help 2>&1 || true
+            printf '\n===== nsys --daemon --build_id =====\n'
+            timeout 10s "$target/nsys" --daemon --build_id 2>&1 || true
+          } > "$out/command-help.txt"
+
+          pb="$target/python/packages/NsysServer_pb2.py"
+          cp "$pb" "$out/NsysServer_pb2.py.txt"
+          PYTHONPATH="$target/python/packages" python3 - <<'PY' > "$out/NsysServer-descriptor.txt" 2>&1 || true
+          import NsysServer_pb2
+          fd = NsysServer_pb2.DESCRIPTOR
+          print('file:', fd.name)
+          print('package:', fd.package)
+          for enum in fd.enum_types_by_name.values():
+              print('ENUM', enum.full_name)
+              for value in enum.values:
+                  print(' ', value.name, value.number)
+          for msg in fd.message_types_by_name.values():
+              print('MESSAGE', msg.full_name)
+              for field in msg.fields:
+                  print(' ', field.number, field.name, field.type, field.label, getattr(field.message_type, 'full_name', ''))
+          for service in fd.services_by_name.values():
+              print('SERVICE', service.full_name)
+              for method in service.methods:
+                  print(' ', method.name, method.input_type.full_name, '->', method.output_type.full_name,
+                        'client_stream=', method.client_streaming, 'server_stream=', method.server_streaming)
+          PY
+
+      - name: Probe candidate modes in a private network namespace
+        run: |
+          set -euxo pipefail
+          out_abs="$GITHUB_WORKSPACE/$OUT_REL"
+          mkdir -p "$out_abs/cases"
+          chmod -R a+rwx "$out_abs"
+          runner_uid="$(id -u)"
+          runner_gid="$(id -g)"
+          cat > /tmp/nsys-private-probe.sh <<'BASH'
+          #!/usr/bin/env bash
+          set -u
+          ip link set lo up
+          OUT="$1"
+          NSYS="$2"
+          RUNNER_UID="$3"
+          RUNNER_GID="$4"
+          export LD_LIBRARY_PATH="$(dirname "$NSYS"):${LD_LIBRARY_PATH:-}"
+
+          python_probe() {
+            local label="$1"
+            python3 - "$label" <<'PY'
+          import socket, sys, time
+          label=sys.argv[1]
+          probes=[('connect_only', None), ('newline', b'\n'), ('four_nul', b'\x00\x00\x00\x00'), ('nsys_marker', b'NSYS')]
+          endpoints=[(socket.AF_INET, ('127.0.0.1',45555)), (socket.AF_INET6, ('::1',45555))]
+          print('label=', label)
+          for family, endpoint in endpoints:
+              for name, payload in probes:
+                  s=socket.socket(family, socket.SOCK_STREAM)
+                  s.settimeout(1.0)
+                  try:
+                      s.connect(endpoint)
+                      print(endpoint, name, 'CONNECT_OK')
+                      if payload is not None:
+                          s.sendall(payload)
+                          print(endpoint, name, 'SENT', payload.hex())
+                      try:
+                          data=s.recv(256)
+                          print(endpoint, name, 'RECV', data.hex(), 'LEN', len(data))
+                      except socket.timeout:
+                          print(endpoint, name, 'RECV_TIMEOUT')
+                  except Exception as e:
+                      print(endpoint, name, type(e).__name__, str(e))
+                  finally:
+                      s.close()
+                  time.sleep(0.15)
+          PY
+          }
+
+          run_case() {
+            local name="$1" mode="$2"; shift 2
+            local d="$OUT/cases/$name"
+            mkdir -p "$d"
+            chmod 777 "$d"
+            printf 'name=%s\nmode=%s\nargv=' "$name" "$mode" > "$d/metadata.txt"
+            printf '%q ' "$@" >> "$d/metadata.txt"
+            printf '\n' >> "$d/metadata.txt"
+            ss -lntup > "$d/listeners-before.txt" 2>&1 || true
+            if [ "$mode" = user ]; then
+              timeout --signal=TERM --kill-after=2s 14s \
+                setpriv --reuid="$RUNNER_UID" --regid="$RUNNER_GID" --clear-groups \
+                strace -ff -s 512 -o "$d/strace" -e trace=network,process,file \
+                "$@" > "$d/stdout.txt" 2> "$d/stderr.txt" &
+            else
+              timeout --signal=TERM --kill-after=2s 14s \
+                strace -ff -s 512 -o "$d/strace" -e trace=network,process,file \
+                "$@" > "$d/stdout.txt" 2> "$d/stderr.txt" &
+            fi
+            local supervisor=$!
+            printf 'supervisor_pid=%s\n' "$supervisor" >> "$d/metadata.txt"
+            sleep 2
+            {
+              date --iso-8601=seconds
+              ps -eo pid,ppid,euid,egid,stat,args --forest
+              printf '\nPSTREE\n'
+              pstree -ap || true
+            } > "$d/processes-during.txt" 2>&1
+            ss -lntup > "$d/listeners-during.txt" 2>&1 || true
+            lsof -nP -iTCP -sTCP:LISTEN > "$d/lsof-listeners-during.txt" 2>&1 || true
+            python_probe "$name" > "$d/handshake-probes.txt" 2>&1 || true
+            sleep 1
+            ss -lntup > "$d/listeners-after-probes.txt" 2>&1 || true
+            ps -eo pid,ppid,euid,egid,stat,args --forest > "$d/processes-after-probes.txt" 2>&1 || true
+            if kill -0 "$supervisor" 2>/dev/null; then
+              printf 'alive_after_probes=true\n' >> "$d/metadata.txt"
+            else
+              printf 'alive_after_probes=false\n' >> "$d/metadata.txt"
+            fi
+            wait "$supervisor" || printf 'exit_status=%s\n' "$?" >> "$d/metadata.txt"
+            pkill -TERM -f '/tmp/nsys-cli-root/.*/target-linux-x64/nsys' 2>/dev/null || true
+            sleep 0.3
+            pkill -KILL -f '/tmp/nsys-cli-root/.*/target-linux-x64/nsys' 2>/dev/null || true
+          }
+
+          run_case user_service user "$NSYS" service
+          run_case root_service root "$NSYS" service
+          run_case user_daemon_lock user "$NSYS" --daemon --lock_file /tmp/nsys-user-agent.lock
+          run_case root_daemon_lock root "$NSYS" --daemon --lock_file /tmp/nsys-root-agent.lock
+          run_case user_profile_control user "$NSYS" profile --force-overwrite=true -o /tmp/nsys-control /bin/sleep 3
+          BASH
+          chmod +x /tmp/nsys-private-probe.sh
+
+          if sudo unshare --net true; then
+            printf 'private_network_namespace=true\n' > "$out_abs/isolation.txt"
+            sudo unshare --net /tmp/nsys-private-probe.sh \
+              "$out_abs" \
+              /tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys \
+              "$runner_uid" "$runner_gid"
+          else
+            printf 'private_network_namespace=false\nprobe_skipped=true\n' > "$out_abs/isolation.txt"
+          fi
+          sudo chown -R "$(id -u):$(id -g)" "$out_abs"
+
+      - name: Reduce dynamic evidence and apply promotion gate
+        run: |
+          set -euxo pipefail
+          out="$OUT_REL"
+          {
+            printf '# Nsight Systems 2026.6.1 agent 45555 dynamic boundary result\n\n'
+            printf -- '- INSTRUCTION_VERSION: v2.0-KM1\n'
+            printf -- '- Product: NVIDIA Nsight Systems CLI 2026.6.1\n'
+            printf -- '- Package SHA-256: %s\n' "$DEB_SHA256"
+            printf -- '- Isolation: %s\n' "$(tr '\n' ';' < "$out/isolation.txt")"
+            printf -- '- Vulnerability claim: none\n'
+            printf -- '- Report folder: none\n\n'
+            printf '## Observed listeners and probe outcomes\n\n'
+            for d in "$out"/cases/*; do
+              [ -d "$d" ] || continue
+              printf '### %s\n' "$(basename "$d")"
+              sed -n '1,20p' "$d/metadata.txt" || true
+              printf '\nListeners during:\n```\n'
+              sed -n '1,40p' "$d/listeners-during.txt" || true
+              printf '```\nProbe summary:\n```\n'
+              sed -n '1,80p' "$d/handshake-probes.txt" || true
+              printf '```\n\n'
+            done
+            printf '## Promotion gate\n\n'
+            printf 'No finding may be promoted unless an unauthenticated peer is shown to obtain a protected command or data capability from a separately privileged released-product agent, with a legitimate-controller control and scope/duplicate clearance. Listener presence, cleartext transport, connection acceptance, malformed-frame handling, or a crash alone is insufficient.\n'
+          } > "$out/RESULT-DYNAMIC.md"
+
+          {
+            printf 'case\tlistener_45555\tconnect_ok\talive_after_probes\n'
+            for d in "$out"/cases/*; do
+              [ -d "$d" ] || continue
+              case_name="$(basename "$d")"
+              listener=no; connect=no; alive=unknown
+              grep -q '45555' "$d/listeners-during.txt" 2>/dev/null && listener=yes || true
+              grep -q 'CONNECT_OK' "$d/handshake-probes.txt" 2>/dev/null && connect=yes || true
+              alive="$(awk -F= '$1=="alive_after_probes" {print $2}' "$d/metadata.txt" | tail -n1)"
+              printf '%s\t%s\t%s\t%s\n' "$case_name" "$listener" "$connect" "${alive:-unknown}"
+            done
+          } > "$out/case-summary.tsv"
+
+      - name: Commit evidence to isolated research branch
+        run: |
+          set -euxo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "$OUT_REL"
+          if git diff --cached --quiet; then
+            echo 'No evidence changes to commit'
+          else
+            git commit -m 'research: record isolated Nsight Systems 45555 dynamic evidence'
+            git push origin HEAD:research-nsys-2026.6.1-agent45555-auth-km1-20261214
+          fi
