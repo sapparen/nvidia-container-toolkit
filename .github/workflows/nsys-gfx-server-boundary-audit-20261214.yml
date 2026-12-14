@@ -1,0 +1,258 @@
+name: Nsight Systems 2026.5.2 GFX server boundary audit
+
+on:
+  push:
+    branches:
+      - research/nsys-2026.5.2-audit-20261214T162100Z
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Fetch and verify official NVIDIA package
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64'
+          DEB='nsight-systems-2026.5.2_2026.5.2.448-1_amd64.deb'
+          mkdir -p root audit/source
+          curl --fail --location --retry 5 --retry-all-errors -o Packages.gz "$BASE/Packages.gz"
+          curl --fail --location --retry 5 --retry-all-errors -o "$DEB" "$BASE/$DEB"
+          python3 - <<'PY'
+          import gzip, hashlib, json, pathlib
+          deb = pathlib.Path('nsight-systems-2026.5.2_2026.5.2.448-1_amd64.deb')
+          matches = []
+          for stanza in gzip.open('Packages.gz', 'rt', encoding='utf-8').read().split('\n\n'):
+              fields = {}
+              for line in stanza.splitlines():
+                  if ': ' in line:
+                      k, v = line.split(': ', 1)
+                      fields[k] = v
+              filename = fields.get('Filename', '')
+              if filename == deb.name or filename.endswith('/' + deb.name):
+                  matches.append((fields, stanza))
+          if len(matches) != 1:
+              raise SystemExit(f'Expected one package stanza, got {len(matches)}')
+          fields, stanza = matches[0]
+          actual = hashlib.sha256(deb.read_bytes()).hexdigest()
+          expected = fields.get('SHA256', '').lower()
+          if not expected or actual.lower() != expected:
+              raise SystemExit(f'SHA256 mismatch expected={expected} actual={actual}')
+          provenance = {
+              'origin': BASE if False else 'https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64',
+              'filename': deb.name,
+              'package': fields.get('Package'),
+              'version': fields.get('Version'),
+              'sha256_metadata': expected,
+              'sha256_actual': actual,
+              'sha256_match': True,
+          }
+          pathlib.Path('audit/PACKAGE_PROVENANCE.json').write_text(json.dumps(provenance, indent=2) + '\n')
+          pathlib.Path('audit/PACKAGES_STANZA.txt').write_text(stanza + '\n')
+          print(json.dumps(provenance, sort_keys=True))
+          PY
+          dpkg-deb --extract "$DEB" root
+
+      - name: Trace server startup, routes, authentication and filesystem sinks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import ast, hashlib, json, pathlib, re, shutil
+
+          package_root = pathlib.Path('root/opt/nvidia/nsight-systems/2026.5.2/target-linux-x64/python/packages/nsys_recipe')
+          target = package_root / 'recipes/gfx_hotspot/nsys_cpu_stats'
+          out = pathlib.Path('audit')
+          source_out = out / 'source'
+          if not target.is_dir():
+              raise SystemExit(f'Missing expected GFX server tree: {target}')
+
+          include_patterns = (
+              '*.py', '*.env', '*.txt', '*.toml', '*.json', '*.yaml', '*.yml', '*.ini', '*.cfg', '*.sh'
+          )
+          copied = []
+          for pattern in include_patterns:
+              for path in sorted(target.rglob(pattern)):
+                  if not path.is_file():
+                      continue
+                  rel = path.relative_to(target)
+                  dst = source_out / rel
+                  dst.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copy2(path, dst)
+                  copied.append(rel.as_posix())
+
+          def dotted(node):
+              if isinstance(node, ast.Name):
+                  return node.id
+              if isinstance(node, ast.Attribute):
+                  base = dotted(node.value)
+                  return f'{base}.{node.attr}' if base else node.attr
+              return ''
+
+          routes = []
+          middleware = []
+          server_starts = []
+          dependencies = []
+          auth_references = []
+          filesystem_sinks = []
+          database_sinks = []
+          imports = []
+          parse_errors = []
+          all_files = []
+
+          route_methods = {'get','post','put','patch','delete','options','head','trace','websocket','api_route'}
+          fs_calls = {
+              'open','io.open','pathlib.Path.open','pathlib.Path.read_text','pathlib.Path.read_bytes',
+              'pathlib.Path.write_text','pathlib.Path.write_bytes','pathlib.Path.unlink','pathlib.Path.rename',
+              'pathlib.Path.replace','os.open','os.remove','os.unlink','os.rename','os.replace','shutil.rmtree',
+              'shutil.copy','shutil.copy2','shutil.move','fastapi.responses.FileResponse',
+              'starlette.responses.FileResponse','fastapi.staticfiles.StaticFiles','starlette.staticfiles.StaticFiles'
+          }
+          db_methods = {'add','add_all','delete','execute','exec','commit','flush','merge','refresh','rollback'}
+          auth_pattern = re.compile(r'(?i)(authorization|authenticate|authentication|oauth|bearer|api[_-]?key|secret|token|cookie|sessionmiddleware|trustedhost|csrf|xsrf|password|login|permission|security\()')
+          bind_pattern = re.compile(r'(?i)(uvicorn|hypercorn|gunicorn|host\s*=|port\s*=|0\.0\.0\.0|127\.0\.0\.1|localhost|cors|allow_origins|allow_credentials|staticfiles|fileresponse)')
+
+          for path in sorted(source_out.rglob('*')):
+              if not path.is_file():
+                  continue
+              raw = path.read_bytes()
+              rel = path.relative_to(source_out).as_posix()
+              all_files.append({'path': rel, 'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()})
+              if path.suffix != '.py':
+                  continue
+              text = raw.decode('utf-8', errors='replace')
+              try:
+                  tree = ast.parse(text, filename=rel)
+              except SyntaxError as exc:
+                  parse_errors.append({'path': rel, 'line': exc.lineno, 'error': str(exc)})
+                  continue
+
+              parent = {}
+              for node in ast.walk(tree):
+                  for child in ast.iter_child_nodes(node):
+                      parent[child] = node
+
+              for node in ast.walk(tree):
+                  if isinstance(node, (ast.Import, ast.ImportFrom)):
+                      imports.append({'path': rel, 'line': node.lineno, 'source': ast.get_source_segment(text, node)})
+
+                  if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                      fn_deps = []
+                      for arg in list(node.args.args) + list(node.args.kwonlyargs):
+                          ann = ast.get_source_segment(text, arg.annotation) if arg.annotation else None
+                          if ann and ('Depends' in ann or 'Security' in ann):
+                              fn_deps.append({'argument': arg.arg, 'annotation': ann})
+                      defaults = list(node.args.defaults) + list(node.args.kw_defaults)
+                      for default in defaults:
+                          if isinstance(default, ast.Call) and dotted(default.func).rsplit('.',1)[-1] in {'Depends','Security'}:
+                              fn_deps.append({'default': ast.get_source_segment(text, default)})
+                      if fn_deps:
+                          dependencies.append({'path': rel, 'line': node.lineno, 'function': node.name, 'dependencies': fn_deps})
+
+                      for deco in node.decorator_list:
+                          call = deco if isinstance(deco, ast.Call) else None
+                          func = call.func if call else deco
+                          name = dotted(func)
+                          method = name.rsplit('.', 1)[-1]
+                          if method not in route_methods:
+                              continue
+                          args = [ast.get_source_segment(text, a) for a in (call.args if call else [])]
+                          kwargs = {k.arg: ast.get_source_segment(text, k.value) for k in (call.keywords if call else [])}
+                          routes.append({
+                              'path': rel,
+                              'line': node.lineno,
+                              'function': node.name,
+                              'decorator': name,
+                              'method': method.upper(),
+                              'route_args': args,
+                              'route_kwargs': kwargs,
+                              'function_arguments': [a.arg for a in node.args.args],
+                              'function_source': ast.get_source_segment(text, node)[:6000],
+                          })
+
+                  if not isinstance(node, ast.Call):
+                      continue
+                  name = dotted(node.func)
+                  method = name.rsplit('.', 1)[-1] if name else ''
+                  src = ast.get_source_segment(text, node) or name
+
+                  if method in {'add_middleware','middleware'} or 'CORSMiddleware' in src or 'TrustedHostMiddleware' in src:
+                      middleware.append({'path': rel, 'line': node.lineno, 'call': name, 'source': src})
+
+                  if method in {'run','serve'} and any(x in name.lower() for x in ('uvicorn','hypercorn','gunicorn')):
+                      server_starts.append({'path': rel, 'line': node.lineno, 'call': name, 'source': src})
+                  elif name in {'uvicorn.run','hypercorn.run','gunicorn.run'}:
+                      server_starts.append({'path': rel, 'line': node.lineno, 'call': name, 'source': src})
+
+                  if method in {'Depends','Security'}:
+                      dependencies.append({'path': rel, 'line': node.lineno, 'call': name, 'source': src})
+
+                  if auth_pattern.search(src):
+                      auth_references.append({'path': rel, 'line': node.lineno, 'call': name, 'source': src})
+
+                  if name in fs_calls or method in {'read_text','read_bytes','write_text','write_bytes','unlink','rename','replace','open','mount'}:
+                      filesystem_sinks.append({'path': rel, 'line': node.lineno, 'call': name, 'source': src})
+
+                  if method in db_methods:
+                      database_sinks.append({'path': rel, 'line': node.lineno, 'call': name, 'source': src})
+
+          grep_hits = []
+          for path in sorted(source_out.rglob('*')):
+              if not path.is_file():
+                  continue
+              try:
+                  text = path.read_text(encoding='utf-8')
+              except Exception:
+                  continue
+              for lineno, line in enumerate(text.splitlines(), 1):
+                  if auth_pattern.search(line) or bind_pattern.search(line):
+                      grep_hits.append({'path': path.relative_to(source_out).as_posix(), 'line': lineno, 'text': line})
+
+          summary = {
+              'target': target.relative_to(package_root).as_posix(),
+              'copied_files': len(set(copied)),
+              'python_parse_errors': len(parse_errors),
+              'routes': len(routes),
+              'middleware_calls': len(middleware),
+              'server_start_calls': len(server_starts),
+              'dependency_references': len(dependencies),
+              'auth_references': len(auth_references),
+              'filesystem_sinks': len(filesystem_sinks),
+              'database_sinks': len(database_sinks),
+              'grep_hits': len(grep_hits),
+          }
+          documents = {
+              'SERVER_SURFACE.json': {
+                  'summary': summary,
+                  'routes': routes,
+                  'middleware': middleware,
+                  'server_starts': server_starts,
+                  'dependencies': dependencies,
+                  'auth_references': auth_references,
+                  'filesystem_sinks': filesystem_sinks,
+                  'database_sinks': database_sinks,
+                  'parse_errors': parse_errors,
+              },
+              'AUTH_BIND_GREP.json': grep_hits,
+              'SOURCE_FILE_HASHES.json': all_files,
+              'IMPORTS.json': imports,
+          }
+          for filename, value in documents.items():
+              (out / filename).write_text(json.dumps(value, indent=2) + '\n', encoding='utf-8')
+          (out / 'AUDIT_SUMMARY.json').write_text(json.dumps(summary, indent=2) + '\n', encoding='utf-8')
+          print(json.dumps(summary, sort_keys=True))
+          PY
+          find audit -type f -print0 | sort -z | xargs -0 sha256sum > audit/ARTIFACT_FILE_SHA256SUMS.txt
+
+      - name: Upload generated server-boundary audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsys-2026.5.2-gfx-server-boundary-audit
+          path: audit/
+          if-no-files-found: error
+          retention-days: 1
