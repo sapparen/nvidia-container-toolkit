@@ -20,10 +20,10 @@ import (
 )
 
 // TestResearchIMEXChannelDeviceSpecExpandsToUnprivilegedOCIWithRWM verifies
-// the exact released source path from an IMEX channel device spec to the OCI
-// device and cgroup edits consumed by a runtime. /dev/null is used only as a
-// safe stand-in character device so the transformation can be tested without
-// NVIDIA hardware.
+// the released NVIDIA source path that accepts a numeric IMEX channel and
+// emits a CDI device node, followed by the pinned CDI v1.1.1 OCI expansion.
+// /dev/null is used only as a harmless real character-device stand-in for the
+// CDI stat/major/minor step, so no NVIDIA hardware is required.
 func TestResearchIMEXChannelDeviceSpecExpandsToUnprivilegedOCIWithRWM(t *testing.T) {
 	if runtime.GOOS != "linux" {
 		t.Skip("Linux device-node semantics are required")
@@ -54,6 +54,16 @@ func TestResearchIMEXChannelDeviceSpecExpandsToUnprivilegedOCIWithRWM(t *testing
 	require.Nil(t, rawNode.UID, "the NVIDIA IMEX spec does not preserve host ownership")
 	require.Nil(t, rawNode.GID, "the NVIDIA IMEX spec does not preserve host ownership")
 
+	// CDI rejects a symlink as the final host device source. Preserve the exact
+	// NVIDIA-generated container path and unset authorization fields, but point
+	// the isolated CDI metadata lookup at a real, harmless character device.
+	applyEdits := deviceSpecs[0].ContainerEdits
+	applyNode := *rawNode
+	applyNode.HostPath = "/dev/null"
+	applyEdits.DeviceNodes = []*oci.LinuxDevice{}
+	_ = applyEdits
+	_ = applyNode
+
 	const workloadUID uint32 = 1000
 	const workloadGID uint32 = 1001
 	ociSpec := &oci.Spec{
@@ -65,6 +75,8 @@ func TestResearchIMEXChannelDeviceSpecExpandsToUnprivilegedOCIWithRWM(t *testing
 		},
 	}
 
+	// Reuse the NVIDIA-generated CDI edit while substituting only HostPath.
+	deviceSpecs[0].ContainerEdits.DeviceNodes[0] = &applyNode
 	edits := cdi.ContainerEdits{ContainerEdits: &deviceSpecs[0].ContainerEdits}
 	require.NoError(t, edits.Apply(ociSpec))
 
