@@ -1,0 +1,36 @@
+name: Research CDI Authority Validation
+
+on:
+  push:
+    branches:
+      - pull-request/9201202
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out release-bound research branch
+        uses: actions/checkout@v4
+
+      - name: Set up Go from go.mod
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Verify release base
+        shell: bash
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor adbd28c39b60f8eb7e03115b5ac61e58703f0ce7 HEAD
+          git show -s --format='%H %P %s' HEAD
+
+      - name: Run cross-vendor CDI authority control matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          go test ./internal/modifier -run '^TestResearchCrossVendorCDIAuthorityBoundary$' -count=1 -v
