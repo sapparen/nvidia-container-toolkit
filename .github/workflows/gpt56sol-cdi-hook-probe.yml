@@ -45,8 +45,15 @@ jobs:
             > "$OUT/base-package-files.txt"
           dpkg-deb -c "$RUNNER_TEMP/nvidia-container-toolkit_1.20.2-1_amd64.deb" \
             > "$OUT/toolkit-package-files.txt"
-          dpkg-deb -x "$RUNNER_TEMP/nvidia-container-toolkit-base_1.20.2-1_amd64.deb" "$ROOT"
-          dpkg-deb -x "$RUNNER_TEMP/nvidia-container-toolkit_1.20.2-1_amd64.deb" "$ROOT"
+
+          sudo dpkg-deb -x "$RUNNER_TEMP/nvidia-container-toolkit-base_1.20.2-1_amd64.deb" "$ROOT"
+          sudo dpkg-deb -x "$RUNNER_TEMP/nvidia-container-toolkit_1.20.2-1_amd64.deb" "$ROOT"
+          sudo stat -c '%A %a %U:%G %n' "$ROOT" \
+            > "$OUT/extracted-root-mode-before-repair.txt"
+          sudo chmod 0755 "$ROOT"
+          sudo chown -R "$(id -u):$(id -g)" "$ROOT"
+          stat -c '%A %a %U:%G %n' "$ROOT" \
+            > "$OUT/extracted-root-mode-after-repair.txt"
 
           find "$ROOT" -xdev -printf '%M %u:%g %s %p -> %l\n' | sort \
             > "$OUT/extracted-tree.txt"
@@ -110,8 +117,6 @@ jobs:
           printf 'modifier_rc=%s\nhook_rc=%s\n' "$MOD_RC" "$HOOK_RC" \
             > "$OUT/test-return-codes.txt"
 
-          # Preserve the exact source files that define the untrusted request ingress
-          # and the generated CDI/hook edits. These are public source artifacts only.
           mkdir -p "$OUT/source-slices/internal/modifier" "$OUT/source-slices/internal/config/image"
           cp internal/modifier/cdi.go "$OUT/source-slices/internal/modifier/"
           cp internal/modifier/cdi_test.go "$OUT/source-slices/internal/modifier/"
