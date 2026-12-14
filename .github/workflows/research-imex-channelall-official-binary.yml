@@ -52,6 +52,7 @@ jobs:
           grep -Fx 'toolkit=1.20.2-1' evidence/package-versions.txt
           dpkg-deb -x "official-packages/$base" official-rootfs
           dpkg-deb -x "official-packages/$toolkit" official-rootfs
+          sudo chmod -R a+rX official-rootfs
           sha256sum \
             official-rootfs/usr/bin/nvidia-container-runtime \
             official-rootfs/usr/bin/nvidia-ctk \
