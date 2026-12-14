@@ -1,0 +1,38 @@
+name: Export exact v1.20.3 source
+
+on:
+  push:
+    branches:
+      - research/ctk-v1.20.3-cdi-source-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout research branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Record identity and package source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD | tee RESEARCH_HEAD.txt
+          git show -s --format='%H%n%P%n%T%n%ci%n%s' HEAD > RESEARCH_COMMIT.txt
+          tar --exclude=.git --exclude='./source-v1.20.3.tar.gz' -czf source-v1.20.3.tar.gz .
+          sha256sum source-v1.20.3.tar.gz > source-v1.20.3.tar.gz.sha256
+      - name: Upload source artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvidia-container-toolkit-v1.20.3-source
+          path: |
+            source-v1.20.3.tar.gz
+            source-v1.20.3.tar.gz.sha256
+            RESEARCH_HEAD.txt
+            RESEARCH_COMMIT.txt
+          if-no-files-found: error
+          retention-days: 14
