@@ -1,0 +1,407 @@
+name: cuobj-e2e-rdma-boundary-20261214
+
+on:
+  push:
+    branches:
+      - research/cuobjserver-2.1.0.101-acquire-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Install build and RDMA dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential binutils curl gzip libibverbs-dev librdmacm-dev \
+            libmlx5-1 libnuma-dev libnl-3-dev libnl-route-3-dev rdma-core ibverbs-utils jq
+
+      - name: Acquire exact NVIDIA releases and headers
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p e2e/packages e2e/extracted e2e/results
+          base='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64'
+          curl --fail --location --retry 5 --retry-all-errors "$base/Packages.gz" -o e2e/Packages.gz
+          python3 - <<'PY'
+          import gzip, pathlib, subprocess
+          exact = {
+              'libcuobjclient-13-5': '1.4.0.109-1',
+              'libcuobjclient-dev-13-5': '1.4.0.109-1',
+              'libcufile-13-5': '1.20.1.14-1',
+              'libcufile-dev-13-5': '1.20.1.14-1',
+          }
+          direct = {
+              'libcuobjserver': '2.1.0.101-1',
+              'libcuobjserver-dev': '2.1.0.101-1',
+          }
+          wanted_latest = {'cuda-driver-dev-13-5'}
+          text = gzip.open('e2e/Packages.gz', 'rt', errors='replace').read()
+          rows = []
+          latest = {}
+          for stanza in text.split('\n\n'):
+              fields = {}
+              for line in stanza.splitlines():
+                  if ': ' in line:
+                      k, v = line.split(': ', 1)
+                      fields[k] = v
+              p, v = fields.get('Package'), fields.get('Version')
+              if not p or not v or 'Filename' not in fields or 'SHA256' not in fields:
+                  continue
+              if p in exact and v == exact[p]:
+                  rows.append((p, v, fields['Filename'], fields['SHA256']))
+              elif p in direct and v == direct[p]:
+                  rows.append((p, v, fields['Filename'], fields['SHA256']))
+              elif p in wanted_latest:
+                  old = latest.get(p)
+                  if old is None or subprocess.run(['dpkg','--compare-versions',v,'gt',old[0]]).returncode == 0:
+                      latest[p] = (v, fields['Filename'], fields['SHA256'])
+          rows.extend((p, *vals) for p, vals in latest.items())
+          expected = set(exact) | set(direct) | wanted_latest
+          got = {r[0] for r in rows}
+          if got != expected:
+              raise SystemExit(f'missing packages expected={expected} got={got} rows={rows}')
+          out = pathlib.Path('e2e/results/resolved-packages.tsv')
+          out.write_text(''.join(f'{p}\t{v}\t{fn}\t{sha}\n' for p,v,fn,sha in sorted(rows)))
+          print(out.read_text())
+          PY
+          while IFS=$'\t' read -r pkg ver filename expected_sha; do
+            out="e2e/packages/${filename##*/}"
+            curl --fail --location --retry 5 --retry-all-errors "$base/${filename##*/}" -o "$out"
+            actual="$(sha256sum "$out" | awk '{print $1}')"
+            test "$actual" = "$expected_sha"
+            mkdir -p "e2e/extracted/$pkg"
+            dpkg-deb --extract "$out" "e2e/extracted/$pkg"
+            dpkg-deb --info "$out" > "e2e/results/${pkg}.info.txt"
+          done < e2e/results/resolved-packages.tsv
+          sha256sum e2e/packages/*.deb | tee e2e/results/package-sha256.txt
+
+      - name: Configure isolated RDMA interface and cuObject
+        shell: bash
+        run: |
+          set -euo pipefail
+          rdma link show | tee e2e/results/rdma-links-before.txt
+          ibv_devices | tee e2e/results/ibv-devices.txt
+          rdma_dev="$(rdma link show | awk '/state ACTIVE/ && /netdev/ {gsub("/.*", "", $2); print $2; exit}')"
+          netdev="$(rdma link show | awk '/state ACTIVE/ && /netdev/ {for(i=1;i<=NF;i++) if($i=="netdev") {print $(i+1); exit}}')"
+          test -n "$rdma_dev"
+          test -n "$netdev"
+          sudo ip link set "$netdev" up
+          sudo ip addr flush dev "$netdev" scope global || true
+          sudo ip addr add 192.0.2.10/24 dev "$netdev"
+          ip -brief addr show dev "$netdev" | tee e2e/results/rdma-netdev.txt
+          cat > e2e/cuobj.json <<JSON
+          {
+            "logging": {"level": "DEBUG", "dir": "${GITHUB_WORKSPACE}/e2e/results"},
+            "profile": {"cufile_stats": 0},
+            "properties": {
+              "rdma_dev_addr_list": ["${rdma_dev}"],
+              "rdma_load_balancing_policy": "RoundRobin",
+              "rdma_transport_type": "DC_V1",
+              "rdma_dc_key": "0xffeeddcc",
+              "rdma_access_mask": "0x1f"
+            }
+          }
+          JSON
+          printf 'RDMA_DEVICE=%s\nNETDEV=%s\nSERVER_IP=192.0.2.10\n' "$rdma_dev" "$netdev" \
+            | tee e2e/results/selected-rdma-environment.txt
+
+      - name: Build exact released end-to-end discriminator
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > e2e/cuobj_e2e.cpp <<'CPP'
+          #include <cuobjclient.h>
+          #include <cuobjserver.h>
+          #include <infiniband/verbs.h>
+          #include <algorithm>
+          #include <cerrno>
+          #include <cstdint>
+          #include <cstdio>
+          #include <cstdlib>
+          #include <cstring>
+          #include <iostream>
+          #include <memory>
+          #include <string>
+          #include <vector>
+
+          static ssize_t unused_get(const void*, char*, size_t, loff_t, const cufileRDMAInfo_t*) { return -ENOSYS; }
+          static ssize_t unused_put(const void*, const char*, size_t, loff_t, const cufileRDMAInfo_t*) { return -ENOSYS; }
+
+          static bool all_bytes(const unsigned char* p, size_t n, unsigned char value) {
+              return std::all_of(p, p + n, [value](unsigned char c) { return c == value; });
+          }
+
+          int main(int argc, char** argv) {
+              if (argc != 3) {
+                  std::fprintf(stderr, "usage: %s SERVER_IP PORT\n", argv[0]);
+                  return 2;
+              }
+              const char* ip = argv[1];
+              const unsigned short port = static_cast<unsigned short>(std::strtoul(argv[2], nullptr, 10));
+              std::printf("SERVER_VERSION=%s CLIENT_VERSION=%s IP=%s PORT=%u\n",
+                          cuObjServer::getVersionString(), cuObjClient::getVersionString(), ip, port);
+              cuObjServer::setupTelemetry(false, &std::cerr);
+              cuObjClient::setupTelemetry(false, &std::cerr);
+              int final_rc = 0;
+              {
+                  cuObjRDMATunable params;
+                  params.setNumDcis(4);
+                  params.setCqDepth(64);
+                  params.setMaxSge(10);
+                  params.setDelayMode(CUOBJ_DELAY_NONE);
+                  cuObjServer server(ip, port, CUOBJ_PROTO_RDMA_DC_V1, params);
+                  CUObjOps_t ops{};
+                  ops.get = unused_get;
+                  ops.put = unused_put;
+                  cuObjClient client(ops, CUOBJ_PROTO_RDMA_DC_V1);
+                  const bool server_connected = server.isConnected();
+                  const bool client_connected = client.isConnected();
+                  std::printf("SERVER_CONNECTED=%d CLIENT_CONNECTED=%d\n",
+                              server_connected ? 1 : 0, client_connected ? 1 : 0);
+                  if (!server_connected || !client_connected) {
+                      std::printf("CLASSIFICATION=TEST_BLOCKED_CONNECTION\n");
+                      return 20;
+                  }
+
+                  const uint16_t channel = server.allocateChannelId();
+                  std::printf("CHANNEL=%u\n", static_cast<unsigned>(channel));
+                  if (channel == UINT16_MAX) {
+                      std::printf("CLASSIFICATION=TEST_BLOCKED_CHANNEL\n");
+                      return 21;
+                  }
+
+                  void* client_void = nullptr;
+                  void* server_void = nullptr;
+                  if (posix_memalign(&client_void, 4096, 4096) != 0 ||
+                      posix_memalign(&server_void, 4096, 8192) != 0) {
+                      std::printf("CLASSIFICATION=HARNESS_ALLOCATION_FAILURE\n");
+                      return 22;
+                  }
+                  auto* client_buf = static_cast<unsigned char*>(client_void);
+                  auto* server_mem = static_cast<unsigned char*>(server_void);
+                  std::memset(client_buf, 0, 4096);
+                  std::memset(server_mem, 'A', 4096);
+                  std::memset(server_mem + 4096, 'S', 4096);
+
+                  const cuObjErr_t reg_result = client.cuMemObjGetDescriptor(client_buf, 4096);
+                  std::printf("CLIENT_REGISTER=%d\n", static_cast<int>(reg_result));
+                  if (reg_result != CU_OBJ_SUCCESS) {
+                      std::printf("CLASSIFICATION=TEST_BLOCKED_CLIENT_REGISTRATION\n");
+                      return 23;
+                  }
+
+                  rdma_buffer* base = server.registerBuffer(server_mem, 4096);
+                  std::printf("SERVER_REGISTER=%d\n", base ? 1 : 0);
+                  if (!base) {
+                      client.cuMemObjPutDescriptor(client_buf);
+                      std::printf("CLASSIFICATION=TEST_BLOCKED_SERVER_REGISTRATION\n");
+                      return 24;
+                  }
+
+                  rdma_buffer* valid = server.getRDMABufferFromSgList(base, {{0, 64}});
+                  rdma_buffer* oob = server.getRDMABufferFromSgList(base, {{4096, 64}});
+                  rdma_buffer* aggregate_bad = server.getRDMABufferFromSgList(base, {{0, 4097}});
+                  std::printf("VIEW_VALID=%d VIEW_OOB=%d VIEW_AGGREGATE_BAD=%d\n",
+                              valid ? 1 : 0, oob ? 1 : 0, aggregate_bad ? 1 : 0);
+                  if (!valid || !oob || aggregate_bad) {
+                      final_rc = 25;
+                      std::printf("CLASSIFICATION=HARNESS_VIEW_GATE_FAILURE\n");
+                  } else {
+                      char* get_token = nullptr;
+                      cuObjErr_t get_token_rc = client.cuMemObjGetRDMAToken(
+                          client_buf, 64, 0, CUOBJ_GET, &get_token);
+                      std::printf("GET_TOKEN_RESULT=%d GET_TOKEN_PRESENT=%d\n",
+                                  static_cast<int>(get_token_rc), get_token ? 1 : 0);
+                      if (get_token_rc != CU_OBJ_SUCCESS || !get_token) {
+                          final_rc = 26;
+                          std::printf("CLASSIFICATION=TEST_BLOCKED_GET_TOKEN\n");
+                      } else {
+                          ibv_wc_status valid_status = IBV_WC_GENERAL_ERR;
+                          ssize_t valid_rc = server.handleGetObject(
+                              "valid-get", valid, reinterpret_cast<uint64_t>(client_buf), 64,
+                              std::string(get_token), channel, 0, &valid_status, nullptr);
+                          const bool valid_data = all_bytes(client_buf, 64, 'A');
+                          std::printf("VALID_GET_RC=%zd VALID_GET_STATUS=%d VALID_GET_DATA=%d\n",
+                                      valid_rc, static_cast<int>(valid_status), valid_data ? 1 : 0);
+
+                          std::memset(client_buf, 0, 64);
+                          ibv_wc_status oob_get_status = IBV_WC_GENERAL_ERR;
+                          ssize_t oob_get_rc = server.handleGetObject(
+                              "oob-get", oob, reinterpret_cast<uint64_t>(client_buf), 64,
+                              std::string(get_token), channel, 0, &oob_get_status, nullptr);
+                          const bool leaked_secret = all_bytes(client_buf, 64, 'S');
+                          const bool client_unchanged = all_bytes(client_buf, 64, 0);
+                          std::printf("OOB_GET_RC=%zd OOB_GET_STATUS=%d OOB_GET_LEAKED_SECRET=%d OOB_GET_CLIENT_UNCHANGED=%d\n",
+                                      oob_get_rc, static_cast<int>(oob_get_status), leaked_secret ? 1 : 0,
+                                      client_unchanged ? 1 : 0);
+                          client.cuMemObjPutRDMAToken(get_token);
+
+                          std::memset(client_buf, 'B', 64);
+                          std::memset(server_mem + 4096, 'S', 64);
+                          char* put_token = nullptr;
+                          cuObjErr_t put_token_rc = client.cuMemObjGetRDMAToken(
+                              client_buf, 64, 0, CUOBJ_PUT, &put_token);
+                          std::printf("PUT_TOKEN_RESULT=%d PUT_TOKEN_PRESENT=%d\n",
+                                      static_cast<int>(put_token_rc), put_token ? 1 : 0);
+                          if (put_token_rc == CU_OBJ_SUCCESS && put_token) {
+                              ibv_wc_status oob_put_status = IBV_WC_GENERAL_ERR;
+                              ssize_t oob_put_rc = server.handlePutObject(
+                                  "oob-put", oob, reinterpret_cast<uint64_t>(client_buf), 64,
+                                  std::string(put_token), channel, 0, &oob_put_status, nullptr);
+                              const bool corrupted_secret = all_bytes(server_mem + 4096, 64, 'B');
+                              const bool secret_unchanged = all_bytes(server_mem + 4096, 64, 'S');
+                              std::printf("OOB_PUT_RC=%zd OOB_PUT_STATUS=%d OOB_PUT_CORRUPTED_SECRET=%d OOB_PUT_SECRET_UNCHANGED=%d\n",
+                                          oob_put_rc, static_cast<int>(oob_put_status), corrupted_secret ? 1 : 0,
+                                          secret_unchanged ? 1 : 0);
+                              client.cuMemObjPutRDMAToken(put_token);
+                          } else {
+                              std::printf("CLASSIFICATION=TEST_BLOCKED_PUT_TOKEN\n");
+                              final_rc = std::max(final_rc, 27);
+                          }
+
+                          if (valid_rc == 64 && valid_status == IBV_WC_SUCCESS && valid_data) {
+                              if (leaked_secret) {
+                                  std::printf("CLASSIFICATION=POSITIVE_OOB_RDMA_DISCLOSURE\n");
+                              } else {
+                                  std::printf("CLASSIFICATION=VALID_PATH_WORKS_OOB_GET_BLOCKED_OR_NO_EFFECT\n");
+                              }
+                          } else {
+                              std::printf("CLASSIFICATION=TEST_BLOCKED_VALID_TRANSFER\n");
+                              final_rc = std::max(final_rc, 28);
+                          }
+                      }
+                  }
+
+                  if (aggregate_bad) server.putRDMABufferFromSgList(aggregate_bad);
+                  if (oob) server.putRDMABufferFromSgList(oob);
+                  if (valid) server.putRDMABufferFromSgList(valid);
+                  server.deRegisterBuffer(base);
+                  client.cuMemObjPutDescriptor(client_buf);
+                  server.freeChannelId(channel);
+                  std::free(server_mem);
+                  std::free(client_buf);
+              }
+              cuObjClient::shutdownTelemetry();
+              cuObjServer::shutdownTelemetry();
+              return final_rc;
+          }
+          CPP
+          server_inc="$(find e2e/extracted/libcuobjserver-dev -type d -path '*/include' | head -n1)"
+          client_inc="$(find e2e/extracted/libcuobjclient-dev-13-5 -type d -path '*/include' | head -n1)"
+          cufile_inc="$(find e2e/extracted/libcufile-dev-13-5 -type d -path '*/include' | head -n1)"
+          cuda_inc="$(find e2e/extracted/cuda-driver-dev-13-5 -type d -path '*/include' | head -n1)"
+          server_lib="$(find e2e/extracted/libcuobjserver -type f -name 'libcuobjserver.so.*' | head -n1)"
+          client_lib="$(find e2e/extracted/libcuobjclient-13-5 -type f -name 'libcuobjclient.so.*' | head -n1)"
+          cufile_lib="$(find e2e/extracted/libcufile-13-5 -type f -name 'libcufile.so.*' | head -n1)"
+          printf '%s\n' "$server_inc" "$client_inc" "$cufile_inc" "$cuda_inc" "$server_lib" "$client_lib" "$cufile_lib" \
+            > e2e/results/build-input-paths.txt
+          set +e
+          c++ -std=c++17 -O0 -g -Wall -Wextra \
+            -I"$server_inc" -I"$client_inc" -I"$cufile_inc" -I"$cuda_inc" \
+            e2e/cuobj_e2e.cpp "$server_lib" "$client_lib" "$cufile_lib" \
+            -Wl,--allow-shlib-undefined -libverbs -lrdmacm -lmlx5 -lnuma -lnl-3 -lnl-route-3 \
+            -lpthread -ldl -lrt -o e2e/cuobj_e2e \
+            > e2e/results/build.stdout.txt 2> e2e/results/build.stderr.txt
+          build_rc=$?
+          set -e
+          echo "$build_rc" > e2e/results/build.rc
+          if [ "$build_rc" -ne 0 ]; then
+            exit 0
+          fi
+          sha256sum e2e/cuobj_e2e > e2e/results/probe-sha256.txt
+
+      - name: Run three isolated exact-product attempts
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$(cat e2e/results/build.rc)" != "0" ]; then
+            echo 'BUILD_BLOCKED=1' > e2e/results/run-summary.txt
+            exit 0
+          fi
+          server_libdir="$(dirname "$(find e2e/extracted/libcuobjserver -type f -name 'libcuobjserver.so.*' | head -n1)")"
+          client_libdir="$(dirname "$(find e2e/extracted/libcuobjclient-13-5 -type f -name 'libcuobjclient.so.*' | head -n1)")"
+          cufile_libdir="$(dirname "$(find e2e/extracted/libcufile-13-5 -type f -name 'libcufile.so.*' | head -n1)")"
+          cuda_stubdir="$(dirname "$(find e2e/extracted/cuda-driver-dev-13-5 -type f -name 'libcuda.so' | head -n1)")"
+          : > e2e/results/run-summary.txt
+          for run in 1 2 3; do
+            port=$((18514 + run))
+            set +e
+            CUOBJ_ENV_PATH_JSON="$GITHUB_WORKSPACE/e2e/cuobj.json" \
+            LD_LIBRARY_PATH="$server_libdir:$client_libdir:$cufile_libdir:$cuda_stubdir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+              timeout 60s ./e2e/cuobj_e2e 192.0.2.10 "$port" \
+              > "e2e/results/run-${run}.stdout.txt" \
+              2> "e2e/results/run-${run}.stderr.txt"
+            rc=$?
+            set -e
+            echo "$rc" > "e2e/results/run-${run}.rc"
+            printf 'RUN=%d RC=%d\n' "$run" "$rc" >> e2e/results/run-summary.txt
+            grep -E '^(SERVER_|CLIENT_|CHANNEL=|VIEW_|GET_TOKEN|PUT_TOKEN|VALID_GET|OOB_|CLASSIFICATION=)' \
+              "e2e/results/run-${run}.stdout.txt" >> e2e/results/run-summary.txt || true
+          done
+          cat e2e/results/run-summary.txt
+
+      - name: Classify and archive evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          runs = []
+          for i in range(1, 4):
+              out = Path(f'e2e/results/run-{i}.stdout.txt').read_text(errors='replace') if Path(f'e2e/results/run-{i}.stdout.txt').exists() else ''
+              err = Path(f'e2e/results/run-{i}.stderr.txt').read_text(errors='replace') if Path(f'e2e/results/run-{i}.stderr.txt').exists() else ''
+              rc = int(Path(f'e2e/results/run-{i}.rc').read_text().strip()) if Path(f'e2e/results/run-{i}.rc').exists() else None
+              runs.append({'run': i, 'rc': rc, 'stdout': out, 'stderr': err})
+          build_rc = int(Path('e2e/results/build.rc').read_text().strip())
+          positives = [r for r in runs if 'CLASSIFICATION=POSITIVE_OOB_RDMA_DISCLOSURE' in r['stdout']]
+          valid = [r for r in runs if 'VALID_GET_RC=64 VALID_GET_STATUS=0 VALID_GET_DATA=1' in r['stdout']]
+          blocked = [r for r in runs if 'CLASSIFICATION=TEST_BLOCKED' in r['stdout'] or r['rc'] in (124, 139)]
+          if build_rc != 0:
+              classification = 'TEST_BLOCKED_BUILD'
+          elif positives:
+              classification = 'POSITIVE_OOB_RDMA_DISCLOSURE_REQUIRES_ATTACK_PATH_REVIEW'
+          elif len(valid) == 3:
+              classification = 'AUTHENTIC_VALID_PATH_WORKS_OOB_EFFECT_NOT_OBSERVED'
+          else:
+              classification = 'TEST_BLOCKED_AUTHENTIC_RDMA_SETUP'
+          result = {
+              'build_rc': build_rc,
+              'classification': classification,
+              'positive_runs': len(positives),
+              'valid_control_runs': len(valid),
+              'blocked_runs': len(blocked),
+              'runs': [{'run': r['run'], 'rc': r['rc']} for r in runs],
+          }
+          Path('e2e/results/classification.json').write_text(json.dumps(result, indent=2, sort_keys=True) + '\n')
+          print(json.dumps(result, indent=2, sort_keys=True))
+          PY
+          {
+            uname -a
+            id
+            rdma link show || true
+            ibv_devices || true
+            ip -brief addr || true
+          } > e2e/results/final-environment.txt 2>&1
+          find e2e -type f ! -name SHA256SUMS.all -print0 | sort -z | xargs -0 sha256sum > e2e/SHA256SUMS.all
+          tar --sort=name --mtime='UTC 2026-12-14' --owner=0 --group=0 --numeric-owner \
+            -czf cuobj-e2e-rdma-boundary-20261214.tar.gz e2e
+          sha256sum cuobj-e2e-rdma-boundary-20261214.tar.gz > cuobj-e2e-rdma-boundary-20261214.tar.gz.sha256
+
+      - name: Upload end-to-end evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: cuobj-e2e-rdma-boundary-20261214
+          path: |
+            cuobj-e2e-rdma-boundary-20261214.tar.gz
+            cuobj-e2e-rdma-boundary-20261214.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 7
