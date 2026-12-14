@@ -37,6 +37,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install --upgrade pip
+          rm -rf /tmp/nvvm-wheel
           mkdir -p /tmp/nvvm-wheel
           python -m pip download \
             --no-deps \
@@ -63,8 +64,7 @@ jobs:
           import site
 
           candidates = []
-          roots = list(site.getsitepackages()) + [site.getusersitepackages()]
-          for root in roots:
+          for root in list(site.getsitepackages()) + [site.getusersitepackages()]:
               candidates.extend(glob.glob(os.path.join(root, "**", "libnvvm.so*"), recursive=True))
           resolved = sorted({os.path.realpath(path) for path in candidates if os.path.isfile(path)})
           if not resolved:
@@ -94,14 +94,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m py_compile research/libnvvm_cross_program_state_km1/cross_program_state_test.py
+          python -m py_compile \
+            research/libnvvm_cross_program_state_km1/cross_program_state_test.py \
+            research/libnvvm_cross_program_state_km1/cross_program_state_ir2.py
 
       - name: Run concurrent state-isolation matrix
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$(dirname "$RESULT_PATH")"
-          timeout 35m python research/libnvvm_cross_program_state_km1/cross_program_state_test.py \
+          rm -f "$RESULT_PATH"
+          timeout 35m python research/libnvvm_cross_program_state_km1/cross_program_state_ir2.py \
             --rounds 50 \
             --workers 8 \
             --baseline-runs 3 \
@@ -141,8 +144,7 @@ jobs:
           import json
           import os
 
-          path = os.environ["RESULT_PATH"]
-          with open(path, "r", encoding="utf-8") as handle:
+          with open(os.environ["RESULT_PATH"], "r", encoding="utf-8") as handle:
               result = json.load(handle)
           print(json.dumps({
               "verdict": result.get("verdict"),
