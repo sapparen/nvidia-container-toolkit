@@ -1,0 +1,257 @@
+name: Research cuDLA 13.5.76 host boundary KM1
+
+on:
+  push:
+    branches:
+      - research/cudla-13-5-76-host-boundary-km1-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      REPO_BASE: https://developer.download.nvidia.com/compute/cuda/repos/debian13/sbsa
+      RUNTIME_DEB: libcudla-13-5_13.5.76-1_arm64.deb
+      DEV_DEB: libcudla-dev-13-5_13.5.76-1_arm64.deb
+    steps:
+      - name: Acquire verify inspect and execute exact released library
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          ulimit -c 0
+          mkdir -p out/packages out/static out/dynamic root-runtime root-dev build
+          printf 'started_utc=%s\n' "$(date -u +%FT%TZ)" > out/runtime.txt
+          uname -a >> out/runtime.txt
+          id >> out/runtime.txt
+
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            curl gzip dpkg-dev file python3 \
+            gcc-aarch64-linux-gnu libc6-dev-arm64-cross libstdc++6-arm64-cross \
+            binutils-aarch64-linux-gnu qemu-user strace jq \
+            > out/packages/apt-install.txt
+
+          curl --fail --location --retry 5 --retry-all-errors \
+            "$REPO_BASE/Packages.gz" -o Packages.gz
+          curl --fail --location --retry 5 --retry-all-errors \
+            "$REPO_BASE/$RUNTIME_DEB" -o "$RUNTIME_DEB"
+          curl --fail --location --retry 5 --retry-all-errors \
+            "$REPO_BASE/$DEV_DEB" -o "$DEV_DEB"
+          sha256sum Packages.gz "$RUNTIME_DEB" "$DEV_DEB" > out/packages/observed-sha256.txt
+          stat -c '%n %s bytes' Packages.gz "$RUNTIME_DEB" "$DEV_DEB" > out/packages/observed-size.txt
+
+          python3 - "$RUNTIME_DEB" "$DEV_DEB" <<'PY'
+          import gzip, hashlib, json, pathlib, sys
+          wanted = {pathlib.Path(x).name for x in sys.argv[1:]}
+          text = gzip.open('Packages.gz','rt',errors='replace').read()
+          stanzas = []
+          for block in text.split('\n\n'):
+              fields = {}
+              current = None
+              for line in block.splitlines():
+                  if line.startswith((' ', '\t')) and current:
+                      fields[current] += '\n' + line
+                  elif ': ' in line:
+                      current, value = line.split(': ',1)
+                      fields[current] = value
+              filename = pathlib.Path(fields.get('Filename','')).name
+              if filename in wanted:
+                  stanzas.append(fields)
+          if {pathlib.Path(x.get('Filename','')).name for x in stanzas} != wanted:
+              raise SystemExit(f'manifest stanzas missing: wanted={wanted} got={stanzas}')
+          results=[]
+          for fields in stanzas:
+              name=pathlib.Path(fields['Filename']).name
+              data=pathlib.Path(name).read_bytes()
+              observed=hashlib.sha256(data).hexdigest()
+              size=len(data)
+              ok=(observed.lower()==fields['SHA256'].lower() and size==int(fields['Size']))
+              results.append({'file':name,'package':fields.get('Package'),'version':fields.get('Version'),
+                              'architecture':fields.get('Architecture'),'depends':fields.get('Depends'),
+                              'manifestSha256':fields['SHA256'],'observedSha256':observed,
+                              'manifestSize':int(fields['Size']),'observedSize':size,'verified':ok})
+              if not ok: raise SystemExit(f'manifest mismatch for {name}')
+          pathlib.Path('out/packages/repository-manifest-verification.json').write_text(json.dumps(results,indent=2,sort_keys=True)+'\n')
+          pathlib.Path('out/packages/repository-stanzas.json').write_text(json.dumps(stanzas,indent=2,sort_keys=True)+'\n')
+          PY
+
+          dpkg-deb -I "$RUNTIME_DEB" > out/packages/runtime-control.txt
+          dpkg-deb -I "$DEV_DEB" > out/packages/dev-control.txt
+          dpkg-deb -c "$RUNTIME_DEB" > out/packages/runtime-files.txt
+          dpkg-deb -c "$DEV_DEB" > out/packages/dev-files.txt
+          dpkg-deb -x "$RUNTIME_DEB" root-runtime
+          dpkg-deb -x "$DEV_DEB" root-dev
+
+          lib="$(find root-runtime -type f -name 'libcudla.so*' | sort | head -n1)"
+          header="$(find root-dev -type f -name 'cudla.h' | sort | head -n1)"
+          test -n "$lib"
+          test -n "$header"
+          libdir="$(dirname "$lib")"
+          incdir="$(dirname "$header")"
+          printf 'library=%s\nheader=%s\n' "$lib" "$header" | tee out/selected-paths.txt
+          sha256sum "$lib" "$header" > out/packages/component-sha256.txt
+          file "$lib" "$header" > out/packages/component-file.txt
+
+          aarch64-linux-gnu-readelf -hW "$lib" > out/static/elf-header.txt
+          aarch64-linux-gnu-readelf -lW "$lib" > out/static/program-headers.txt
+          aarch64-linux-gnu-readelf -dW "$lib" > out/static/dynamic.txt
+          aarch64-linux-gnu-readelf -sW "$lib" > out/static/symbols.txt
+          aarch64-linux-gnu-readelf -rW "$lib" > out/static/relocations.txt
+          aarch64-linux-gnu-readelf -nW "$lib" > out/static/notes.txt
+          aarch64-linux-gnu-nm -D --defined-only "$lib" > out/static/exports.txt
+          aarch64-linux-gnu-nm -D --undefined-only "$lib" > out/static/imports.txt
+          aarch64-linux-gnu-objdump -drwC "$lib" > out/static/disassembly.txt
+          strings -a -n 4 "$lib" > out/static/all-strings.txt
+          grep -Eai '/dev/|/proc/|/sys/|nvdla|cudla|nvhost|firmware|loadable|module|ioctl|dlopen|dlsym|cuda|nvsci|openat|memfd|shm|socket|tmp|log|config|plugin|library' \
+            out/static/all-strings.txt | LC_ALL=C sort -u > out/static/security-strings.txt || true
+          cp "$header" out/static/cudla.h
+          grep -nE 'cudla(ModuleLoadFromMemory|CreateDevice|SubmitTask|ImportExternal|MemRegister)|CUDLA_(STANDALONE|CUDA_DLA)|typedef.*cudla' \
+            "$header" > out/static/api-boundary-lines.txt || true
+
+          cat > build/probe.c <<'C'
+          #define _GNU_SOURCE
+          #include <dlfcn.h>
+          #include <inttypes.h>
+          #include <stdint.h>
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <string.h>
+          #include <cudla.h>
+
+          static void print_status(const char *name, cudlaStatus st) {
+              printf("%s status=%d\n", name, (int)st);
+              fflush(stdout);
+          }
+
+          int main(int argc, char **argv) {
+              if (argc != 2) { fprintf(stderr, "usage: %s /path/libcudla.so\n", argv[0]); return 2; }
+              void *h = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+              if (!h) { fprintf(stderr, "dlopen_error=%s\n", dlerror()); return 3; }
+              printf("dlopen_ok=%s\n", argv[1]);
+              #define RESOLVE(name) typeof(&name) p_##name = (typeof(&name))dlsym(h, #name); \
+                  do { if (!p_##name) { fprintf(stderr, "missing_symbol=%s err=%s\n", #name, dlerror()); return 4; } } while (0)
+              RESOLVE(cudlaGetVersion);
+              RESOLVE(cudlaDeviceGetCount);
+              RESOLVE(cudlaCreateDevice);
+              RESOLVE(cudlaDestroyDevice);
+              RESOLVE(cudlaModuleLoadFromMemory);
+              RESOLVE(cudlaModuleUnload);
+
+              uint64_t version = UINT64_C(0xfeedfacefeedface);
+              cudlaStatus st = p_cudlaGetVersion(&version);
+              print_status("cudlaGetVersion", st);
+              printf("version=%" PRIu64 "\n", version);
+
+              uint64_t count = UINT64_C(0xfeedfacefeedface);
+              st = p_cudlaDeviceGetCount(&count);
+              print_status("cudlaDeviceGetCount", st);
+              printf("device_count=%" PRIu64 "\n", count);
+
+              const uint32_t modes[] = {CUDLA_STANDALONE, CUDLA_CUDA_DLA};
+              const char *mode_names[] = {"standalone", "cuda_dla"};
+              for (size_t i=0;i<2;i++) {
+                  cudlaDevHandle dev = NULL;
+                  st = p_cudlaCreateDevice(0, &dev, modes[i]);
+                  printf("cudlaCreateDevice mode=%s flags=%u status=%d handle=%p\n", mode_names[i], modes[i], (int)st, (void*)dev);
+                  if (st == cudlaSuccess && dev) {
+                      static const uint8_t corpus[][64] = {{0},{0x7f,'E','L','F'},{'N','V','D','L','A'}};
+                      const size_t sizes[] = {0,1,4,16,64};
+                      for (size_t c=0;c<3;c++) for (size_t s=0;s<5;s++) {
+                          cudlaModule mod = NULL;
+                          cudlaStatus ms = p_cudlaModuleLoadFromMemory(dev, corpus[c], sizes[s], &mod, 0);
+                          printf("module_load corpus=%zu size=%zu status=%d module=%p\n", c, sizes[s], (int)ms, (void*)mod);
+                          if (ms == cudlaSuccess && mod) {
+                              cudlaStatus us = p_cudlaModuleUnload(mod, 0);
+                              printf("module_unload status=%d\n", (int)us);
+                          }
+                      }
+                      cudlaStatus ds = p_cudlaDestroyDevice(dev);
+                      printf("destroy status=%d\n", (int)ds);
+                  }
+              }
+
+              uint8_t b[64]; memset(b, 0x41, sizeof(b));
+              const size_t invalid_sizes[] = {0,1,4,16,64,(size_t)-1};
+              for (size_t i=0;i<sizeof(invalid_sizes)/sizeof(invalid_sizes[0]);i++) {
+                  cudlaModule mod = NULL;
+                  st = p_cudlaModuleLoadFromMemory(NULL, b, invalid_sizes[i], &mod, 0);
+                  printf("null_device_module_load size=%zu status=%d module=%p\n", invalid_sizes[i], (int)st, (void*)mod);
+              }
+              dlclose(h);
+              return 0;
+          }
+          C
+
+          aarch64-linux-gnu-gcc -O0 -g -Wall -Wextra \
+            -I"$incdir" build/probe.c -ldl -o build/cudla-probe
+          file build/cudla-probe > out/dynamic/probe-file.txt
+          sha256sum build/cudla-probe > out/dynamic/probe-sha256.txt
+
+          mapfile -t device_paths < <(grep -Eo '/dev/[A-Za-z0-9._/-]+' out/static/security-strings.txt | sort -u)
+          : > out/dynamic/created-device-fixtures.txt
+          for p in "${device_paths[@]:-}"; do
+            [[ -n "$p" ]] || continue
+            case "$p" in
+              /dev/null|/dev/zero|/dev/random|/dev/urandom) continue ;;
+            esac
+            if [[ ! -e "$p" ]]; then
+              sudo mkdir -p "$(dirname "$p")"
+              sudo touch "$p"
+              printf '%s\n' "$p" | tee -a out/dynamic/created-device-fixtures.txt
+            fi
+          done
+
+          set +e
+          env LD_LIBRARY_PATH="$PWD/$libdir" LD_DEBUG=libs,files \
+            timeout 20 qemu-aarch64 -L /usr/aarch64-linux-gnu \
+            build/cudla-probe "$PWD/$lib" \
+            > out/dynamic/probe.stdout 2> out/dynamic/probe.ld-debug.stderr
+          printf '%s\n' "$?" > out/dynamic/probe.rc
+
+          env LD_LIBRARY_PATH="$PWD/$libdir" \
+            timeout 20 qemu-aarch64 -strace -L /usr/aarch64-linux-gnu \
+            build/cudla-probe "$PWD/$lib" \
+            > out/dynamic/probe-strace.stdout 2> out/dynamic/probe-strace.stderr
+          printf '%s\n' "$?" > out/dynamic/probe-strace.rc
+          set -e
+
+          for p in "${device_paths[@]:-}"; do
+            if grep -Fxq "$p" out/dynamic/created-device-fixtures.txt 2>/dev/null; then
+              sudo rm -f -- "$p"
+            fi
+          done
+
+          python3 - <<'PY'
+          import json, pathlib, re
+          base=pathlib.Path('out')
+          text=(base/'dynamic/probe-strace.stderr').read_text(errors='replace')
+          opens=[]; ioctls=[]
+          for line in text.splitlines():
+              if re.search(r'\b(open|openat)\(',line): opens.append(line)
+              if 'ioctl(' in line: ioctls.append(line)
+          summary={
+              'openLikeSyscalls':opens,
+              'ioctlSyscalls':ioctls,
+              'probeRc':(base/'dynamic/probe.rc').read_text().strip(),
+              'straceProbeRc':(base/'dynamic/probe-strace.rc').read_text().strip(),
+              'stdout':(base/'dynamic/probe.stdout').read_text(errors='replace'),
+          }
+          (base/'dynamic/summary.json').write_text(json.dumps(summary,indent=2,sort_keys=True)+'\n')
+          PY
+
+          find out -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum \
+            > out/EVIDENCE_SHA256SUMS.txt
+          printf 'completed_utc=%s\n' "$(date -u +%FT%TZ)" >> out/runtime.txt
+
+      - name: Upload bounded cuDLA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cudla-13-5-76-host-boundary-km1
+          path: out
+          if-no-files-found: error
+          retention-days: 3
