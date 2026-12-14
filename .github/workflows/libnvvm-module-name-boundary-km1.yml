@@ -1,0 +1,175 @@
+name: libNVVM module-name boundary KM1
+
+on:
+  push:
+    branches:
+      - research-libnvvm-13.5.79-module-name-boundary-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: libnvvm-module-name-boundary-km1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate module-name format and lifetime boundary
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      EXPECTED_NVVM_VERSION: "13.5.79"
+      RESULT_PATH: research/libnvvm_module_name_boundary_km1/evidence/RESULT.json
+      PYTHONUNBUFFERED: "1"
+      MALLOC_CHECK_: "3"
+    steps:
+      - name: Check out isolated research branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download and install exact released NVIDIA libNVVM package
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          rm -rf /tmp/nvvm-wheel
+          mkdir -p /tmp/nvvm-wheel
+          python -m pip download \
+            --no-deps \
+            --only-binary=:all: \
+            --extra-index-url https://pypi.nvidia.com \
+            "nvidia-nvvm==${EXPECTED_NVVM_VERSION}" \
+            --dest /tmp/nvvm-wheel
+          WHEEL="$(find /tmp/nvvm-wheel -maxdepth 1 -type f -name '*.whl' -print -quit)"
+          test -n "$WHEEL"
+          python -m pip install --no-deps "$WHEEL"
+          {
+            echo "NVVM_WHEEL=$WHEEL"
+            echo "NVVM_WHEEL_SHA256=$(sha256sum "$WHEEL" | awk '{print $1}')"
+          } >> "$GITHUB_ENV"
+          sha256sum "$WHEEL"
+
+      - name: Locate and fingerprint loaded libNVVM
+        shell: bash
+        run: |
+          set -euo pipefail
+          LIB="$(python - <<'PY'
+          import glob
+          import os
+          import site
+
+          candidates = []
+          for root in list(site.getsitepackages()) + [site.getusersitepackages()]:
+              candidates.extend(glob.glob(os.path.join(root, "**", "libnvvm.so*"), recursive=True))
+          resolved = sorted({os.path.realpath(path) for path in candidates if os.path.isfile(path)})
+          if not resolved:
+              raise SystemExit("No libnvvm.so artifact found")
+          exact = [path for path in resolved if path.endswith("libnvvm.so.4.0.0")]
+          print((exact or resolved)[0])
+          PY
+          )"
+          PACKAGE_VERSION="$(python -c 'import importlib.metadata as m; print(m.version("nvidia-nvvm"))')"
+          test "$PACKAGE_VERSION" = "$EXPECTED_NVVM_VERSION"
+          test -f "$LIB"
+          LIB_SHA="$(sha256sum "$LIB" | awk '{print $1}')"
+          BUILD_ID="$(readelf -n "$LIB" | awk '/Build ID/{print $3; exit}')"
+          test -n "$BUILD_ID"
+          {
+            echo "LIBNVVM_PATH=$LIB"
+            echo "NVVM_PACKAGE_VERSION=$PACKAGE_VERSION"
+            echo "NVVM_LIB_SHA256=$LIB_SHA"
+            echo "NVVM_BUILD_ID=$BUILD_ID"
+            echo "LD_LIBRARY_PATH=$(dirname "$LIB"):${LD_LIBRARY_PATH:-}"
+          } >> "$GITHUB_ENV"
+          printf 'package=%s\nlibrary=%s\nsha256=%s\nbuild_id=%s\n' \
+            "$PACKAGE_VERSION" "$LIB" "$LIB_SHA" "$BUILD_ID"
+          ldd "$LIB"
+
+      - name: Validate harness syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m py_compile research/libnvvm_module_name_boundary_km1/module_name_boundary.py
+
+      - name: Run isolated module-name matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$(dirname "$RESULT_PATH")"
+          rm -f "$RESULT_PATH"
+          timeout 32m python research/libnvvm_module_name_boundary_km1/module_name_boundary.py \
+            --library "$LIBNVVM_PATH" \
+            --rounds 3 \
+            --timeout-seconds 45 \
+            --output "$RESULT_PATH"
+          test -s "$RESULT_PATH"
+
+      - name: Print compact verdict
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$RESULT_PATH" || exit 0
+          python - <<'PY'
+          import json
+          import os
+          from collections import Counter
+
+          with open(os.environ["RESULT_PATH"], "r", encoding="utf-8") as handle:
+              result = json.load(handle)
+          print(json.dumps({
+              "verdict": result.get("verdict"),
+              "candidates": result.get("candidates"),
+              "configuration": result.get("configuration"),
+              "environment": result.get("environment"),
+              "signals": Counter(
+                  item.get("signal") for item in result.get("runs", []) if item.get("signal")
+              ),
+          }, indent=2, sort_keys=True, default=dict))
+          PY
+
+      - name: Upload immutable run evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-module-name-boundary-km1-${{ github.run_id }}
+          path: research/libnvvm_module_name_boundary_km1/evidence/RESULT.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Commit compact evidence to isolated research branch
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$RESULT_PATH" || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$RESULT_PATH"
+          git diff --cached --quiet && exit 0
+          git commit -m "research: record libNVVM module-name boundary result"
+          git push
+
+      - name: Enforce infrastructure validity
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$RESULT_PATH"
+          python - <<'PY'
+          import json
+          import os
+
+          with open(os.environ["RESULT_PATH"], "r", encoding="utf-8") as handle:
+              result = json.load(handle)
+          verdict = result.get("verdict")
+          raise SystemExit(1 if verdict == "INCONCLUSIVE_CONTROL_FAILURE" else 0)
+          PY
