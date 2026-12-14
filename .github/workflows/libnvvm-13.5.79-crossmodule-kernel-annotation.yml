@@ -1,0 +1,48 @@
+name: libnvvm-13.5.79-crossmodule-kernel-annotation
+
+on:
+  push:
+    branches:
+      - research/libnvvm-13.5.79-crossmodule-kernel-annotation-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exact-release-crossmodule-annotation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run exact released libNVVM matrix
+        id: probe
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          ROOT="$RUNNER_TEMP/libnvvm-crossmodule-annotation"
+          mkdir -p "$ROOT"
+          ROOT="$ROOT" python3 research/libnvvm_crossmodule_annotation_probe.py 2>&1 | tee "$ROOT/console.log"
+          echo "root=$ROOT" >> "$GITHUB_OUTPUT"
+
+      - name: Compact and hash evidence
+        if: always()
+        shell: bash
+        run: |
+          ROOT="$RUNNER_TEMP/libnvvm-crossmodule-annotation"
+          if [ -d "$ROOT" ]; then
+            rm -rf "$ROOT/pkg" "$ROOT/Packages.gz" "$ROOT"/*.deb "$ROOT"/payload-*.json
+            find "$ROOT" -maxdepth 1 -type f -print0 | sort -z | xargs -0 sha256sum > "$ROOT/SHA256SUMS.txt" || true
+            cat "$ROOT/verdict.json" 2>/dev/null || true
+          fi
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-13.5.79-crossmodule-kernel-annotation
+          path: ${{ runner.temp }}/libnvvm-crossmodule-annotation
+          if-no-files-found: error
+          retention-days: 14
