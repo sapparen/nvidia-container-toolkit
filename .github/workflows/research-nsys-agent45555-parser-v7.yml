@@ -1,0 +1,193 @@
+name: Research Nsight Systems agent CLI parser v7
+
+on:
+  push:
+    branches:
+      - research-nsys-2026.6.1-agent45555-auth-km1-20261214
+    paths:
+      - .github/workflows/research-nsys-agent45555-parser-v7.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  parser-map:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      DEB_URL: https://developer.nvidia.com/downloads/assets/tools/secure/nsight-systems/2026_6/nsightsystems-linux-cli-public-2026.6.1.251-39333969.deb
+      DEB_SHA256: 3455b6832266542fcf3b5a4c60a3abcdd1340444c7307c9ad20731efbeb0686a
+      DEB_SIZE: '232894230'
+      BRANCH: research-nsys-2026.6.1-agent45555-auth-km1-20261214
+      OUT_REL: research/nsys_agent45555_auth_km1/parser_v7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research-nsys-2026.6.1-agent45555-auth-km1-20261214
+
+      - name: Prepare exact public release
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            binutils gdb file python3 python3-capstone python3-pyelftools
+          rm -rf /tmp/nsys-cli-root /tmp/nsys-cli.deb "$OUT_REL"
+          mkdir -p /tmp/nsys-cli-root "$OUT_REL"
+          curl --fail --location --retry 4 --retry-delay 3 -A 'Mozilla/5.0' "$DEB_URL" -o /tmp/nsys-cli.deb
+          actual_sha="$(sha256sum /tmp/nsys-cli.deb | awk '{print $1}')"
+          actual_size="$(stat -c %s /tmp/nsys-cli.deb)"
+          test "$actual_sha" = "$DEB_SHA256"
+          test "$actual_size" = "$DEB_SIZE"
+          dpkg-deb -x /tmp/nsys-cli.deb /tmp/nsys-cli-root
+          {
+            printf 'url=%s\nsha256=%s\nsize=%s\n' "$DEB_URL" "$actual_sha" "$actual_size"
+            printf 'package=%s\nversion=%s\narchitecture=%s\n' \
+              "$(dpkg-deb -f /tmp/nsys-cli.deb Package)" \
+              "$(dpkg-deb -f /tmp/nsys-cli.deb Version)" \
+              "$(dpkg-deb -f /tmp/nsys-cli.deb Architecture)"
+          } > "$OUT_REL/provenance.txt"
+
+      - name: Extract exact exported parser functions
+        run: |
+          set -euxo pipefail
+          nsys=/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys
+          out="$OUT_REL"
+          nm -D -S --defined-only "$nsys" | c++filt > "$out/dynamic-symbols-demangled.txt"
+          grep -E 'Agent::(Worker::Params|CreateParams)::DeserializeFromCLI|Agent::Worker::Create|Agent::Worker::Start' \
+            "$out/dynamic-symbols-demangled.txt" > "$out/parser-symbols.txt" || true
+          python3 - "$nsys" "$out/parser-disassembly.txt" <<'PY'
+          import subprocess, sys
+          binary=sys.argv[1]; output=sys.argv[2]
+          raw=subprocess.check_output(['nm','-D','-S','--defined-only',binary], text=True, errors='replace')
+          wanted=('Agent::Worker::Params::DeserializeFromCLI', 'Agent::CreateParams::DeserializeFromCLI')
+          rows=[]
+          for line in raw.splitlines():
+              p=line.split()
+              if len(p)<4: continue
+              try: dem=subprocess.check_output(['c++filt',p[3]], text=True).strip()
+              except Exception: continue
+              if any(x in dem for x in wanted):
+                  rows.append((int(p[0],16),max(int(p[1],16),1),dem))
+          with open(output,'w') as fp:
+              for start,size,dem in rows:
+                  fp.write(f'\n===== {dem} @0x{start:x} size=0x{size:x} =====\n')
+                  cp=subprocess.run(['objdump','-d','-Mintel','--demangle',f'--start-address=0x{start:x}',f'--stop-address=0x{start+size:x}',binary],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,errors='replace')
+                  fp.write(cp.stdout)
+          PY
+
+      - name: Resolve error-string cross references and adjacent parser literals
+        run: |
+          set -euxo pipefail
+          nsys=/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys
+          out="$OUT_REL"
+          python3 - "$nsys" "$out/error-xrefs.txt" "$out/adjacent-parser-strings.txt" <<'PY'
+          import bisect, pathlib, string, sys
+          from capstone import Cs, CS_ARCH_X86, CS_MODE_64
+          from capstone.x86 import X86_OP_MEM, X86_REG_RIP
+          from elftools.elf.elffile import ELFFile
+          binary=pathlib.Path(sys.argv[1]); xout=pathlib.Path(sys.argv[2]); sout=pathlib.Path(sys.argv[3])
+          data=binary.read_bytes(); needle=b'Agent secret is expected.\x00'
+          offsets=[]; pos=0
+          while True:
+              p=data.find(needle,pos)
+              if p<0: break
+              offsets.append(p); pos=p+1
+          with binary.open('rb') as fh:
+              elf=ELFFile(fh)
+              secs=list(elf.iter_sections())
+              def off_to_va(off):
+                  for s in secs:
+                      lo=s['sh_offset']; hi=lo+s['sh_size']
+                      if lo<=off<hi: return s['sh_addr']+(off-lo)
+              targets=[(o,off_to_va(o)) for o in offsets]
+              text=elf.get_section_by_name('.text')
+              code=text.data(); base=text['sh_addr']
+          md=Cs(CS_ARCH_X86,CS_MODE_64); md.detail=True
+          ins=list(md.disasm(code,base)); addrs=[i.address for i in ins]
+          hits=[]
+          target_vas={va for _,va in targets if va is not None}
+          for idx,i in enumerate(ins):
+              for op in i.operands:
+                  if op.type==X86_OP_MEM and op.mem.base==X86_REG_RIP:
+                      target=i.address+i.size+op.mem.disp
+                      if target in target_vas: hits.append(idx)
+          with xout.open('w') as fp:
+              fp.write('needle_file_offsets_and_vas='+repr(targets)+'\n')
+              for idx in hits:
+                  fp.write(f'\n===== XREF instruction index {idx} =====\n')
+                  for j in range(max(0,idx-90),min(len(ins),idx+91)):
+                      mark='>>' if j==idx else '  '
+                      fp.write(f'{mark} 0x{ins[j].address:x}: {ins[j].mnemonic} {ins[j].op_str}\n')
+          printable=set(bytes(string.printable,'ascii'))
+          with sout.open('w') as fp:
+              for off,va in targets:
+                  fp.write(f'\n===== around file_off=0x{off:x} va={va!r} =====\n')
+                  lo=max(0,off-32768); hi=min(len(data),off+32768)
+                  blob=data[lo:hi]
+                  start=0
+                  while start<len(blob):
+                      while start<len(blob) and blob[start] not in printable: start+=1
+                      end=start
+                      while end<len(blob) and blob[end] in printable and blob[end] not in b'\r\n\t': end+=1
+                      if end-start>=4:
+                          s=blob[start:end].decode('ascii','replace')
+                          if any(k in s.lower() for k in ('agent','secret','daemon','lock','localhost','uuid','port','listen','address','worker','controller')):
+                              fp.write(f'0x{lo+start:x}\t{s}\n')
+                      start=max(end+1,start+1)
+          PY
+
+      - name: Capture parser exception backtraces for controlled argv variants
+        run: |
+          set -euxo pipefail
+          nsys=/tmp/nsys-cli-root/opt/nvidia/nsight-systems-cli/2026.6.1/target-linux-x64/nsys
+          out="$OUT_REL"
+          uuid=12345678-1234-4abc-8def-1234567890ab
+          : > "$out/gdb-exception-backtraces.txt"
+          run_case() {
+            local label="$1"; shift
+            {
+              printf '\n===== %s =====\n' "$label"
+              printf 'argv:'; printf ' %q' "$@"; printf '\n'
+              timeout 20s gdb -q -batch \
+                -ex 'set pagination off' \
+                -ex 'set confirm off' \
+                -ex 'catch throw' \
+                -ex "run $*" \
+                -ex 'printf "RDI=%p RSI=%p RDX=%p RCX=%p\\n",$rdi,$rsi,$rdx,$rcx' \
+                -ex 'bt 20' \
+                --args "$nsys" || true
+            } >> "$out/gdb-exception-backtraces.txt" 2>&1
+          }
+          run_case no_secret --daemon --lock_file /tmp/km1-v7-none.lock
+          run_case positional_uuid --daemon --lock_file /tmp/km1-v7-pos.lock "$uuid"
+          run_case use_localhost_before --daemon --lock_file /tmp/km1-v7-local.lock --use_localhost "$uuid"
+          run_case double_dash --daemon --lock_file /tmp/km1-v7-dd.lock -- "$uuid"
+
+      - name: Summarize without vulnerability promotion
+        run: |
+          set -euxo pipefail
+          out="$OUT_REL"
+          xrefs="$(grep -c '^>>' "$out/error-xrefs.txt" || true)"
+          parsers="$(grep -c 'DeserializeFromCLI' "$out/parser-symbols.txt" || true)"
+          {
+            printf '# Nsight Systems 2026.6.1 Linux agent parser map v7\n\n'
+            printf -- '- INSTRUCTION_VERSION: v2.0-KM1\n'
+            printf -- '- Package SHA-256: %s\n' "$DEB_SHA256"
+            printf -- '- Exported parser symbols matched: %s\n' "$parsers"
+            printf -- '- Direct error-string cross references found: %s\n' "$xrefs"
+            printf -- '- Vulnerability claim: none\n'
+            printf -- '- Report folder: none\n\n'
+            printf '## Gate\n\n'
+            printf 'This run maps the released Linux parser and exception path. It does not establish agent startup, secret disclosure, authentication bypass, or protected authority. Any next dynamic case must be derived from parser evidence rather than guessed argument names.\n'
+          } > "$out/RESULT.md"
+
+      - name: Commit compact evidence safely
+        run: |
+          set -euxo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "$OUT_REL"
+          git commit -m 'research: record exact Linux agent parser map v7'
+          git pull --rebase origin "$BRANCH"
+          git push origin HEAD:"$BRANCH"
