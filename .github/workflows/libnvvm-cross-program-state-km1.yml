@@ -1,0 +1,155 @@
+name: libNVVM cross-program state isolation KM1
+
+on:
+  push:
+    branches:
+      - research-libnvvm-13.5.79-cross-program-state-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: libnvvm-cross-program-state-km1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate separate-program concurrency
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      RESULT_PATH: research/libnvvm_cross_program_state_km1/evidence/RESULT.json
+      EXPECTED_NVVM_VERSION: "13.5.79"
+    steps:
+      - name: Check out isolated research branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download and install exact NVIDIA libNVVM package
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          mkdir -p /tmp/nvvm-wheel
+          python -m pip download \
+            --no-deps \
+            --only-binary=:all: \
+            --extra-index-url https://pypi.nvidia.com \
+            "nvidia-nvvm==${EXPECTED_NVVM_VERSION}" \
+            --dest /tmp/nvvm-wheel
+          WHEEL="$(find /tmp/nvvm-wheel -maxdepth 1 -type f -name '*.whl' -print -quit)"
+          test -n "$WHEEL"
+          python -m pip install --no-deps "$WHEEL"
+          {
+            echo "NVVM_WHEEL=$WHEEL"
+            echo "NVVM_WHEEL_SHA256=$(sha256sum "$WHEEL" | awk '{print $1}')"
+          } >> "$GITHUB_ENV"
+          sha256sum "$WHEEL"
+
+      - name: Locate and identify loaded libNVVM
+        shell: bash
+        run: |
+          set -euo pipefail
+          LIB="$(python - <<'PY'
+          import glob
+          import os
+          import site
+
+          candidates = []
+          roots = list(site.getsitepackages()) + [site.getusersitepackages()]
+          for root in roots:
+              candidates.extend(glob.glob(os.path.join(root, "**", "libnvvm.so*"), recursive=True))
+          resolved = sorted({os.path.realpath(path) for path in candidates if os.path.isfile(path)})
+          if not resolved:
+              raise SystemExit("No libnvvm.so artifact found in installed distribution")
+          exact = [path for path in resolved if path.endswith("libnvvm.so.4.0.0")]
+          print((exact or resolved)[0])
+          PY
+          )"
+          test -f "$LIB"
+          PACKAGE_VERSION="$(python -c 'import importlib.metadata as m; print(m.version("nvidia-nvvm"))')"
+          test "$PACKAGE_VERSION" = "$EXPECTED_NVVM_VERSION"
+          LIB_SHA="$(sha256sum "$LIB" | awk '{print $1}')"
+          BUILD_ID="$(readelf -n "$LIB" | awk '/Build ID/{print $3; exit}')"
+          test -n "$BUILD_ID"
+          {
+            echo "LIBNVVM_PATH=$LIB"
+            echo "NVVM_PACKAGE_VERSION=$PACKAGE_VERSION"
+            echo "NVVM_LIB_SHA256=$LIB_SHA"
+            echo "NVVM_BUILD_ID=$BUILD_ID"
+            echo "LD_LIBRARY_PATH=$(dirname "$LIB"):${LD_LIBRARY_PATH:-}"
+          } >> "$GITHUB_ENV"
+          printf 'package=%s\nlibrary=%s\nsha256=%s\nbuild_id=%s\n' \
+            "$PACKAGE_VERSION" "$LIB" "$LIB_SHA" "$BUILD_ID"
+          ldd "$LIB"
+
+      - name: Validate harness syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m py_compile research/libnvvm_cross_program_state_km1/cross_program_state_test.py
+
+      - name: Run concurrent state-isolation matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$(dirname "$RESULT_PATH")"
+          timeout 35m python research/libnvvm_cross_program_state_km1/cross_program_state_test.py \
+            --rounds 50 \
+            --workers 8 \
+            --baseline-runs 3 \
+            --output "$RESULT_PATH"
+          test -s "$RESULT_PATH"
+
+      - name: Upload immutable run evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-cross-program-state-km1-${{ github.run_id }}
+          path: research/libnvvm_cross_program_state_km1/evidence/RESULT.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Commit compact evidence to research branch
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$RESULT_PATH" || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$RESULT_PATH"
+          git diff --cached --quiet && exit 0
+          git commit -m "research: record libNVVM cross-program isolation result"
+          git push
+
+      - name: Enforce research verdict
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$RESULT_PATH"
+          python - <<'PY'
+          import json
+          import os
+
+          path = os.environ["RESULT_PATH"]
+          with open(path, "r", encoding="utf-8") as handle:
+              result = json.load(handle)
+          print(json.dumps({
+              "verdict": result.get("verdict"),
+              "anomaly_count": result.get("anomaly_count"),
+              "metadata": result.get("metadata"),
+              "configuration": result.get("configuration"),
+              "concurrent": result.get("concurrent"),
+          }, indent=2, sort_keys=True))
+          raise SystemExit(0 if result.get("verdict") == "PASS_ISOLATED" else 1)
+          PY
