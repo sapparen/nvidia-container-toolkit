@@ -1,0 +1,273 @@
+name: Nsight Compute 2026.4.1 report-parser research
+
+on:
+  push:
+    branches:
+      - research-nsightcompute-reportparser-20261214
+    paths:
+      - .github/workflows/nsight-compute-reportparser-research.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nsight-compute-reportparser-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  report-parser-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install analysis dependencies
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends curl file jq zstd binutils gdb
+          python3 -m venv .venv
+          . .venv/bin/activate
+          python -m pip install --upgrade pip
+          python -m pip install 'ncu-report==2026.2.0' 'streamlit-ncu-rep-viewer==0.1.0'
+
+      - name: Fetch exact released Nsight Compute package
+        run: |
+          set -euxo pipefail
+          mkdir -p audit/rootfs audit/results audit/corpus audit/crashes audit/seeds
+          url='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64/nsight-compute-2026.4.1_2026.4.1.3-1_amd64.deb'
+          curl -fL --retry 5 --retry-delay 3 --retry-all-errors "$url" -o audit/nsight-compute.deb
+          sha256sum audit/nsight-compute.deb | tee audit/results/package.sha256
+          dpkg-deb -f audit/nsight-compute.deb Package Version Architecture | tee audit/results/package.metadata
+          dpkg-deb -x audit/nsight-compute.deb audit/rootfs
+          find audit/rootfs -type f -name ncu -perm -111 -print | tee audit/results/ncu.paths
+          NCU_BIN="$(find audit/rootfs -type f -name ncu -perm -111 | head -n1)"
+          test -n "$NCU_BIN"
+          "$NCU_BIN" --version 2>&1 | tee audit/results/ncu.version
+          find audit/rootfs -type f \( -name '*.ncu-rep' -o -name '*.ncu-repz' \) -print | tee audit/results/package-seeds.txt
+
+      - name: Inventory parser and collect non-secret public seeds
+        run: |
+          set -euxo pipefail
+          . .venv/bin/activate
+          python - <<'PY' | tee audit/results/python-api.txt
+          import inspect, pathlib, sys
+          import ncu_report
+          print('python=', sys.version)
+          print('module=', ncu_report.__file__)
+          print('members=', sorted(n for n in dir(ncu_report) if not n.startswith('_')))
+          for name in ('load_report', 'open_report', 'Report'):
+              obj = getattr(ncu_report, name, None)
+              if obj is not None:
+                  try:
+                      print(name, inspect.signature(obj))
+                  except Exception as exc:
+                      print(name, type(obj), exc)
+          for p in pathlib.Path('.venv').rglob('*'):
+              if p.is_file() and (p.name.endswith('.ncu-rep') or p.name.endswith('.ncu-repz')):
+                  print('seed', p)
+          PY
+          find .venv audit/rootfs -type f \( -name '*.ncu-rep' -o -name '*.ncu-repz' \) -print0 \
+            | while IFS= read -r -d '' f; do
+                cp --no-clobber "$f" "audit/seeds/$(sha256sum "$f" | cut -d' ' -f1)-$(basename "$f")"
+              done
+          find audit/seeds -maxdepth 1 -type f -printf '%f %s bytes\n' | sort | tee audit/results/seeds.txt
+
+      - name: Generate structured report mutations
+        run: |
+          set -euxo pipefail
+          . .venv/bin/activate
+          cat > audit/generate_mutations.py <<'PY'
+          from __future__ import annotations
+          import hashlib
+          import pathlib
+          import random
+          import struct
+
+          seeds_dir = pathlib.Path('audit/seeds')
+          corpus_dir = pathlib.Path('audit/corpus')
+          corpus_dir.mkdir(parents=True, exist_ok=True)
+          seeds = [p for p in seeds_dir.iterdir() if p.is_file()]
+          if not seeds:
+              # Parser gate controls only. These are not treated as format-valid seeds.
+              synthetic = {
+                  'empty.ncu-rep': b'',
+                  'zstd-magic-only.ncu-repz': bytes.fromhex('28b52ffd'),
+                  'ncu-ascii.ncu-rep': b'NCU' + b'\x00' * 61,
+                  'protobuf-boundaries.ncu-rep': b'\x08\xff\xff\xff\xff\xff\xff\xff\xff\xff\x01' * 8,
+              }
+              for name, data in synthetic.items():
+                  (seeds_dir / name).write_bytes(data)
+              seeds = [p for p in seeds_dir.iterdir() if p.is_file()]
+
+          rng = random.Random(0x4E43553230323634)
+          manifest = []
+
+          def save(label: str, data: bytes) -> None:
+              if len(manifest) >= 480:
+                  return
+              digest = hashlib.sha256(data).hexdigest()[:16]
+              path = corpus_dir / f'{len(manifest):04d}-{label}-{digest}.bin'
+              path.write_bytes(data)
+              manifest.append((path.name, len(data), hashlib.sha256(data).hexdigest()))
+
+          for seed in seeds:
+              data = seed.read_bytes()
+              tag = seed.name[:32].replace('/', '_')
+              save(f'{tag}-original', data)
+              points = sorted(set([0, 1, 2, 3, 4, 7, 8, 15, 16, 31, 32, 63, 64,
+                                   max(0, len(data)//4), max(0, len(data)//2),
+                                   max(0, (3*len(data))//4), max(0, len(data)-1)]))
+              for n in points:
+                  if n <= len(data):
+                      save(f'{tag}-trunc-{n}', data[:n])
+              save(f'{tag}-append-varint', data + b'\xff' * 16 + b'\x01')
+              save(f'{tag}-append-zstd', data + bytes.fromhex('28b52ffd') + b'\x00' * 32)
+              save(f'{tag}-prepend-zstd', bytes.fromhex('28b52ffd') + data)
+              if data:
+                  offsets = sorted(set([0, 1, 2, 3, 4, 8, 16, len(data)//4, len(data)//2,
+                                        (3*len(data))//4, max(0, len(data)-16), len(data)-1]))
+                  patterns = [b'\x00', b'\xff', b'\x7f', b'\x80',
+                              struct.pack('<I', 0xffffffff), struct.pack('<I', 0x80000000),
+                              struct.pack('<Q', 0xffffffffffffffff), struct.pack('<Q', 0x8000000000000000)]
+                  for off in offsets:
+                      for pat in patterns:
+                          if off < 0 or off + len(pat) > len(data):
+                              continue
+                          buf = bytearray(data)
+                          buf[off:off+len(pat)] = pat
+                          save(f'{tag}-off-{off}-len-{len(pat)}', bytes(buf))
+                  sample_space = min(len(data), 65536)
+                  for i in range(min(220, sample_space)):
+                      off = rng.randrange(sample_space)
+                      buf = bytearray(data)
+                      buf[off] ^= 1 << rng.randrange(8)
+                      save(f'{tag}-flip-{off}-{i}', bytes(buf))
+
+          with open('audit/results/corpus-manifest.tsv', 'w', encoding='utf-8') as f:
+              for row in manifest:
+                  f.write('\t'.join(map(str, row)) + '\n')
+          print(f'generated={len(manifest)} seeds={len(seeds)}')
+          PY
+          python audit/generate_mutations.py | tee audit/results/generation.txt
+
+      - name: Execute exact CLI and Python parser under bounded resources
+        run: |
+          set -euxo pipefail
+          . .venv/bin/activate
+          NCU_BIN="$(find audit/rootfs -type f -name ncu -perm -111 | head -n1)"
+          test -n "$NCU_BIN"
+          cat > audit/python_one.py <<'PY'
+          import pathlib, sys
+          import ncu_report
+          path = sys.argv[1]
+          loader = getattr(ncu_report, 'load_report', None) or getattr(ncu_report, 'open_report', None)
+          if loader is None:
+              raise RuntimeError('No supported report loader found')
+          report = loader(path)
+          # Force basic object traversal without assuming a particular API revision.
+          for name in ('num_ranges', 'num_results', 'ranges'):
+              obj = getattr(report, name, None)
+              if callable(obj):
+                  try:
+                      obj()
+                  except TypeError:
+                      pass
+          close = getattr(report, 'close', None)
+          if callable(close):
+              close()
+          PY
+          cat > audit/run_harness.py <<'PY'
+          from __future__ import annotations
+          import csv
+          import os
+          import pathlib
+          import shutil
+          import signal
+          import subprocess
+          import sys
+          import time
+
+          root = pathlib.Path('audit')
+          corpus = sorted((root / 'corpus').glob('*'))
+          ncu = os.environ['NCU_BIN']
+          rows = []
+          crashes = root / 'crashes'
+          crashes.mkdir(exist_ok=True)
+
+          def run(kind, argv, path, timeout_s):
+              start = time.monotonic()
+              try:
+                  p = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                     timeout=timeout_s, env=os.environ.copy())
+                  rc = p.returncode
+                  timed_out = False
+              except subprocess.TimeoutExpired as exc:
+                  rc = 124
+                  timed_out = True
+                  p = exc
+              elapsed = time.monotonic() - start
+              out = (getattr(p, 'stdout', b'') or b'')[-4000:]
+              err = (getattr(p, 'stderr', b'') or b'')[-4000:]
+              signal_num = -rc if rc < 0 else (rc - 128 if 128 <= rc <= 192 else 0)
+              crash = signal_num in {signal.SIGSEGV, signal.SIGABRT, signal.SIGBUS, signal.SIGILL, signal.SIGFPE}
+              if crash:
+                  shutil.copy2(path, crashes / f'{kind}-{path.name}')
+              rows.append({
+                  'kind': kind, 'file': path.name, 'size': path.stat().st_size,
+                  'rc': rc, 'signal': signal_num, 'timeout': int(timed_out),
+                  'seconds': f'{elapsed:.4f}', 'stdout_tail': out.decode('utf-8', 'replace').replace('\n', '\\n'),
+                  'stderr_tail': err.decode('utf-8', 'replace').replace('\n', '\\n'),
+              })
+
+          for idx, path in enumerate(corpus):
+              run('python', [sys.executable, 'audit/python_one.py', str(path)], path, 3)
+              if idx < 180:
+                  run('ncu', [ncu, '--import', str(path), '--page', 'raw', '--csv'], path, 4)
+
+          fields = list(rows[0]) if rows else ['kind','file','size','rc','signal','timeout','seconds','stdout_tail','stderr_tail']
+          with open(root / 'results' / 'outcomes.csv', 'w', newline='', encoding='utf-8') as f:
+              w = csv.DictWriter(f, fieldnames=fields)
+              w.writeheader(); w.writerows(rows)
+          crashes_n = sum(1 for r in rows if int(r['signal']) in {4,6,7,8,11})
+          timeouts_n = sum(int(r['timeout']) for r in rows)
+          accepted = sum(1 for r in rows if int(r['rc']) == 0)
+          summary = f'cases={len(rows)} accepted={accepted} crashes={crashes_n} timeouts={timeouts_n}\n'
+          (root / 'results' / 'summary.txt').write_text(summary)
+          print(summary, end='')
+          if crashes_n:
+              sys.exit(86)
+          PY
+          export NCU_BIN
+          ulimit -c 0
+          python audit/run_harness.py | tee audit/results/harness-console.txt
+
+      - name: Summarize evidence
+        if: always()
+        run: |
+          set -euxo pipefail
+          {
+            echo '## Package'
+            cat audit/results/package.metadata 2>/dev/null || true
+            cat audit/results/package.sha256 2>/dev/null || true
+            echo '## Version'
+            cat audit/results/ncu.version 2>/dev/null || true
+            echo '## Seeds'
+            cat audit/results/seeds.txt 2>/dev/null || true
+            echo '## Outcomes'
+            cat audit/results/summary.txt 2>/dev/null || true
+            echo '## Crash files'
+            find audit/crashes -maxdepth 1 -type f -printf '%f %s bytes\n' 2>/dev/null || true
+          } | tee audit/results/SESSION_STATUS.md
+
+      - name: Upload bounded research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsight-compute-2026.4.1-reportparser-audit
+          path: |
+            audit/results
+            audit/crashes
+          if-no-files-found: warn
+          retention-days: 7
