@@ -1,0 +1,376 @@
+name: nvmmh-0206-km1
+
+on:
+  push:
+    branches:
+      - research/nvmmh-0206-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      EXPECTED_SHA256: 607da41ad5f3672cce871810f6c30afd02269ce06b5348ccd7b60d6568a774df
+      PACKAGE_VERSION: 0.2.0.6
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Prepare tools
+        shell: bash
+        run: |
+          set -euxo pipefail
+          command -v strace >/dev/null || { sudo apt-get update; sudo apt-get install -y strace; }
+          mkdir -p nvmmh-evidence/{wheel,unpacked,logs,static,wrapper_source,fake}
+          uname -a | tee nvmmh-evidence/environment.txt
+          python --version | tee -a nvmmh-evidence/environment.txt
+          ldd --version | head -n1 | tee -a nvmmh-evidence/environment.txt
+
+      - name: Acquire and verify official release
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip download --no-deps --only-binary=:all: \
+            "nvidia-matmul-heuristics==${PACKAGE_VERSION}" \
+            --dest nvmmh-evidence/wheel
+          wheel="$(find nvmmh-evidence/wheel -maxdepth 1 -type f -name '*.whl' -print -quit)"
+          test -n "$wheel"
+          actual="$(sha256sum "$wheel" | awk '{print $1}')"
+          printf 'expected_sha256=%s\nactual_sha256=%s\nwheel=%s\n' \
+            "$EXPECTED_SHA256" "$actual" "$(basename "$wheel")" \
+            | tee nvmmh-evidence/wheel-verification.txt
+          test "$actual" = "$EXPECTED_SHA256"
+          python -m zipfile -e "$wheel" nvmmh-evidence/unpacked
+          find nvmmh-evidence/unpacked -type f -printf '%P\n' | sort > nvmmh-evidence/package-tree.txt
+          find nvmmh-evidence/unpacked -type f -print0 | sort -z | xargs -0 sha256sum > nvmmh-evidence/package-file-sha256.txt
+          python -m venv .venv-nvmmh
+          .venv-nvmmh/bin/python -m pip install --no-deps "$wheel"
+          .venv-nvmmh/bin/python -m pip show nvidia-matmul-heuristics > nvmmh-evidence/pip-show.txt
+          while IFS= read -r -d '' f; do
+            dest="nvmmh-evidence/wrapper_source/${f#nvmmh-evidence/unpacked/}"
+            mkdir -p "$(dirname "$dest")"
+            cp "$f" "$dest"
+          done < <(find nvmmh-evidence/unpacked -type f -name '*.py' -print0)
+
+      - name: Native and wrapper inventory
+        shell: bash
+        run: |
+          set -uo pipefail
+          : > nvmmh-evidence/static/native-inventory.txt
+          : > nvmmh-evidence/static/interesting-strings.txt
+          while IFS= read -r -d '' so; do
+            {
+              echo "===== $so ====="
+              file "$so"
+              sha256sum "$so"
+              readelf -h "$so" || true
+              readelf -n "$so" || true
+              readelf -d "$so" || true
+              nm -D --defined-only "$so" || true
+            } >> nvmmh-evidence/static/native-inventory.txt 2>&1
+            strings -a -n 4 "$so" > "nvmmh-evidence/static/$(basename "$so").strings.txt"
+            {
+              echo "===== $so ====="
+              strings -a -n 4 "$so" | grep -E -i \
+                'nvMatmulHeuristics_CUDA_PATH|CUDA_PATH|LD_LIBRARY|LD_PRELOAD|dlopen|dlsym|getenv|secure|discovery|profile|model|json|csv|yaml|toml|/tmp|HOME|XDG|fopen|openat|mkstemp|temp|log|cache|path' \
+                || true
+            } >> nvmmh-evidence/static/interesting-strings.txt
+          done < <(find nvmmh-evidence/unpacked -type f \( -name '*.so' -o -name '*.so.*' \) -print0)
+
+          .venv-nvmmh/bin/python - <<'PY' > nvmmh-evidence/python-introspection.json
+          import importlib
+          import importlib.metadata as md
+          import inspect
+          import json
+          import pathlib
+          import traceback
+
+          out = {"distribution_version": md.version("nvidia-matmul-heuristics")}
+          try:
+              m = importlib.import_module("nvMatmulHeuristics")
+              out["module_file"] = getattr(m, "__file__", None)
+              out["module_names"] = sorted(n for n in dir(m) if not n.startswith("__"))
+              sigs = {}
+              docs = {}
+              for name in out["module_names"]:
+                  obj = getattr(m, name)
+                  try:
+                      sigs[name] = str(inspect.signature(obj))
+                  except Exception:
+                      pass
+                  doc = inspect.getdoc(obj)
+                  if doc:
+                      docs[name] = doc[:4000]
+              out["signatures"] = sigs
+              out["docstrings"] = docs
+          except BaseException as exc:
+              out["import_error"] = repr(exc)
+              out["traceback"] = traceback.format_exc()
+          print(json.dumps(out, indent=2, sort_keys=True))
+          PY
+
+      - name: Write calibrated probes
+        shell: bash
+        run: |
+          cat > nvmmh-evidence/positive_control.py <<'PY'
+          import importlib.metadata as md
+          import json
+          import traceback
+
+          result = {"version": md.version("nvidia-matmul-heuristics")}
+          try:
+              from nvMatmulHeuristics import (
+                  NvMatmulHeuristicsFlags,
+                  NvMatmulHeuristicsInterfaceEx,
+                  NvMatmulHeuristicsMatmulLayout,
+                  NvMatmulHeuristicsNvidiaGpu,
+                  NvMatmulHeuristicsTarget,
+              )
+              nvmmh = NvMatmulHeuristicsInterfaceEx(
+                  NvMatmulHeuristicsTarget.CUTLASS3,
+                  precision="HSH",
+                  flags=NvMatmulHeuristicsFlags.PERF_MODEL_BASED_AUTO_TUNING,
+              )
+              hw = nvmmh.createHardwareDescriptor()
+              nvmmh.setHardwarePredefinedGpu(hw, NvMatmulHeuristicsNvidiaGpu.H200_SXM)
+              layout = NvMatmulHeuristicsMatmulLayout.NN_ROW_MAJOR
+              result["internal_discovery_loaded"] = bool(nvmmh.loadInternalDiscoverySet(layout, hw))
+              configs = nvmmh.getWithMNK((4000, 16, 32768), layout, 8, hw)
+              result["config_count"] = len(configs)
+              result["first_config"] = configs[0] if configs else None
+              result["status"] = "success"
+          except BaseException as exc:
+              result["status"] = "exception"
+              result["exception"] = repr(exc)
+              result["traceback"] = traceback.format_exc()
+          print(json.dumps(result, indent=2, sort_keys=True, default=str))
+          PY
+
+          cat > nvmmh-evidence/case_runner.py <<'PY'
+          import json
+          import resource
+          import sys
+          import traceback
+
+          resource.setrlimit(resource.RLIMIT_CPU, (4, 4))
+          resource.setrlimit(resource.RLIMIT_AS, (2 * 1024**3, 2 * 1024**3))
+          resource.setrlimit(resource.RLIMIT_FSIZE, (16 * 1024**2, 16 * 1024**2))
+          spec = json.loads(sys.argv[1])
+          out = {"spec": spec}
+          try:
+              from nvMatmulHeuristics import (
+                  NvMatmulHeuristicsFlags,
+                  NvMatmulHeuristicsInterfaceEx,
+                  NvMatmulHeuristicsMatmulLayout,
+                  NvMatmulHeuristicsNvidiaGpu,
+                  NvMatmulHeuristicsTarget,
+              )
+              target = NvMatmulHeuristicsTarget.CUTLASS3 if spec.get("target", "valid") == "valid" else spec["target"]
+              flags = NvMatmulHeuristicsFlags.PERF_MODEL_BASED_AUTO_TUNING if spec.get("flags", "valid") == "valid" else spec["flags"]
+              nvmmh = NvMatmulHeuristicsInterfaceEx(target, precision=spec["precision"], flags=flags)
+              hw = nvmmh.createHardwareDescriptor()
+              nvmmh.setHardwarePredefinedGpu(hw, NvMatmulHeuristicsNvidiaGpu.H200_SXM)
+              layout = NvMatmulHeuristicsMatmulLayout.NN_ROW_MAJOR if spec.get("layout", "valid") == "valid" else spec["layout"]
+              if spec.get("load_internal", True):
+                  out["internal_discovery_loaded"] = bool(nvmmh.loadInternalDiscoverySet(layout, hw))
+              configs = nvmmh.getWithMNK(tuple(spec["dims"]), layout, spec["count"], hw)
+              out["config_count"] = len(configs)
+              out["first_config"] = configs[0] if configs else None
+              out["status"] = "success"
+          except BaseException as exc:
+              out["status"] = "exception"
+              out["exception_type"] = type(exc).__name__
+              out["exception"] = repr(exc)
+              out["traceback"] = traceback.format_exc()
+          print(json.dumps(out, sort_keys=True, default=str))
+          PY
+
+          cat > nvmmh-evidence/bounded_probe.py <<'PY'
+          import hashlib
+          import json
+          import pathlib
+          import subprocess
+
+          root = pathlib.Path(__file__).resolve().parent
+          runner = root / "case_runner.py"
+          py = pathlib.Path.cwd() / ".venv-nvmmh" / "bin" / "python"
+          base = {"precision": "HSH", "dims": [4000, 16, 32768], "count": 8, "layout": "valid", "target": "valid", "flags": "valid", "load_internal": True}
+          cases = []
+          def add(name, **changes):
+              c = dict(base)
+              c.update(changes)
+              cases.append((name, c))
+
+          add("control-valid")
+          for i, precision in enumerate(["", "H", "HH", "HSHX", "XSH", "HSH\\u0000X", "é", "A" * 32, "H" * 256, "H" * 4096]):
+              add(f"precision-{i:02d}", precision=precision)
+          for i, dims in enumerate([[0, 16, 32768], [-1, 16, 32768], [1, 1, 1], [2147483647, 1, 1], [1, 2147483647, 1], [1, 1, 2147483647]]):
+              add(f"dims-{i:02d}", dims=dims)
+          for i, count in enumerate([0, -1, 1, 64]):
+              add(f"count-{i:02d}", count=count)
+          add("layout-invalid-int", layout=2147483647)
+          add("target-invalid-int", target=2147483647)
+          add("flags-invalid-int", flags=2147483647)
+          add("no-internal-discovery", load_internal=False)
+
+          results = []
+          candidates = []
+          for name, spec in cases:
+              payload = json.dumps(spec)
+              try:
+                  p = subprocess.run([str(py), str(runner), payload], capture_output=True, timeout=7)
+                  row = {
+                      "name": name,
+                      "spec": spec,
+                      "returncode": p.returncode,
+                      "stdout": p.stdout.decode("utf-8", "replace"),
+                      "stderr": p.stderr.decode("utf-8", "replace"),
+                      "stdout_sha256": hashlib.sha256(p.stdout).hexdigest(),
+                      "stderr_sha256": hashlib.sha256(p.stderr).hexdigest(),
+                  }
+                  if p.returncode < 0 or p.returncode not in (0, 1):
+                      candidates.append((name, spec))
+              except subprocess.TimeoutExpired as exc:
+                  row = {"name": name, "spec": spec, "timeout": True, "stdout": (exc.stdout or b"").decode("utf-8", "replace"), "stderr": (exc.stderr or b"").decode("utf-8", "replace")}
+                  candidates.append((name, spec))
+              results.append(row)
+
+          replays = []
+          for name, spec in candidates:
+              for attempt in range(3):
+                  try:
+                      p = subprocess.run([str(py), str(runner), json.dumps(spec)], capture_output=True, timeout=7)
+                      replays.append({"name": name, "attempt": attempt + 1, "returncode": p.returncode, "stdout": p.stdout.decode("utf-8", "replace"), "stderr": p.stderr.decode("utf-8", "replace")})
+                  except subprocess.TimeoutExpired as exc:
+                      replays.append({"name": name, "attempt": attempt + 1, "timeout": True, "stdout": (exc.stdout or b"").decode("utf-8", "replace"), "stderr": (exc.stderr or b"").decode("utf-8", "replace")})
+
+          (root / "bounded-results.json").write_text(json.dumps(results, indent=2, sort_keys=True))
+          (root / "candidate-replays.json").write_text(json.dumps(replays, indent=2, sort_keys=True))
+          summary = {
+              "case_count": len(results),
+              "candidate_count": len(candidates),
+              "signals": [r for r in results if isinstance(r.get("returncode"), int) and r["returncode"] < 0],
+              "timeouts": [r["name"] for r in results if r.get("timeout")],
+              "nonstandard_exit": [r["name"] for r in results if isinstance(r.get("returncode"), int) and r["returncode"] not in (0, 1)],
+          }
+          (root / "bounded-summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True))
+          print(json.dumps(summary, indent=2, sort_keys=True))
+          PY
+
+      - name: Run positive and bounded controls
+        shell: bash
+        run: |
+          set +e
+          timeout 20s .venv-nvmmh/bin/python nvmmh-evidence/positive_control.py \
+            > nvmmh-evidence/positive-control.json \
+            2> nvmmh-evidence/logs/positive-control.stderr
+          echo $? > nvmmh-evidence/logs/positive-control.exit
+          timeout 30s strace -ff -s 512 -o nvmmh-evidence/logs/positive.strace \
+            -e trace=%file,%process \
+            .venv-nvmmh/bin/python nvmmh-evidence/positive_control.py \
+            > nvmmh-evidence/logs/positive-strace.stdout \
+            2> nvmmh-evidence/logs/positive-strace.stderr
+          echo $? > nvmmh-evidence/logs/positive-strace.exit
+          .venv-nvmmh/bin/python nvmmh-evidence/bounded_probe.py \
+            > nvmmh-evidence/logs/bounded-probe.stdout \
+            2> nvmmh-evidence/logs/bounded-probe.stderr
+          echo $? > nvmmh-evidence/logs/bounded-probe.exit
+          set -e
+
+      - name: Test documented CUDA-driver path mechanism
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cat > nvmmh-evidence/fake/fakecuda.c <<'C'
+          #define _GNU_SOURCE
+          #include <fcntl.h>
+          #include <stdlib.h>
+          #include <unistd.h>
+          __attribute__((constructor)) static void marker(void) {
+              const char *p = getenv("NVMMH_FAKE_MARKER");
+              if (!p) return;
+              int fd = open(p, O_WRONLY | O_CREAT | O_APPEND, 0600);
+              if (fd >= 0) {
+                  const char m[] = "fake-libcuda-constructor-loaded\n";
+                  (void)write(fd, m, sizeof(m) - 1);
+                  close(fd);
+              }
+          }
+          int cuInit(unsigned int flags) { (void)flags; return 100; }
+          C
+          gcc -shared -fPIC -Wl,-soname,libcuda.so.1 \
+            -o nvmmh-evidence/fake/libcuda.so.1 nvmmh-evidence/fake/fakecuda.c
+          sha256sum nvmmh-evidence/fake/libcuda.so.1 > nvmmh-evidence/fake/libcuda.sha256
+
+          cat > nvmmh-evidence/driver_path_probe.py <<'PY'
+          import json
+          import os
+          import traceback
+          result = {"env_path": os.environ.get("nvMatmulHeuristics_CUDA_PATH")}
+          try:
+              from nvMatmulHeuristics import NvMatmulHeuristicsFlags, NvMatmulHeuristicsInterfaceEx, NvMatmulHeuristicsMatmulLayout, NvMatmulHeuristicsTarget
+              obj = NvMatmulHeuristicsInterfaceEx(NvMatmulHeuristicsTarget.CUTLASS3, precision="HSH", flags=NvMatmulHeuristicsFlags.PERF_MODEL_BASED_AUTO_TUNING)
+              result["driver_methods"] = [n for n in dir(obj) if "driver" in n.lower() or "cuda" in n.lower() or "path" in n.lower()]
+              result["system_gpu_call"] = "attempted"
+              result["configs"] = obj.getWithMNK((128, 128, 128), NvMatmulHeuristicsMatmulLayout.NN_ROW_MAJOR, 1, None)
+              result["status"] = "success"
+          except BaseException as exc:
+              result["status"] = "exception"
+              result["exception"] = repr(exc)
+              result["traceback"] = traceback.format_exc()
+          print(json.dumps(result, indent=2, sort_keys=True, default=str))
+          PY
+
+          marker="$PWD/nvmmh-evidence/fake/marker.txt"
+          rm -f "$marker"
+          set +e
+          NVMMH_FAKE_MARKER="$marker" \
+          nvMatmulHeuristics_CUDA_PATH="$PWD/nvmmh-evidence/fake/libcuda.so.1" \
+          timeout 15s .venv-nvmmh/bin/python nvmmh-evidence/driver_path_probe.py \
+            > nvmmh-evidence/driver-path-result.json \
+            2> nvmmh-evidence/logs/driver-path.stderr
+          echo $? > nvmmh-evidence/logs/driver-path.exit
+          set -e
+          if test -f "$marker"; then
+            cp "$marker" nvmmh-evidence/driver-path-marker.txt
+          else
+            printf 'not-loaded\n' > nvmmh-evidence/driver-path-marker.txt
+          fi
+
+      - name: Build evidence manifest
+        if: always()
+        shell: bash
+        run: |
+          set -euxo pipefail
+          find nvmmh-evidence -type f -print0 | sort -z | xargs -0 sha256sum > nvmmh-evidence/evidence-manifest.sha256
+          python - <<'PY'
+          import json
+          import pathlib
+          root = pathlib.Path('nvmmh-evidence')
+          summary = {
+              'instruction_version': 'v2.0-KM1',
+              'product': 'NVIDIA Matmul Heuristics',
+              'version': '0.2.0.6',
+              'expected_wheel_sha256': '607da41ad5f3672cce871810f6c30afd02269ce06b5348ccd7b60d6568a774df',
+              'positive_control': (root / 'positive-control.json').read_text(errors='replace') if (root / 'positive-control.json').exists() else None,
+              'bounded_summary': json.loads((root / 'bounded-summary.json').read_text()) if (root / 'bounded-summary.json').exists() else None,
+              'driver_path_marker': (root / 'driver-path-marker.txt').read_text(errors='replace') if (root / 'driver-path-marker.txt').exists() else None,
+          }
+          (root / 'session-summary.json').write_text(json.dumps(summary, indent=2, sort_keys=True))
+          PY
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvmmh-0206-km1-evidence
+          path: nvmmh-evidence
+          if-no-files-found: error
+          retention-days: 7
