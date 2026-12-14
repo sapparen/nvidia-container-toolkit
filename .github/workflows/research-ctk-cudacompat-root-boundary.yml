@@ -52,6 +52,7 @@ jobs:
             --hook /tmp/nvidia-cdi-hook \
             --out "$PWD/evidence" \
             --product-commit "$(cat PRODUCT_COMMIT.txt)" | tee evidence/runner-output.json
+          sudo chown -R "$(id -u):$(id -g)" evidence
           cp PRODUCT_COMMIT.txt RESEARCH_CHANGED_FILES.txt HOOK_SHA256.txt evidence/
           {
             echo "runner_os=$(uname -a)"
