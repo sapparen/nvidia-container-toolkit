@@ -1,0 +1,84 @@
+name: Nsight Compute 2026.4.1 launch-attach authority audit v3
+
+on:
+  push:
+    branches:
+      - research-nsight-attach-authority-20261214-km1
+    paths:
+      - .github/workflows/nsight-compute-attach-authority-audit-v3.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nsight-compute-attach-authority-audit-v3
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install workflow parser
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-yaml
+
+      - name: Execute corrected v2 research steps
+        run: |
+          set -euxo pipefail
+          python3 - <<'PY'
+          from __future__ import annotations
+          import pathlib
+          import re
+          import subprocess
+          import sys
+          import yaml
+
+          workflow = pathlib.Path('.github/workflows/nsight-compute-attach-authority-audit-v2.yml')
+          data = yaml.safe_load(workflow.read_text(encoding='utf-8'))
+          steps = data['jobs']['audit']['steps']
+          executed = []
+          for step in steps:
+              name = step.get('name', '')
+              script = step.get('run')
+              if not script:
+                  continue
+              script = re.sub(
+                  r'(?m)^test -f (/home/ncuvictim/protected/(?:victim-before-cuinit|fake-cuinit-entered)\.txt)$',
+                  r'sudo test -f \1',
+                  script,
+              )
+              print(f'::group::{name}', flush=True)
+              completed = subprocess.run(
+                  ['bash', '-c', script],
+                  cwd=pathlib.Path.cwd(),
+                  text=True,
+              )
+              print('::endgroup::', flush=True)
+              executed.append((name, completed.returncode))
+              if completed.returncode != 0:
+                  pathlib.Path('audit/results').mkdir(parents=True, exist_ok=True)
+                  pathlib.Path('audit/results/v3-driver-status.tsv').write_text(
+                      ''.join(f'{n}\t{rc}\n' for n, rc in executed),
+                      encoding='utf-8',
+                  )
+                  raise SystemExit(completed.returncode)
+          pathlib.Path('audit/results/v3-driver-status.tsv').write_text(
+              ''.join(f'{n}\t{rc}\n' for n, rc in executed),
+              encoding='utf-8',
+          )
+          PY
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsight-compute-2026.4.1-launch-attach-authority-audit-v3
+          path: audit/results
+          if-no-files-found: warn
+          retention-days: 7
