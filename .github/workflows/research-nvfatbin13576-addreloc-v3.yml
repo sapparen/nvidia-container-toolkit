@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: research-nvfatbin13576-addreloc-v3-${{ github.ref }}-${{ matrix.replica }}
+  group: research-nvfatbin13576-addreloc-v3-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
