@@ -1,0 +1,272 @@
+name: research-cusparselt-0100-authority-km1
+
+on:
+  push:
+    branches:
+      - research/cusparselt-0100-authority-km1-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare isolated tooling
+        shell: bash
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends binutils file gcc jq strace xz-utils
+          mkdir -p evidence/pkg evidence/root evidence/runtime evidence/static
+
+      - name: Acquire exact released NVIDIA package
+        shell: bash
+        run: |
+          set -euxo pipefail
+          url='https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64/libcusparselt0-cuda-13_0.10.0.12-1_amd64.deb'
+          deb='evidence/pkg/libcusparselt0-cuda-13_0.10.0.12-1_amd64.deb'
+          curl --fail --location --retry 4 --retry-all-errors --connect-timeout 20 --max-time 600 "$url" -o "$deb"
+          printf '%s\n' "$url" > evidence/PACKAGE_URL.txt
+          sha256sum "$deb" | tee evidence/PACKAGE_SHA256.txt
+          stat --printf='size=%s\nmtime=%y\n' "$deb" > evidence/PACKAGE_STAT.txt
+          dpkg-deb --field "$deb" > evidence/PACKAGE_CONTROL.txt
+          dpkg-deb --info "$deb" > evidence/PACKAGE_INFO.txt
+          dpkg-deb --contents "$deb" > evidence/PACKAGE_CONTENTS.txt
+          dpkg-deb --extract "$deb" evidence/root
+
+      - name: Inventory exact ELF surface
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mapfile -t libs < <(find evidence/root -type f -name 'libcusparseLt.so*' -print | sort)
+          printf '%s\n' "${libs[@]}" | tee evidence/LIBRARY_PATHS.txt
+          test "${#libs[@]}" -ge 1
+          lib="${libs[0]}"
+          printf '%s\n' "$lib" > evidence/PRIMARY_LIBRARY_PATH.txt
+          sha256sum "$lib" | tee evidence/LIBRARY_SHA256.txt
+          file "$lib" | tee evidence/static/file.txt
+          readelf -hW "$lib" > evidence/static/readelf-header.txt
+          readelf -lW "$lib" > evidence/static/readelf-program-headers.txt
+          readelf -dW "$lib" > evidence/static/readelf-dynamic.txt
+          readelf -nW "$lib" > evidence/static/readelf-notes.txt || true
+          readelf -Ws "$lib" > evidence/static/readelf-symbols.txt
+          nm -D --defined-only "$lib" | sort > evidence/static/exports.txt
+          objdump -p "$lib" > evidence/static/objdump-private-headers.txt
+          ldd "$lib" > evidence/static/ldd.txt || true
+          strings -a -n 4 "$lib" \
+            | grep -Eai 'CUSPARSELT|LOG_FILE|LOG_LEVEL|LOG_MASK|PLUGIN|CACHE|SERIAL|DESERIAL|/tmp|TMPDIR|HOME|/etc/|/var/|socket|connect|listen|bind|accept|AF_UNIX|dlopen|libcuda|nvidia|firmware|daemon|broker' \
+            | sort -u > evidence/static/security-relevant-strings.txt || true
+          grep -E 'cusparseLt.*(File|Serialize|Deserialize|Cache|Plugin)|Logger|Log' evidence/static/exports.txt \
+            > evidence/static/file-cache-plugin-exports.txt || true
+
+      - name: Build bounded pre-initialization harness
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cat > evidence/runtime/harness.c <<'EOF'
+          #define _GNU_SOURCE
+          #include <dlfcn.h>
+          #include <errno.h>
+          #include <stdint.h>
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <string.h>
+
+          typedef int (*get_property_fn)(int, int *);
+          typedef int (*init_fn)(void *);
+          typedef int (*destroy_fn)(const void *);
+          typedef const char *(*error_name_fn)(int);
+
+          static void *must_sym(void *h, const char *name) {
+              dlerror();
+              void *p = dlsym(h, name);
+              const char *e = dlerror();
+              if (e != NULL) {
+                  fprintf(stderr, "dlsym(%s): %s\n", name, e);
+                  return NULL;
+              }
+              return p;
+          }
+
+          int main(int argc, char **argv) {
+              if (argc != 3) {
+                  fprintf(stderr, "usage: %s LIB {load|property|init}\n", argv[0]);
+                  return 64;
+              }
+              void *lib = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+              if (lib == NULL) {
+                  fprintf(stderr, "dlopen: %s\n", dlerror());
+                  return 65;
+              }
+              printf("dlopen=ok\n");
+              if (strcmp(argv[2], "load") == 0) {
+                  dlclose(lib);
+                  return 0;
+              }
+              if (strcmp(argv[2], "property") == 0) {
+                  get_property_fn get_property = (get_property_fn)must_sym(lib, "cusparseLtGetProperty");
+                  if (get_property == NULL) return 66;
+                  for (int property = 0; property < 3; property++) {
+                      int value = -1;
+                      int rc = get_property(property, &value);
+                      printf("property[%d].rc=%d value=%d\n", property, rc, value);
+                  }
+                  dlclose(lib);
+                  return 0;
+              }
+              if (strcmp(argv[2], "init") == 0) {
+                  init_fn init = (init_fn)must_sym(lib, "cusparseLtInit");
+                  destroy_fn destroy = (destroy_fn)must_sym(lib, "cusparseLtDestroy");
+                  error_name_fn error_name = (error_name_fn)must_sym(lib, "cusparseLtGetErrorName");
+                  if (init == NULL) return 67;
+                  void *ctx = NULL;
+                  if (posix_memalign(&ctx, 64, 65536) != 0 || ctx == NULL) return 68;
+                  memset(ctx, 0xA5, 65536);
+                  int rc = init(ctx);
+                  printf("init.rc=%d", rc);
+                  if (error_name != NULL) {
+                      const char *name = error_name(rc);
+                      printf(" name=%s", name ? name : "(null)");
+                  }
+                  printf("\n");
+                  if (rc == 0 && destroy != NULL) {
+                      int drc = destroy(ctx);
+                      printf("destroy.rc=%d\n", drc);
+                  }
+                  free(ctx);
+                  dlclose(lib);
+                  return 0;
+              }
+              fprintf(stderr, "unknown mode\n");
+              dlclose(lib);
+              return 69;
+          }
+          EOF
+          gcc -O2 -Wall -Wextra -Werror evidence/runtime/harness.c -ldl -o evidence/runtime/harness
+          sha256sum evidence/runtime/harness evidence/runtime/harness.c > evidence/runtime/HARNESS_SHA256.txt
+
+      - name: Execute bounded default and logging controls
+        shell: bash
+        run: |
+          set -u
+          lib="$(cat evidence/PRIMARY_LIBRARY_PATH.txt)"
+          libdir="$(dirname "$lib")"
+          export LD_LIBRARY_PATH="$PWD/$libdir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          printf 'ORIGINAL_VICTIM_CONTENT\n' > evidence/runtime/victim.txt
+          ln -s victim.txt evidence/runtime/log-symlink.log
+
+          run_case() {
+            name="$1"; shift
+            set +e
+            timeout 25s strace -f -qq -s 256 \
+              -e trace=file,network,process,ipc,ioctl \
+              -o "evidence/runtime/${name}.strace" \
+              "$@" > "evidence/runtime/${name}.stdout" 2> "evidence/runtime/${name}.stderr"
+            rc=$?
+            set -e
+            printf '%s\n' "$rc" > "evidence/runtime/${name}.exitcode"
+          }
+
+          set -e
+          run_case default-load evidence/runtime/harness "$lib" load
+          run_case default-property evidence/runtime/harness "$lib" property
+          run_case default-init evidence/runtime/harness "$lib" init
+
+          export CUSPARSELT_LOG_LEVEL=5
+          export CUSPARSELT_LOG_MASK=31
+          export CUSPARSELT_LOG_FILE="$PWD/evidence/runtime/optin-%i.log"
+          run_case optin-property evidence/runtime/harness "$lib" property
+          run_case optin-init evidence/runtime/harness "$lib" init
+
+          export CUSPARSELT_LOG_FILE="$PWD/evidence/runtime/log-symlink.log"
+          run_case symlink-property evidence/runtime/harness "$lib" property
+          run_case symlink-init evidence/runtime/harness "$lib" init
+
+          cat evidence/runtime/victim.txt > evidence/runtime/VICTIM_AFTER.txt
+          find evidence/runtime -maxdepth 1 -printf '%f\t%y\t%s\t%l\n' | sort > evidence/runtime/FILES_AFTER.txt
+
+      - name: Summarize authority and side-effect evidence
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python3 - <<'PY'
+          import hashlib, json, pathlib, re
+
+          root = pathlib.Path('evidence')
+          runtime = root / 'runtime'
+          package = root / 'pkg' / 'libcusparselt0-cuda-13_0.10.0.12-1_amd64.deb'
+          lib = pathlib.Path((root / 'PRIMARY_LIBRARY_PATH.txt').read_text().strip())
+          cases = ['default-load', 'default-property', 'default-init', 'optin-property', 'optin-init', 'symlink-property', 'symlink-init']
+
+          def sha256(path):
+              h = hashlib.sha256()
+              with open(path, 'rb') as f:
+                  for block in iter(lambda: f.read(1024 * 1024), b''):
+                      h.update(block)
+              return h.hexdigest()
+
+          result = {
+              'instruction_version': 'v2.0-KM1',
+              'product': 'NVIDIA cuSPARSELt',
+              'release': '0.10.0',
+              'package_version': '0.10.0.12-1',
+              'package': package.name,
+              'package_sha256': sha256(package),
+              'library_path': str(lib),
+              'library_sha256': sha256(lib),
+              'runner': 'GitHub Actions ubuntu-24.04, public no-secret isolated runner',
+              'cases': {},
+              'victim_after': (runtime / 'VICTIM_AFTER.txt').read_text(errors='replace'),
+              'file_cache_plugin_exports': (root / 'static' / 'file-cache-plugin-exports.txt').read_text(errors='replace').splitlines(),
+          }
+          network_pattern = re.compile(r'\b(socket|connect|listen|bind|accept|accept4)\(')
+          for case in cases:
+              trace = (runtime / f'{case}.strace').read_text(errors='replace') if (runtime / f'{case}.strace').exists() else ''
+              result['cases'][case] = {
+                  'exitcode': int((runtime / f'{case}.exitcode').read_text().strip()),
+                  'stdout': (runtime / f'{case}.stdout').read_text(errors='replace'),
+                  'stderr': (runtime / f'{case}.stderr').read_text(errors='replace'),
+                  'network_syscalls': sorted(set(network_pattern.findall(trace))),
+                  'trace_sha256': sha256(runtime / f'{case}.strace'),
+              }
+          result['optin_log_files'] = sorted(p.name for p in runtime.glob('optin-*.log'))
+          result['victim_modified'] = result['victim_after'] != 'ORIGINAL_VICTIM_CONTENT\n'
+          (root / 'RESULT.json').write_text(json.dumps(result, indent=2, sort_keys=True) + '\n')
+
+          lines = [
+              '# cuSPARSELt 0.10.0 bounded authority screen',
+              '',
+              f"- Package SHA-256: `{result['package_sha256']}`",
+              f"- Library SHA-256: `{result['library_sha256']}`",
+              f"- File/cache/plugin-style exports: `{len(result['file_cache_plugin_exports'])}`",
+              f"- Opt-in log files created: `{result['optin_log_files']}`",
+              f"- Symlink victim modified: `{result['victim_modified']}`",
+              '',
+              '## Runtime cases',
+          ]
+          for name, data in result['cases'].items():
+              lines.append(f"- `{name}`: exit `{data['exitcode']}`, network syscalls `{data['network_syscalls']}`")
+          (root / 'RESULT.md').write_text('\n'.join(lines) + '\n')
+          PY
+          sha256sum evidence/RESULT.json evidence/RESULT.md > evidence/RESULT_SHA256.txt
+          cat evidence/RESULT.md
+
+      - name: Remove vendor binaries from evidence artifact
+        if: always()
+        shell: bash
+        run: |
+          rm -rf evidence/pkg evidence/root
+
+      - name: Upload bounded evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cusparselt-0100-authority-km1-evidence
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14
