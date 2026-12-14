@@ -1,0 +1,222 @@
+name: Daybreak CTK v1.20.2 CUDA compat compressed-note validation
+
+on:
+  push:
+    branches:
+      - daybreak-nct1202-cudacompat-zlib-20261214
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout research trigger
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Pin exact released source
+        shell: bash
+        run: |
+          set -euo pipefail
+          release=adbd28c39b60f8eb7e03115b5ac61e58703f0ce7
+          mkdir -p evidence
+          {
+            echo "TRIGGER_HEAD=$(git rev-parse HEAD)"
+            echo "RELEASE_COMMIT=$release"
+            echo "RELEASE_TREE=$(git rev-parse ${release}^{tree})"
+            echo "RELEASE_VERSION=$(git show ${release}:versions.mk | awk '/^LIB_VERSION[[:space:]]*:=[[:space:]]*/ {print $3}')"
+            echo "TRIGGER_DIFF:"
+            git diff --name-only "$release"..HEAD
+          } | tee evidence/source-identity.txt
+          test "$(git show ${release}:versions.mk | awk '/^LIB_VERSION[[:space:]]*:=[[:space:]]*/ {print $3}')" = "1.20.2"
+          git checkout --detach "$release"
+          test "$(git rev-parse HEAD)" = "$release"
+
+      - name: Set up released Go toolchain
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build exact released hook
+        shell: bash
+        run: |
+          set -euo pipefail
+          go version | tee evidence/go-version.txt
+          go build -trimpath -o evidence/nvidia-cdi-hook ./cmd/nvidia-cdi-hook
+          file evidence/nvidia-cdi-hook | tee evidence/binary-file.txt
+          sha256sum evidence/nvidia-cdi-hook | tee evidence/binary-sha256.txt
+
+      - name: Generate bounded compressed ELF-note inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > evidence/dummy.c <<'EOF'
+          int dummy(void) { return 0; }
+          EOF
+          gcc -shared -fPIC -Wl,-soname,libcuda.so.999.88 -o evidence/libcuda.base.so.999.88 evidence/dummy.c
+          dd if=/dev/zero of=evidence/reserve.bin bs=1M count=2 status=none
+          cat > evidence/make_compressed_note.py <<'PY'
+          import pathlib, struct, sys, zlib
+
+          base = pathlib.Path(sys.argv[1])
+          output = pathlib.Path(sys.argv[2])
+          expanded_size = int(sys.argv[3])
+          raw = pathlib.Path(sys.argv[4])
+
+          import subprocess
+          subprocess.run([
+              "objcopy", "--add-section",
+              f".note.cuda.fwd_compatibility={raw}",
+              str(base), str(output),
+          ], check=True)
+
+          b = bytearray(output.read_bytes())
+          if b[:4] != b"\x7fELF" or b[4] != 2 or b[5] != 1:
+              raise SystemExit("expected ELF64 little-endian")
+          e_shoff = struct.unpack_from("<Q", b, 0x28)[0]
+          e_shentsize = struct.unpack_from("<H", b, 0x3A)[0]
+          e_shnum = struct.unpack_from("<H", b, 0x3C)[0]
+          e_shstrndx = struct.unpack_from("<H", b, 0x3E)[0]
+
+          def section(i):
+              off = e_shoff + i * e_shentsize
+              return off, struct.unpack_from("<IIQQQQIIQQ", b, off)
+
+          _, shstr = section(e_shstrndx)
+          strings = b[shstr[4]:shstr[4] + shstr[5]]
+          found = None
+          for i in range(e_shnum):
+              off, sh = section(i)
+              end = strings.find(b"\0", sh[0])
+              name = bytes(strings[sh[0]:end]).decode("utf-8", "replace")
+              if name == ".note.cuda.fwd_compatibility":
+                  found = (off, sh)
+                  break
+          if found is None:
+              raise SystemExit("target section not found")
+
+          off, sh = found
+          section_offset, reserved = sh[4], sh[5]
+          alignment = 4
+          name = b"NVIDIA Corporation\0"
+          description = b'{"CUDA Version":"99.0","Driver":[570],"Device":[]}'
+          align = lambda n: (n + alignment - 1) & ~(alignment - 1)
+          note = (
+              struct.pack("<III", len(name), len(description), 1)
+              + name
+              + b"\0" * (align(len(name)) - len(name))
+              + description
+          )
+          payload = note + b"\0" * (expanded_size - len(note))
+          compressed = zlib.compress(payload, 9)
+          chdr = struct.pack("<IIQQ", 1, 0, len(payload), alignment)
+          blob = chdr + compressed
+          if len(blob) > reserved:
+              raise SystemExit(f"compressed representation {len(blob)} exceeds reserve {reserved}")
+          b[section_offset:section_offset + len(blob)] = blob
+          struct.pack_into("<I", b, off + 4, 7)                  # SHT_NOTE
+          struct.pack_into("<Q", b, off + 8, sh[2] | 0x800)     # SHF_COMPRESSED
+          struct.pack_into("<Q", b, off + 32, len(blob))
+          struct.pack_into("<Q", b, off + 48, alignment)
+          output.write_bytes(b)
+          print(f"expanded={expanded_size} compressed={len(compressed)} file={len(b)}")
+          PY
+
+          for case in control stress; do
+            mkdir -p "evidence/${case}-rootfs/usr/local/cuda/compat"
+          done
+          python3 evidence/make_compressed_note.py \
+            evidence/libcuda.base.so.999.88 \
+            evidence/control-rootfs/usr/local/cuda/compat/libcuda.so.999.88 \
+            $((64 * 1024 * 1024)) evidence/reserve.bin | tee evidence/control-input.txt
+          python3 evidence/make_compressed_note.py \
+            evidence/libcuda.base.so.999.88 \
+            evidence/stress-rootfs/usr/local/cuda/compat/libcuda.so.999.88 \
+            $((512 * 1024 * 1024)) evidence/reserve.bin | tee evidence/stress-input.txt
+          printf '{"root":"/work/control-rootfs"}\n' > evidence/control-state.json
+          printf '{"root":"/work/stress-rootfs"}\n' > evidence/stress-state.json
+          readelf -SW evidence/control-rootfs/usr/local/cuda/compat/libcuda.so.999.88 \
+            | grep -F '.note.cuda.fwd_compatibility' | tee evidence/control-section.txt
+          readelf -SW evidence/stress-rootfs/usr/local/cuda/compat/libcuda.so.999.88 \
+            | grep -F '.note.cuda.fwd_compatibility' | tee evidence/stress-section.txt
+          sha256sum \
+            evidence/control-rootfs/usr/local/cuda/compat/libcuda.so.999.88 \
+            evidence/stress-rootfs/usr/local/cuda/compat/libcuda.so.999.88 \
+            | tee evidence/input-sha256.txt
+
+      - name: Run exact hook control in 256 MiB cgroup
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker pull ubuntu:24.04 > evidence/docker-pull.txt
+          docker create --name ctk-control \
+            --memory=256m --memory-swap=256m \
+            -v "$PWD/evidence:/work" -w /work \
+            ubuntu:24.04 \
+            /work/nvidia-cdi-hook enable-cuda-compat \
+            --host-driver-version=570.0.0 \
+            --container-spec=/work/control-state.json \
+            > evidence/control-container-id.txt
+          set +e
+          docker start -a ctk-control > evidence/control-stdout.txt 2> evidence/control-stderr.txt
+          start_rc=$?
+          set -e
+          docker inspect ctk-control > evidence/control-inspect.json
+          exit_code=$(docker inspect -f '{{.State.ExitCode}}' ctk-control)
+          oom=$(docker inspect -f '{{.State.OOMKilled}}' ctk-control)
+          printf 'docker_start_rc=%s\nexit_code=%s\noom_killed=%s\n' "$start_rc" "$exit_code" "$oom" \
+            | tee evidence/control-result.txt
+          test "$exit_code" = "0"
+          test "$oom" = "false"
+          find evidence/control-rootfs/etc/ld.so.conf.d -maxdepth 1 -type f -print -exec cat {} \; \
+            | tee evidence/control-created-config.txt
+
+      - name: Run exact hook stress in 256 MiB cgroup
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker create --name ctk-stress \
+            --memory=256m --memory-swap=256m \
+            -v "$PWD/evidence:/work" -w /work \
+            ubuntu:24.04 \
+            /work/nvidia-cdi-hook enable-cuda-compat \
+            --host-driver-version=570.0.0 \
+            --container-spec=/work/stress-state.json \
+            > evidence/stress-container-id.txt
+          set +e
+          docker start -a ctk-stress > evidence/stress-stdout.txt 2> evidence/stress-stderr.txt
+          start_rc=$?
+          set -e
+          docker inspect ctk-stress > evidence/stress-inspect.json
+          exit_code=$(docker inspect -f '{{.State.ExitCode}}' ctk-stress)
+          oom=$(docker inspect -f '{{.State.OOMKilled}}' ctk-stress)
+          printf 'docker_start_rc=%s\nexit_code=%s\noom_killed=%s\n' "$start_rc" "$exit_code" "$oom" \
+            | tee evidence/stress-result.txt
+          if [ "$oom" = "true" ]; then
+            echo 'CLAIM=EXACT_RELEASE_HOOK_OOM_CONFIRMED' | tee evidence/claim.txt
+          else
+            echo 'CLAIM=EXACT_RELEASE_HOOK_OOM_NOT_CONFIRMED' | tee evidence/claim.txt
+            exit 1
+          fi
+
+      - name: Hash evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          find evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > evidence/SHA256SUMS
+
+      - name: Upload validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daybreak-ctk-v1.20.2-cudacompat-zlib-validation
+          path: evidence
+          if-no-files-found: error
+          retention-days: 7
