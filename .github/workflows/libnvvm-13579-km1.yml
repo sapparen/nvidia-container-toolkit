@@ -1,0 +1,55 @@
+name: libNVVM 13.5.79 KM1 bounded research
+
+on:
+  push:
+    branches:
+      - research/libnvvm-13579-km1-20261214
+    paths:
+      - 'research/libnvvm-13579/**'
+      - '.github/workflows/libnvvm-13579-km1.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exact-release-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out isolated branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Record environment
+        run: |
+          set -euo pipefail
+          mkdir -p research-output/libnvvm-13579
+          {
+            echo "commit=$GITHUB_SHA"
+            uname -a
+            python3 --version
+            ldd --version | head -1
+            dpkg-deb --version | head -1
+          } | tee research-output/libnvvm-13579/runner-environment.txt
+
+      - name: Run hash-bound bounded probe
+        env:
+          PYTHONHASHSEED: '0'
+        run: |
+          set -euo pipefail
+          python3 -m py_compile research/libnvvm-13579/probe.py
+          python3 research/libnvvm-13579/probe.py \
+            --work "$RUNNER_TEMP/libnvvm-13579" \
+            --output "$GITHUB_WORKSPACE/research-output/libnvvm-13579" \
+            2>&1 | tee research-output/libnvvm-13579/workflow.log
+
+      - name: Retain bounded evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-13579-km1-evidence
+          path: research-output/libnvvm-13579/
+          retention-days: 14
+          if-no-files-found: error
