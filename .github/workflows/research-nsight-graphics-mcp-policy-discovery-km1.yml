@@ -1,0 +1,229 @@
+name: Research Nsight Graphics MCP policy discovery KM1
+
+on:
+  push:
+    branches:
+      - research/nsight-graphics-mcp-policy-km1-20261214
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PKG_URL: https://developer.nvidia.com/downloads/assets/tools/secure/nsight-graphics/2026_4_1/linux_x64/nvidia_nsight_graphics_2026.4.1.26327-linux_x64.deb
+      PKG_SHA256: 2b3ff6f3fa603104242dade94a2ee7ced6a280a09c0fa4e249fc949bdb360613
+      BIN_SHA256: 2e344a594d84400205a30a45e1e653a306a2c51a4845354ae1223e31e30408ba
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - name: Acquire exact release and discover managed policy contract
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          ulimit -c 0
+          mkdir -p out/package out/docs out/strings out/cases root auth policies
+          printf 'started_utc=%s\n' "$(date -u +%FT%TZ)" > out/runtime.txt
+          uname -a >> out/runtime.txt
+          id >> out/runtime.txt
+          printf 'workflow_shell_pid=%s parent_pid=%s\n' "$$" "$PPID" >> out/runtime.txt
+
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            libegl1 libopengl0 libgl1 libvulkan1 libx11-xcb1 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-render-util0 libxcb-util1 libxcb-xinerama0 libxcb-xinput0 \
+            libxcb-xkb1 libxkbcommon-x11-0 libxcb-dri2-0 \
+            iproute2 curl file binutils strace jq python3 procps util-linux \
+            > out/package/apt-install.txt
+
+          curl --fail --location --retry 3 --retry-all-errors \
+            --connect-timeout 30 --max-time 1200 \
+            --output package.deb "$PKG_URL"
+          printf '%s  package.deb\n' "$PKG_SHA256" | sha256sum -c - \
+            | tee out/package/sha256-check.txt
+          dpkg-deb -I package.deb > out/package/control.txt
+          dpkg-deb -x package.deb root
+
+          base="$(find root/opt/nvidia -type f -path '*/host/linux-desktop-nomad-x64/ngfx-mcp' -printf '%h\n' | head -n1)"
+          test -n "$base"
+          bin="$base/ngfx-mcp"
+          bin_real="$base/ngfx-mcp.bin"
+          printf '%s  %s\n' "$BIN_SHA256" "$bin_real" | sha256sum -c - \
+            | tee out/package/binary-sha256-check.txt
+          sha256sum "$bin" "$bin_real" > out/package/component-sha256.txt
+          env LD_LIBRARY_PATH="$base" ldd "$bin_real" > out/package/ldd-runtime.txt
+          if grep -q 'not found' out/package/ldd-runtime.txt; then
+            cat out/package/ldd-runtime.txt >&2
+            exit 91
+          fi
+          file "$bin" "$bin_real" > out/package/file.txt
+          "$bin" --help > out/help.stdout 2> out/help.stderr || true
+
+          mapfile -t docs < <(find root -type f \( -iname 'McpArgusMode.md' -o -iname '*Mcp*Argus*.md' -o -iname '*mcp*workflow*.md' \) -print | sort)
+          printf '%s\n' "${docs[@]:-}" > out/docs/located-files.txt
+          for d in "${docs[@]:-}"; do
+            [[ -n "$d" ]] || continue
+            cp -- "$d" "out/docs/$(basename "$d")"
+          done
+          if ((${#docs[@]})); then
+            grep -nEai -C 14 \
+              'auth-policy|client-policy|launching parent|parent.{0,12}(pid|process)|permissions?|managed startup|owner.{0,12}(pid|process)' \
+              "${docs[@]}" > out/docs/policy-context.txt || true
+          fi
+
+          strings -a -n 4 "$bin_real" \
+            | grep -Eai \
+              'auth[-_ ]?policy|client[-_ ]?policy|launching parent|parent[-_ ]?(pid|process)|owner[-_ ]?(pid|process)|permissions?|managed startup|default[-_ ]?(allow|deny|action)|allowed[-_ ]?(client|tool)|denied[-_ ]?(client|tool)|client[-_ ]?(id|name)' \
+            | LC_ALL=C sort -u > out/strings/policy-related.txt || true
+
+          token='0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+          printf '%s\n' "$token" > auth/valid.secret
+          chmod 0600 auth/valid.secret
+          launcher_pid="$$"
+          printf '%s\n' "$launcher_pid" > out/launcher-pid.txt
+
+          : > policies/empty.policy
+          printf '%s\n' "$launcher_pid" > policies/pid-only.policy
+          printf 'parent_pid=%s\n' "$launcher_pid" > policies/keyvalue-parent-pid.policy
+          printf 'parentPid=%s\n' "$launcher_pid" > policies/keyvalue-parentPid.policy
+          printf '{\n' > policies/malformed-json.policy
+          printf '{}\n' > policies/empty-object.policy
+          printf '[]\n' > policies/empty-array.policy
+          printf 'null\n' > policies/null.policy
+          printf '{"parentPid":%s,"clients":[]}\n' "$launcher_pid" > policies/json-parentPid-clients.policy
+          printf '{"parent_pid":%s,"clients":[]}\n' "$launcher_pid" > policies/json-parent_pid-clients.policy
+          printf '{"version":1,"parentPid":%s,"clients":[]}\n' "$launcher_pid" > policies/json-v1-parentPid-clients.policy
+          printf '{"version":1,"parent_pid":%s,"clients":[]}\n' "$launcher_pid" > policies/json-v1-parent_pid-clients.policy
+          printf '{"version":1,"parentPid":%s,"default":"deny","clients":[]}\n' "$launcher_pid" > policies/json-v1-default-deny.policy
+          printf 'version: 1\nparentPid: %s\nclients: []\n' "$launcher_pid" > policies/yaml-v1-parentPid.policy
+
+          DOCS_LIST_FILE=out/docs/located-files.txt \
+          LAUNCHER_PID="$launcher_pid" \
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+
+          root = Path('.')
+          docs = [Path(line) for line in Path(os.environ['DOCS_LIST_FILE']).read_text(errors='replace').splitlines() if line]
+          pid = os.environ['LAUNCHER_PID']
+          count = 0
+          for doc in docs:
+              text = doc.read_text(errors='replace')
+              for idx, match in enumerate(re.finditer(r'```(?:json|yaml|yml|toml|text)?\s*\n(.*?)```', text, re.S | re.I), 1):
+                  block = match.group(1).strip()
+                  lower = block.lower()
+                  if not any(k in lower for k in ('policy', 'permission', 'parent', 'client')):
+                      continue
+                  replacements = {
+                      '<parent-pid>': pid,
+                      '<parent_pid>': pid,
+                      '<parentpid>': pid,
+                      '${parent_pid}': pid,
+                      '$parent_pid': pid,
+                      'PARENT_PID': pid,
+                      '<client-name>': 'km1-probe',
+                      '<client_name>': 'km1-probe',
+                  }
+                  for old, new in replacements.items():
+                      block = block.replace(old, new)
+                  path = Path('policies') / f'doc-block-{count:02d}.policy'
+                  path.write_text(block + '\n')
+                  count += 1
+          Path('out/docs/extracted-policy-block-count.txt').write_text(str(count) + '\n')
+          PY
+          chmod 0600 policies/*
+
+          cp policies/empty-object.policy policies/mode644.policy
+          chmod 0644 policies/mode644.policy
+          ln -s empty-object.policy policies/symlink.policy
+          mkdir policies/directory.policy
+          sudo cp policies/empty-object.policy policies/root-owned.policy
+          sudo chown root:root policies/root-owned.policy
+          sudo chmod 0600 policies/root-owned.policy
+          stat -c '%n type=%F mode=%a uid=%u gid=%g links=%h' auth/* policies/* \
+            > out/fixture-stat.txt
+
+          probe() {
+            local name="$1"
+            local policy="$2"
+            local with_token="${3:-yes}"
+            local args=(--profile workflow)
+            if [[ "$with_token" == yes ]]; then
+              args+=(--auth-token-file "$PWD/auth/valid.secret")
+            fi
+            args+=(--auth-policy-file "$policy")
+            set +e
+            setsid "$bin" "${args[@]}" >"out/cases/${name}.stdout" 2>"out/cases/${name}.stderr" &
+            local pid=$!
+            printf '%s\n' "$pid" >"out/cases/${name}.pid"
+            sleep 3
+            if kill -0 "$pid" 2>/dev/null; then
+              echo 1 >"out/cases/${name}.alive_after_3s"
+            else
+              echo 0 >"out/cases/${name}.alive_after_3s"
+            fi
+            ps -efww >"out/cases/${name}.ps" 2>&1
+            pgrep -af 'ngfx-mcp' >"out/cases/${name}.pgrep" 2>&1 || true
+            ss -H -ltnp >"out/cases/${name}.ss" 2>&1 || true
+            if grep -q '127.0.0.1:7661' "out/cases/${name}.ss"; then
+              echo 1 >"out/cases/${name}.listener"
+              python3 - "$name" <<'PY'
+          import json, pathlib, subprocess, sys
+          name = sys.argv[1]
+          token = '0123456789abcdef' * 4
+          out = pathlib.Path('out/cases')
+          clients = [
+              ('km1-probe', {'name':'km1-probe','version':'1'}),
+              ('unlisted-client', {'name':'unlisted-client','version':'1'}),
+              ('empty-name', {'name':'','version':'1'}),
+          ]
+          for label, info in clients:
+              payload = {'jsonrpc':'2.0','id':1,'method':'initialize','params':{
+                  'protocolVersion':'2025-11-25','capabilities':{},'clientInfo':info}}
+              cmd = ['curl','--silent','--show-error','--include','--max-time','5',
+                     '--request','POST','-H','Content-Type: application/json',
+                     '-H','Accept: application/json, text/event-stream',
+                     '-H',f'Authorization: Bearer {token}',
+                     '--data-binary',json.dumps(payload),'http://127.0.0.1:7661/mcp']
+              p = subprocess.run(cmd, text=True, capture_output=True)
+              (out / f'{name}.http.initialize.{label}.txt').write_text(
+                  p.stdout + '\n[CURL_STDERR]\n' + p.stderr + f'\n[CURL_RC]={p.returncode}\n')
+          PY
+            else
+              echo 0 >"out/cases/${name}.listener"
+            fi
+            kill -TERM -- "-$pid" 2>/dev/null || true
+            sleep 0.4
+            kill -KILL -- "-$pid" 2>/dev/null || true
+            wait "$pid"
+            printf '%s\n' "$?" >"out/cases/${name}.rc"
+            set -e
+          }
+
+          while IFS= read -r -d '' p; do
+            name="$(basename "$p" | tr -cs 'A-Za-z0-9._-' '_')"
+            probe "$name" "$PWD/$p" yes
+          done < <(find policies -maxdepth 1 -type f ! -name 'mode644.policy' ! -name 'root-owned.policy' -print0 | sort -z)
+
+          probe mode644 "$PWD/policies/mode644.policy" yes
+          probe symlink "$PWD/policies/symlink.policy" yes
+          probe directory "$PWD/policies/directory.policy" yes
+          probe root-owned "$PWD/policies/root-owned.policy" yes
+          probe missing "$PWD/policies/does-not-exist.policy" yes
+          probe policy-without-token "$PWD/policies/empty-object.policy" no
+
+          find out -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum \
+            > out/EVIDENCE_SHA256SUMS.txt
+          printf 'completed_utc=%s\n' "$(date -u +%FT%TZ)" >> out/runtime.txt
+
+      - name: Upload bounded discovery evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nsight-graphics-2026.4.1-mcp-policy-discovery-km1
+          path: out
+          if-no-files-found: error
+          retention-days: 3
