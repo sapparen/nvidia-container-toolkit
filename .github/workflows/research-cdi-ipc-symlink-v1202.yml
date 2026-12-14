@@ -77,11 +77,24 @@ jobs:
           chmod 0755 "$RUNNER_TEMP/euid-proof-template"
           sha256sum "$RUNNER_TEMP/euid-proof-template"
 
-      - name: Install minimal CDI consumer fixture matching emitted mount
+      - name: Enable Docker CDI and install matching consumer fixture
         shell: bash
         run: |
           set -euxo pipefail
-          sudo mkdir -p /etc/cdi
+          sudo mkdir -p /etc/cdi /var/run/cdi /etc/docker
+          sudo tee /etc/docker/daemon.json >/dev/null <<'EOF'
+          {
+            "features": {
+              "cdi": true
+            },
+            "cdi-spec-dirs": [
+              "/etc/cdi",
+              "/var/run/cdi"
+            ]
+          }
+          EOF
+          sudo dockerd --validate --config-file=/etc/docker/daemon.json
+
           sudo tee /etc/cdi/nvct-research.yaml >/dev/null <<'EOF'
           cdiVersion: "0.6.0"
           kind: "nvidia.com/gpu"
@@ -110,12 +123,14 @@ jobs:
                       - "rprivate"
                       - "noexec"
           EOF
+          sudo cat /etc/docker/daemon.json
           sudo cat /etc/cdi/nvct-research.yaml
+          sudo systemctl restart docker
           sudo docker version
+          sudo docker info --format 'CDI_SPEC_DIRS={{json .CDISpecDirs}}'
+          sudo docker info --format '{{json .CDISpecDirs}}' | grep -q '/etc/cdi'
           sudo docker pull alpine:3.22.2
           sudo docker image inspect alpine:3.22.2 --format '{{json .RepoDigests}}'
-          sudo systemctl restart docker
-          sudo docker info --format '{{json .}}' | head -c 12000
 
       - name: Validate rootful CDI write and host privilege witness
         shell: bash
