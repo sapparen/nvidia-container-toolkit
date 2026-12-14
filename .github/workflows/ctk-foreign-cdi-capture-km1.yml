@@ -1,0 +1,83 @@
+name: Container Toolkit foreign CDI capture cross-check
+
+"on":
+  push:
+    branches:
+      - research/ctk-foreign-cdi-env-authz-km1-20261214
+    paths:
+      - research/ctk_foreign_cdi_capture_only.py
+      - .github/workflows/ctk-foreign-cdi-capture-km1.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture-matrix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.0'
+          cache: false
+
+      - name: Build exact current and release binaries
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence/bin evidence/identity
+          git worktree add --detach /tmp/ctk-current b03454968902153b8f0a23d8066f1eaf29b65eb8
+          git worktree add --detach /tmp/ctk-release adbd28c39b60f8eb7e03115b5ac61e58703f0ce7
+          (cd /tmp/ctk-current && go build -mod=vendor -trimpath -o "$GITHUB_WORKSPACE/evidence/bin/nvidia-container-runtime.cdi-current" ./cmd/nvidia-container-runtime.cdi)
+          (cd /tmp/ctk-release && go build -mod=vendor -trimpath -o "$GITHUB_WORKSPACE/evidence/bin/nvidia-container-runtime.cdi-v1.20.2" ./cmd/nvidia-container-runtime.cdi)
+          git -C /tmp/ctk-current rev-parse HEAD > evidence/identity/current-commit.txt
+          git -C /tmp/ctk-release rev-parse HEAD > evidence/identity/release-commit.txt
+          sha256sum evidence/bin/* > evidence/identity/binary-sha256.txt
+          sha256sum \
+            /tmp/ctk-current/api/config/v1/config.go \
+            /tmp/ctk-current/internal/config/image/cuda_image.go \
+            /tmp/ctk-current/internal/modifier/cdi.go \
+            /tmp/ctk-current/internal/modifier/cdi/registry.go \
+            /tmp/ctk-release/api/config/v1/config.go \
+            /tmp/ctk-release/internal/config/image/cuda_image.go \
+            /tmp/ctk-release/internal/modifier/cdi.go \
+            /tmp/ctk-release/internal/modifier/cdi/registry.go \
+            > evidence/identity/source-sha256.txt
+
+      - name: Run exact capture-only matrix
+        run: |
+          set -euxo pipefail
+          python3 research/ctk_foreign_cdi_capture_only.py \
+            --current-binary evidence/bin/nvidia-container-runtime.cdi-current \
+            --release-binary evidence/bin/nvidia-container-runtime.cdi-v1.20.2 \
+            --output evidence/results
+          cat evidence/results/CAPTURE_RESULTS.json
+          (cd evidence/results && sha256sum -c MANIFEST.sha256)
+
+      - name: Record environment and workflow identity
+        if: always()
+        run: |
+          set -ux
+          uname -a > evidence/identity/uname.txt
+          cat /etc/os-release > evidence/identity/os-release.txt
+          go version > evidence/identity/go-version.txt
+          git rev-parse HEAD > evidence/identity/research-commit.txt
+          sha256sum \
+            research/ctk_foreign_cdi_env_authz_probe.py \
+            research/ctk_foreign_cdi_capture_only.py \
+            .github/workflows/ctk-foreign-cdi-capture-km1.yml \
+            > evidence/identity/research-files-sha256.txt
+          cp .github/workflows/ctk-foreign-cdi-capture-km1.yml evidence/workflow.yml
+
+      - name: Upload capture evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ctk-foreign-cdi-capture-km1-evidence
+          path: evidence
+          if-no-files-found: error
+          retention-days: 30
