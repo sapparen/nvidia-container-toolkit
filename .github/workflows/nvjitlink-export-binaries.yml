@@ -1,0 +1,60 @@
+name: Export nvJitLink 13.5.79 research bundle
+
+on:
+  push:
+    branches:
+      - research/cdi-tier1-upstream-7b842d1-20261214
+    paths:
+      - .github/workflows/nvjitlink-export-binaries.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Build exact released-component bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=/tmp/nvjitlink-export
+          mkdir -p "$work/runtime" "$work/dev" "$work/bundle"
+          base=https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64
+          runtime_deb=libnvjitlink-13-5_13.5.79-1_amd64.deb
+          dev_deb=libnvjitlink-dev-13-5_13.5.79-1_amd64.deb
+          curl -fL --retry 4 --retry-all-errors "$base/$runtime_deb" -o "$work/runtime.deb"
+          curl -fL --retry 4 --retry-all-errors "$base/$dev_deb" -o "$work/dev.deb"
+          dpkg-deb -x "$work/runtime.deb" "$work/runtime"
+          dpkg-deb -x "$work/dev.deb" "$work/dev"
+
+          lib="$(find "$work/runtime" -type f -name 'libnvJitLink.so.*' -print | sort -V | tail -1)"
+          header="$(find "$work/dev" -type f -name 'nvJitLink.h' -print -quit)"
+          if [[ -z "$lib" || -z "$header" ]]; then
+            echo 'Required nvJitLink binary or header missing' >&2
+            find "$work" -maxdepth 8 -type f -o -type l >&2
+            exit 1
+          fi
+
+          cp "$lib" "$work/bundle/libnvJitLink.so.13.5.79"
+          cp "$header" "$work/bundle/nvJitLink.h"
+          dpkg-deb -I "$work/runtime.deb" > "$work/bundle/runtime-package-control.txt"
+          dpkg-deb -I "$work/dev.deb" > "$work/bundle/dev-package-control.txt"
+          file "$work/bundle/"* > "$work/bundle/file-types.txt"
+          readelf -n "$work/bundle/libnvJitLink.so.13.5.79" > "$work/bundle/readelf-notes.txt"
+          ldd "$work/bundle/libnvJitLink.so.13.5.79" > "$work/bundle/ldd.txt"
+          nm -D --defined-only "$work/bundle/libnvJitLink.so.13.5.79" | grep -E 'nvJitLink' > "$work/bundle/exported-symbols.txt"
+          sha256sum "$work/runtime.deb" "$work/dev.deb" "$work/bundle/"* > "$work/bundle/SHA256SUMS"
+          tar -C "$work/bundle" -cJf "$work/nvjitlink-13.5.79-research-bundle.tar.xz" .
+          sha256sum "$work/nvjitlink-13.5.79-research-bundle.tar.xz"
+
+      - name: Upload released-component bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvjitlink-13.5.79-research-bundle
+          path: /tmp/nvjitlink-export/nvjitlink-13.5.79-research-bundle.tar.xz
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
