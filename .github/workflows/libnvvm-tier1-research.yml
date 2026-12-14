@@ -1,0 +1,409 @@
+name: libNVVM Tier 1 isolated research
+
+on:
+  push:
+    branches:
+      - research/cdi-tier1-upstream-7b842d1-20261214
+    paths:
+      - .github/workflows/libnvvm-tier1-research.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-libnvvm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      LIBNVVM_DEB_URL: https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64/libnvvm-13-5_13.5.79-1_amd64.deb
+      MALLOC_CHECK_: "3"
+      MALLOC_PERTURB_: "165"
+      GLIBC_TUNABLES: glibc.malloc.check=3:glibc.malloc.tcache_count=0
+    steps:
+      - name: Fetch exact released libNVVM package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/libnvvm-research/root /tmp/libnvvm-research/results
+          curl -fL --retry 4 --retry-all-errors --connect-timeout 20 \
+            "$LIBNVVM_DEB_URL" -o /tmp/libnvvm-research/libnvvm.deb
+          sha256sum /tmp/libnvvm-research/libnvvm.deb | tee /tmp/libnvvm-research/results/package.sha256
+          dpkg-deb -x /tmp/libnvvm-research/libnvvm.deb /tmp/libnvvm-research/root
+          dpkg-deb -I /tmp/libnvvm-research/libnvvm.deb | tee /tmp/libnvvm-research/results/package-control.txt
+          find /tmp/libnvvm-research/root -type f -o -type l | sort | tee /tmp/libnvvm-research/results/package-files.txt
+
+          LIBNVVM="$(find /tmp/libnvvm-research/root -type f -name 'libnvvm.so.4' -print -quit)"
+          LIBDEVICE="$(find /tmp/libnvvm-research/root -type f -name 'libdevice*.bc' -print -quit)"
+          if [[ -z "$LIBNVVM" || -z "$LIBDEVICE" ]]; then
+            echo "Required libNVVM or libdevice file is absent" >&2
+            exit 1
+          fi
+          echo "LIBNVVM=$LIBNVVM" >> "$GITHUB_ENV"
+          echo "LIBDEVICE=$LIBDEVICE" >> "$GITHUB_ENV"
+          file "$LIBNVVM" "$LIBDEVICE" | tee /tmp/libnvvm-research/results/file-types.txt
+          sha256sum "$LIBNVVM" "$LIBDEVICE" | tee /tmp/libnvvm-research/results/component.sha256
+          ldd "$LIBNVVM" | tee /tmp/libnvvm-research/results/ldd.txt
+          readelf -n "$LIBNVVM" | tee /tmp/libnvvm-research/results/readelf-notes.txt
+
+      - name: Run API baseline, lifetime checks, concurrency, and isolated mutation corpus
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > /tmp/libnvvm-research/research.py <<'PY'
+          import ctypes
+          import hashlib
+          import json
+          import mmap
+          import os
+          import random
+          import signal
+          import sys
+          import time
+          from concurrent.futures import ThreadPoolExecutor, as_completed
+
+          LIB_PATH = os.environ["LIBNVVM"]
+          LIBDEVICE_PATH = os.environ["LIBDEVICE"]
+          OUT_DIR = "/tmp/libnvvm-research/results"
+          os.makedirs(OUT_DIR, exist_ok=True)
+
+          lib = ctypes.CDLL(LIB_PATH)
+          c_void_p = ctypes.c_void_p
+          c_size_t = ctypes.c_size_t
+          c_int = ctypes.c_int
+          c_char_p = ctypes.c_char_p
+
+          lib.nvvmVersion.argtypes = [ctypes.POINTER(c_int), ctypes.POINTER(c_int)]
+          lib.nvvmVersion.restype = c_int
+          lib.nvvmIRVersion.argtypes = [ctypes.POINTER(c_int), ctypes.POINTER(c_int), ctypes.POINTER(c_int), ctypes.POINTER(c_int)]
+          lib.nvvmIRVersion.restype = c_int
+          lib.nvvmGetErrorString.argtypes = [c_int]
+          lib.nvvmGetErrorString.restype = c_char_p
+          lib.nvvmCreateProgram.argtypes = [ctypes.POINTER(c_void_p)]
+          lib.nvvmCreateProgram.restype = c_int
+          lib.nvvmDestroyProgram.argtypes = [ctypes.POINTER(c_void_p)]
+          lib.nvvmDestroyProgram.restype = c_int
+          lib.nvvmAddModuleToProgram.argtypes = [c_void_p, c_void_p, c_size_t, c_char_p]
+          lib.nvvmAddModuleToProgram.restype = c_int
+          lib.nvvmLazyAddModuleToProgram.argtypes = [c_void_p, c_void_p, c_size_t, c_char_p]
+          lib.nvvmLazyAddModuleToProgram.restype = c_int
+          lib.nvvmVerifyProgram.argtypes = [c_void_p, c_int, ctypes.POINTER(c_char_p)]
+          lib.nvvmVerifyProgram.restype = c_int
+          lib.nvvmCompileProgram.argtypes = [c_void_p, c_int, ctypes.POINTER(c_char_p)]
+          lib.nvvmCompileProgram.restype = c_int
+          lib.nvvmGetProgramLogSize.argtypes = [c_void_p, ctypes.POINTER(c_size_t)]
+          lib.nvvmGetProgramLogSize.restype = c_int
+          lib.nvvmGetProgramLog.argtypes = [c_void_p, c_void_p]
+          lib.nvvmGetProgramLog.restype = c_int
+          lib.nvvmGetCompiledResultSize.argtypes = [c_void_p, ctypes.POINTER(c_size_t)]
+          lib.nvvmGetCompiledResultSize.restype = c_int
+          lib.nvvmGetCompiledResult.argtypes = [c_void_p, c_void_p]
+          lib.nvvmGetCompiledResult.restype = c_int
+
+          OPTIONS = (c_char_p * 2)(b"-arch=compute_75", b"-opt=0")
+          VALID_IR = b'''\
+          target triple = "nvptx64-nvidia-cuda"
+
+          define void @kernel() {
+          entry:
+            ret void
+          }
+
+          !nvvm.annotations = !{!0}
+          !0 = !{void ()* @kernel, !"kernel", i32 1}
+          '''
+          LIBDEVICE_MAIN_IR = b'''\
+          target triple = "nvptx64-nvidia-cuda"
+
+          declare double @__nv_sin(double)
+
+          define void @kernel(double addrspace(1)* %out) {
+          entry:
+            %v = call double @__nv_sin(double 1.000000e+00)
+            store double %v, double addrspace(1)* %out
+            ret void
+          }
+
+          !nvvm.annotations = !{!0}
+          !0 = !{void (double addrspace(1)*)* @kernel, !"kernel", i32 1}
+          '''
+
+          with open(LIBDEVICE_PATH, "rb") as f:
+              LIBDEVICE = f.read()
+
+          def errstr(code):
+              p = lib.nvvmGetErrorString(int(code))
+              return p.decode("utf-8", "replace") if p else f"code-{code}"
+
+          def make_buffer(blob):
+              b = ctypes.create_string_buffer(blob, len(blob))
+              return b, ctypes.cast(b, c_void_p)
+
+          def get_log(prog):
+              n = c_size_t(0)
+              if lib.nvvmGetProgramLogSize(prog, ctypes.byref(n)) != 0 or n.value == 0:
+                  return ""
+              b = ctypes.create_string_buffer(n.value)
+              if lib.nvvmGetProgramLog(prog, ctypes.cast(b, c_void_p)) != 0:
+                  return ""
+              return b.raw.rstrip(b"\x00").decode("utf-8", "replace")
+
+          def get_ptx(prog):
+              n = c_size_t(0)
+              rc = lib.nvvmGetCompiledResultSize(prog, ctypes.byref(n))
+              if rc != 0 or n.value == 0:
+                  return rc, b""
+              b = ctypes.create_string_buffer(n.value)
+              rc = lib.nvvmGetCompiledResult(prog, ctypes.cast(b, c_void_p))
+              return rc, b.raw[:n.value]
+
+          def compile_program(primary, *, lazy_blob=None, verify=True):
+              prog = c_void_p()
+              result = {"create": None, "lazy_add": None, "add": None, "verify": None, "compile": None, "destroy": None, "log": "", "ptx_sha256": None, "ptx_size": 0}
+              result["create"] = int(lib.nvvmCreateProgram(ctypes.byref(prog)))
+              if result["create"] != 0:
+                  return result
+              keep = []
+              try:
+                  if lazy_blob is not None:
+                      lb, lp = make_buffer(lazy_blob)
+                      keep.append(lb)
+                      result["lazy_add"] = int(lib.nvvmLazyAddModuleToProgram(prog, lp, len(lazy_blob), b"lazy.bc"))
+                      if result["lazy_add"] != 0:
+                          result["log"] = get_log(prog)
+                          return result
+                  pb, pp = make_buffer(primary)
+                  keep.append(pb)
+                  result["add"] = int(lib.nvvmAddModuleToProgram(prog, pp, len(primary), b"primary.ll"))
+                  if result["add"] != 0:
+                      result["log"] = get_log(prog)
+                      return result
+                  if verify:
+                      result["verify"] = int(lib.nvvmVerifyProgram(prog, 2, OPTIONS))
+                      if result["verify"] != 0:
+                          result["log"] = get_log(prog)
+                          return result
+                  result["compile"] = int(lib.nvvmCompileProgram(prog, 2, OPTIONS))
+                  result["log"] = get_log(prog)
+                  if result["compile"] == 0:
+                      grc, ptx = get_ptx(prog)
+                      if grc == 0:
+                          result["ptx_sha256"] = hashlib.sha256(ptx).hexdigest()
+                          result["ptx_size"] = len(ptx)
+                  return result
+              finally:
+                  result["destroy"] = int(lib.nvvmDestroyProgram(ctypes.byref(prog)))
+
+          def isolated(label, fn, timeout=8):
+              pid = os.fork()
+              if pid == 0:
+                  try:
+                      signal.alarm(timeout)
+                      rc = fn()
+                      os._exit(0 if rc is None else int(rc) & 0xFF)
+                  except BaseException:
+                      os._exit(111)
+              _, status = os.waitpid(pid, 0)
+              if os.WIFSIGNALED(status):
+                  return {"label": label, "kind": "signal", "signal": os.WTERMSIG(status)}
+              code = os.WEXITSTATUS(status)
+              if code == 111:
+                  return {"label": label, "kind": "harness-exception", "exit": code}
+              if code != 0:
+                  return {"label": label, "kind": "exit", "exit": code}
+              return {"label": label, "kind": "ok"}
+
+          def compile_child(blob, lazy=False):
+              if lazy:
+                  compile_program(LIBDEVICE_MAIN_IR, lazy_blob=blob, verify=True)
+              else:
+                  compile_program(blob, verify=True)
+              return 0
+
+          libc = ctypes.CDLL(None, use_errno=True)
+          libc.mmap.argtypes = [c_void_p, c_size_t, c_int, c_int, c_int, ctypes.c_long]
+          libc.mmap.restype = c_void_p
+          libc.mprotect.argtypes = [c_void_p, c_size_t, c_int]
+          libc.mprotect.restype = c_int
+          libc.munmap.argtypes = [c_void_p, c_size_t]
+          libc.munmap.restype = c_int
+          PROT_NONE, PROT_READ, PROT_WRITE = 0, 1, 2
+          MAP_PRIVATE, MAP_ANONYMOUS = 2, 0x20
+
+          def lifetime_case(blob, lazy, release_mode):
+              prog = c_void_p()
+              if lib.nvvmCreateProgram(ctypes.byref(prog)) != 0:
+                  return 21
+              page = mmap.PAGESIZE
+              size = ((len(blob) + page - 1) // page) * page
+              addr = libc.mmap(None, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0)
+              if addr in (None, c_void_p(-1).value):
+                  return 22
+              ctypes.memmove(addr, blob, len(blob))
+              try:
+                  addfn = lib.nvvmLazyAddModuleToProgram if lazy else lib.nvvmAddModuleToProgram
+                  rc = int(addfn(prog, addr, len(blob), b"guarded-input"))
+                  if rc != 0:
+                      return 23
+                  keep = None
+                  if lazy:
+                      keep, p = make_buffer(LIBDEVICE_MAIN_IR)
+                      rc = int(lib.nvvmAddModuleToProgram(prog, p, len(LIBDEVICE_MAIN_IR), b"main.ll"))
+                      if rc != 0:
+                          return 24
+                  if release_mode == "mprotect":
+                      if libc.mprotect(addr, size, PROT_NONE) != 0:
+                          return 25
+                  elif release_mode == "munmap":
+                      if libc.munmap(addr, size) != 0:
+                          return 26
+                      addr = None
+                  rc = int(lib.nvvmCompileProgram(prog, 2, OPTIONS))
+                  return 0 if rc in range(0, 16) else 27
+              finally:
+                  if addr:
+                      libc.munmap(addr, size)
+                  lib.nvvmDestroyProgram(ctypes.byref(prog))
+
+          def build_text_corpus():
+              rng = random.Random(0x4E56564D13579)
+              base = VALID_IR
+              corpus = []
+              positions = sorted(set([0, 1, 2, 3, len(base)-1] + [rng.randrange(len(base)) for _ in range(96)]))
+              for pos in positions:
+                  for mask in (1, 0x20, 0x80, 0xFF):
+                      b = bytearray(base)
+                      b[pos] ^= mask
+                      corpus.append((f"flip-{pos}-{mask}", bytes(b)))
+              for cut in sorted(set([0, 1, 2, 4, 8, len(base)-1] + [rng.randrange(len(base)+1) for _ in range(64)])):
+                  corpus.append((f"truncate-{cut}", base[:cut]))
+              inserts = [b"\x00", b"\xff", b"!", b"{}", b"[]", b"\n", b"%", os.urandom(8)]
+              for i in range(96):
+                  pos = rng.randrange(len(base)+1)
+                  ins = inserts[i % len(inserts)]
+                  corpus.append((f"insert-{i}-{pos}", base[:pos] + ins + base[pos:]))
+              long_id = b"a" * 262144
+              corpus.extend([
+                  ("embedded-nul", base[:40] + b"\x00" + base[40:]),
+                  ("long-identifier-256k", b'target triple = "nvptx64-nvidia-cuda"\ndefine void @' + long_id + b'(){ret void}\n'),
+                  ("deep-array-type-2048", b'%T = type ' + (b'[1 x ' * 2048) + b'i8' + (b']' * 2048) + b'\n' + base),
+                  ("metadata-fanout-5000", base + b'\n!100 = !{' + b','.join((f'!{i+101}'.encode() for i in range(5000))) + b'}\n' + b''.join((f'!{i+101} = !{{i32 {i}}}\n'.encode() for i in range(5000)))),
+                  ("many-functions-2000", b'target triple = "nvptx64-nvidia-cuda"\n' + b''.join((f'define i32 @f{i}(){{ret i32 {i}}}\n'.encode() for i in range(2000))) + base),
+                  ("invalid-utf8", base + b"\n;" + bytes(range(128, 256)) * 32),
+              ])
+              return corpus
+
+          def build_bitcode_specs(length):
+              rng = random.Random(0xB17C0DE)
+              specs = []
+              fixed = [0, 1, 2, 3, 4, 8, 16, 32, 64, 128, 256, 512, 1024, max(0, length-1)]
+              positions = sorted(set([p for p in fixed if p < length] + [rng.randrange(length) for _ in range(80)]))
+              for pos in positions:
+                  specs.append((f"bc-flip-{pos}", pos, rng.choice([1, 2, 4, 8, 0x80, 0xFF])))
+              return specs
+
+          def concurrency_child():
+              def one(_):
+                  hashes = []
+                  for _ in range(12):
+                      r = compile_program(VALID_IR, verify=True)
+                      if r["compile"] != 0 or not r["ptx_sha256"]:
+                          raise RuntimeError(r)
+                      hashes.append(r["ptx_sha256"])
+                  return hashes
+              results = []
+              with ThreadPoolExecutor(max_workers=8) as ex:
+                  futures = [ex.submit(one, i) for i in range(8)]
+                  for f in as_completed(futures):
+                      results.extend(f.result())
+              return 0 if len(set(results)) == 1 and len(results) == 96 else 31
+
+          summary = {
+              "library_path": LIB_PATH,
+              "library_sha256": hashlib.sha256(open(LIB_PATH, "rb").read()).hexdigest(),
+              "libdevice_path": LIBDEVICE_PATH,
+              "libdevice_sha256": hashlib.sha256(LIBDEVICE).hexdigest(),
+              "libdevice_size": len(LIBDEVICE),
+              "libdevice_contains___nv_sin": b"__nv_sin" in LIBDEVICE,
+          }
+
+          major, minor = c_int(), c_int()
+          summary["nvvmVersion_rc"] = int(lib.nvvmVersion(ctypes.byref(major), ctypes.byref(minor)))
+          summary["nvvmVersion"] = [major.value, minor.value]
+          ir_major, ir_minor, dbg_major, dbg_minor = c_int(), c_int(), c_int(), c_int()
+          summary["nvvmIRVersion_rc"] = int(lib.nvvmIRVersion(ctypes.byref(ir_major), ctypes.byref(ir_minor), ctypes.byref(dbg_major), ctypes.byref(dbg_minor)))
+          summary["nvvmIRVersion"] = [ir_major.value, ir_minor.value, dbg_major.value, dbg_minor.value]
+
+          summary["baseline"] = compile_program(VALID_IR, verify=True)
+          summary["lazy_libdevice_baseline"] = compile_program(LIBDEVICE_MAIN_IR, lazy_blob=LIBDEVICE, verify=True)
+
+          summary["lifetime_tests"] = []
+          for lazy, blob, label in ((False, VALID_IR, "eager-text"), (True, LIBDEVICE, "lazy-libdevice")):
+              for mode in ("mprotect", "munmap"):
+                  summary["lifetime_tests"].append(isolated(f"{label}-{mode}", lambda b=blob, l=lazy, m=mode: lifetime_case(b, l, m), timeout=12))
+
+          summary["concurrency"] = isolated("8-threads-96-independent-compilations", concurrency_child, timeout=90)
+
+          text_corpus = build_text_corpus()
+          text_events = []
+          started = time.time()
+          for label, blob in text_corpus:
+              event = isolated(label, lambda b=blob: compile_child(b, lazy=False), timeout=6)
+              if event["kind"] != "ok":
+                  text_events.append(event)
+          summary["text_mutation"] = {
+              "cases": len(text_corpus),
+              "seconds": round(time.time() - started, 3),
+              "events": text_events,
+          }
+
+          bitcode_specs = build_bitcode_specs(len(LIBDEVICE))
+          bitcode_events = []
+          started = time.time()
+          for label, pos, mask in bitcode_specs:
+              def run(pos=pos, mask=mask):
+                  b = bytearray(LIBDEVICE)
+                  b[pos] ^= mask
+                  return compile_child(bytes(b), lazy=True)
+              event = isolated(label, run, timeout=12)
+              if event["kind"] != "ok":
+                  bitcode_events.append(event)
+          summary["lazy_bitcode_mutation"] = {
+              "cases": len(bitcode_specs),
+              "seconds": round(time.time() - started, 3),
+              "events": bitcode_events,
+          }
+
+          with open(os.path.join(OUT_DIR, "summary.json"), "w", encoding="utf-8") as f:
+              json.dump(summary, f, indent=2, sort_keys=True)
+          print(json.dumps(summary, indent=2, sort_keys=True))
+
+          hard_failure = False
+          if summary["baseline"].get("compile") != 0:
+              hard_failure = True
+          if summary["lazy_libdevice_baseline"].get("compile") != 0:
+              hard_failure = True
+          if any(e["kind"] == "signal" for e in summary["lifetime_tests"]):
+              hard_failure = True
+          if summary["concurrency"]["kind"] == "signal":
+              hard_failure = True
+          if any(e["kind"] == "signal" for e in text_events + bitcode_events):
+              hard_failure = True
+          sys.exit(2 if hard_failure else 0)
+          PY
+
+          set +e
+          python3 /tmp/libnvvm-research/research.py 2>&1 | tee /tmp/libnvvm-research/results/research.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          echo "$rc" > /tmp/libnvvm-research/results/research-exit-code.txt
+          exit 0
+
+      - name: Publish research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnvvm-13.5.79-tier1-research
+          path: /tmp/libnvvm-research/results
+          if-no-files-found: error
+          retention-days: 14
