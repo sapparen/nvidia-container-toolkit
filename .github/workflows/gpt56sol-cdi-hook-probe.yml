@@ -11,7 +11,7 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - name: Record runner and download released packages
         shell: bash
@@ -19,13 +19,14 @@ jobs:
           set -Eeuo pipefail
           OUT="$RUNNER_TEMP/nvidia-ctk-evidence"
           ROOT="$RUNNER_TEMP/nvidia-ctk-root"
-          mkdir -p "$OUT" "$ROOT"
+          mkdir -p "$OUT" "$ROOT" "$OUT/control/base" "$OUT/control/toolkit"
           {
             date -u +'%Y-%m-%dT%H:%M:%SZ'
             uname -a
             id
             cat /etc/os-release
-          } > "$OUT/runner.txt"
+            docker version || true
+          } > "$OUT/runner.txt" 2>&1
 
           BASE_URL='https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64'
           curl --fail --location --retry 4 --retry-all-errors \
@@ -45,6 +46,16 @@ jobs:
             > "$OUT/base-package-files.txt"
           dpkg-deb -c "$RUNNER_TEMP/nvidia-container-toolkit_1.20.2-1_amd64.deb" \
             > "$OUT/toolkit-package-files.txt"
+          dpkg-deb -e "$RUNNER_TEMP/nvidia-container-toolkit-base_1.20.2-1_amd64.deb" \
+            "$OUT/control/base"
+          dpkg-deb -e "$RUNNER_TEMP/nvidia-container-toolkit_1.20.2-1_amd64.deb" \
+            "$OUT/control/toolkit"
+          {
+            echo '=== base archive members ==='
+            ar t "$RUNNER_TEMP/nvidia-container-toolkit-base_1.20.2-1_amd64.deb"
+            echo '=== toolkit archive members ==='
+            ar t "$RUNNER_TEMP/nvidia-container-toolkit_1.20.2-1_amd64.deb"
+          } > "$OUT/deb-archive-members.txt"
 
           sudo dpkg-deb -x "$RUNNER_TEMP/nvidia-container-toolkit-base_1.20.2-1_amd64.deb" "$ROOT"
           sudo dpkg-deb -x "$RUNNER_TEMP/nvidia-container-toolkit_1.20.2-1_amd64.deb" "$ROOT"
@@ -88,6 +99,40 @@ jobs:
 
           echo "OUT=$OUT" >> "$GITHUB_ENV"
 
+      - name: Exercise package installation in a disposable container
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          set +e
+          docker run --rm \
+            -v "$RUNNER_TEMP:/input:ro" \
+            ubuntu:24.04 bash -lc '
+              set +e
+              echo "=== identity ==="
+              id
+              cat /etc/os-release
+              echo "=== root before ==="
+              stat -c "%A %a %U:%G %n" /
+              echo "=== unpack base ==="
+              dpkg --unpack /input/nvidia-container-toolkit-base_1.20.2-1_amd64.deb
+              base_rc=$?
+              echo "base_rc=$base_rc"
+              stat -c "%A %a %U:%G %n" /
+              echo "=== unpack toolkit ==="
+              dpkg --unpack /input/nvidia-container-toolkit_1.20.2-1_amd64.deb
+              toolkit_rc=$?
+              echo "toolkit_rc=$toolkit_rc"
+              echo "=== root after ==="
+              stat -c "%A %a %U:%G %n" /
+              dpkg-query -W -f="\${Package} \${Version} \${Status}\n" \
+                nvidia-container-toolkit-base nvidia-container-toolkit 2>&1
+              exit 0
+            ' > "$OUT/disposable-dpkg-unpack.txt" 2>&1
+          CONTAINER_RC=$?
+          set -e
+          printf 'docker_probe_rc=%s\n' "$CONTAINER_RC" \
+            > "$OUT/disposable-dpkg-unpack-return-code.txt"
+
       - name: Check out exact upstream v1.20.2 source and run focused tests
         shell: bash
         run: |
@@ -100,10 +145,11 @@ jobs:
             git rev-parse HEAD
             git describe --tags --always --dirty
             go version
+            go env
           } > "$OUT/source-identity.txt"
 
           grep -RInE \
-            'ImexChannelRequests|NVIDIA_IMEX|NVIDIA_GDS|NVIDIA_MOFED|NVIDIA_GDRCOPY|NVIDIA_NVSWITCH|JitCDI|jit-cdi|create-symlinks|update-ldcache|enable-cuda-compat|disable-device-node-modification|update-application-profile' \
+            'ImexChannelRequests|NVIDIA_IMEX|NVIDIA_GDS|NVIDIA_MOFED|NVIDIA_GDRCOPY|NVIDIA_NVSWITCH|JitCDI|jit-cdi|create-symlinks|update-ldcache|enable-cuda-compat|disable-device-node-modification|update-application-profile|AcceptEnvvarUnprivileged|AcceptDeviceListAsVolumeMounts|AnnotationsPrefixes' \
             --exclude-dir=.git . > "$OUT/source-map.txt" || true
 
           set +e
@@ -113,14 +159,33 @@ jobs:
           go test ./cmd/nvidia-cdi-hook/... -count=1 -v \
             > "$OUT/go-test-cdi-hook.txt" 2>&1
           HOOK_RC=$?
+          go test \
+            ./internal/config/image \
+            ./internal/modifier \
+            ./internal/ldconfig \
+            ./internal/runtime \
+            ./pkg/nvcdi/... \
+            ./cmd/nvidia-cdi-hook/... \
+            -count=1 -v \
+            > "$OUT/go-test-focused-security-surface.txt" 2>&1
+          SURFACE_RC=$?
           set -e
-          printf 'modifier_rc=%s\nhook_rc=%s\n' "$MOD_RC" "$HOOK_RC" \
+          printf 'modifier_rc=%s\nhook_rc=%s\nfocused_surface_rc=%s\n' \
+            "$MOD_RC" "$HOOK_RC" "$SURFACE_RC" \
             > "$OUT/test-return-codes.txt"
 
-          mkdir -p "$OUT/source-slices/internal/modifier" "$OUT/source-slices/internal/config/image"
-          cp internal/modifier/cdi.go "$OUT/source-slices/internal/modifier/"
-          cp internal/modifier/cdi_test.go "$OUT/source-slices/internal/modifier/"
-          find internal/config/image -maxdepth 1 -type f -name '*.go' -exec cp {} "$OUT/source-slices/internal/config/image/" \;
+          tar -czf "$OUT/source-focus-v1.20.2.tar.gz" \
+            go.mod go.sum CHANGELOG.md \
+            api/config/v1 \
+            deployments/systemd \
+            internal/config/image \
+            internal/discover \
+            internal/ldconfig \
+            internal/modifier \
+            internal/oci \
+            internal/runtime \
+            pkg/nvcdi \
+            cmd/nvidia-cdi-hook
 
       - name: Create integrity manifest
         if: always()
